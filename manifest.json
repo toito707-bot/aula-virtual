@@ -1,0 +1,15 @@
+{
+  "name": "Aula Virtual Interactiva",
+  "short_name": "Aula Virtual",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#080f1d",
+  "theme_color": "#0ea5e9",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3976/3976625.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
