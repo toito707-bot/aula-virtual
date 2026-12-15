@@ -3658,7 +3658,10 @@
         .library-shelf {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            align-content: start;
             gap: 7px;
+            flex: 0 0 auto;
+            min-height: 120px;
             max-height: min(38vh, 330px);
             overflow: auto;
             margin: 10px 0 14px;
@@ -3718,8 +3721,11 @@
 
         .library-modal .library-shelf button {
             display: grid;
+            align-self: start;
+            align-content: start;
             gap: 3px;
             min-width: 0;
+            min-height: 76px;
             text-align: left;
             border: 1px solid #b8936a;
             border-radius: 8px;
@@ -6262,11 +6268,11 @@
                                 <option value="revista">Revista / Divulgación</option>
                                 <option value="apunte_investigacion">Apunte de investigación</option>
                             </select></label>
-                        <label>Autoría<input id="library-author"></label><label>Año<input id="library-year"
-                                inputmode="numeric"></label>
-                        <label>Área<input id="library-area"></label><label>Nivel<input id="library-level"></label>
-                        <label class="library-full">DOI o URL<input id="library-doi-url"
-                                placeholder="https://..."></label>
+                        <label>Autoría<input id="library-author" autocomplete="off"></label><label>Año<input id="library-year"
+                                inputmode="numeric" autocomplete="off"></label>
+                        <label>Área<input id="library-area" autocomplete="off"></label><label>Nivel<input id="library-level" autocomplete="off"></label>
+                        <label class="library-full">DOI o URL<input id="library-doi-url" type="url"
+                                autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://..."></label>
                         <label class="library-full">Resumen / texto pegado<textarea id="library-summary"
                                 rows="3"></textarea></label>
                         <label class="library-full">Notas personales<textarea id="library-personal-notes"
@@ -6319,7 +6325,8 @@
                         </p>
                         <div id="library-pending-list" class="library-pending-list"></div>
                     </section>
-                    <div class="library-search-row"><input id="library-search"
+                    <div class="library-search-row"><input id="library-search" type="search"
+                            name="library-catalog-query" autocomplete="off" autocapitalize="off" spellcheck="false"
                             placeholder="Buscar por título, autor, tema, revista o palabras del resumen..."
                             oninput="renderLibraryShelf()"
                             aria-label="Buscar por título, autor, tema, revista o palabras del resumen"><select
@@ -20861,7 +20868,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 option.textContent = item.title;
                 select.appendChild(option);
             });
+            const shelfOpen = document.getElementById('modal-lib-shelf').classList.contains('open');
             if (notebook.libraryItems.some(item => item.id === selectedLibraryItemId)) select.value = selectedLibraryItemId;
+            else if (shelfOpen) select.value = '';
             else if (notebook.libraryItems.some(item => item.id === previousValue)) select.value = previousValue;
             else if (notebook.libraryItems.length) select.value = notebook.libraryItems[0].id;
             selectedLibraryItemId = select.value || '';
@@ -20952,19 +20961,18 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 return;
             }
             selectedPendingLibraryReference = { courseId, entryId };
-            expandSelectedLibraryDetail = false;
-            const detail = document.getElementById('library-detail');
-            if (detail) detail.open = false;
             const query = [
                 pending.entry.title,
-                pending.entry.author,
-                pending.entry.year
+                pending.entry.author
             ].filter(Boolean).join(' ');
             document.getElementById('library-search').value = query;
             document.getElementById('library-filter').value = 'all';
-            renderLibraryShelf();
             closeModal('modal-syllabus');
+            expandSelectedLibraryDetail = false;
+            const detail = document.getElementById('library-detail');
+            if (detail) detail.open = false;
             openModal('modal-lib-shelf');
+            renderLibraryShelf();
             setLibraryStatus(`Buscando coincidencias para «${pending.entry.title}». Revisa los resultados antes de crear una ficha.`);
             document.getElementById('library-search').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
@@ -21015,7 +21023,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     ? `Mostrando los primeros 10 de ${matches.length} coincidencias.`
                     : `${matches.length} resultado${matches.length === 1 ? '' : 's'}.`;
             }
-            if (!visible.some(item => item.id === selectedLibraryItemId)) {
+            if (selectedLibraryItemId && !visible.some(item => item.id === selectedLibraryItemId)) {
                 selectedLibraryItemId = visible[0]?.id || '';
             }
             renderLibraryPendingQueue();
@@ -21055,10 +21063,13 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
         function openLibraryShelf() {
             expandSelectedLibraryDetail = false;
+            selectedLibraryItemId = '';
+            const readerSelect = document.getElementById('library-reader-item');
+            if (readerSelect) readerSelect.value = '';
+            openModal('modal-lib-shelf');
             const detail = document.getElementById('library-detail');
             if (detail) detail.open = false;
             renderLibraryShelf();
-            openModal('modal-lib-shelf');
         }
 
         function safeLibraryHtml(text) {
