@@ -20843,10 +20843,12 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 <button class="btn btn-amber-outline" id="btn-library-search-pdf" type="button">📄 Buscar libro en línea (PDF)</button>
                 ${item.doiOrUrl ? '<p><strong>DOI/URL:</strong> <span id="library-doi-value"></span></p>' : ''}
                 ${item.summary ? `<div><strong>Resumen o texto:</strong><div class="library-math-content">${safeLibraryHtml(item.summary)}</div></div>` : ''}
-                ${item.pdfBookId ? '<button class="btn btn-cyan" id="btn-library-open-pdf" type="button">📖 Abrir visor PDF integrado</button>' : '<p>Este documento no tiene PDF adjunto.</p>'}
+                ${item.pdfBookId || getLibraryGoogleDrivePreviewUrl(item)
+                    ? '<button class="btn btn-cyan" id="btn-library-open-pdf" type="button">📖 Abrir visor PDF integrado</button>'
+                    : '<p>Este documento no tiene PDF adjunto.</p>'}
                 <div class="advisor-actions library-actions" style="margin-top:8px">
                     <input type="file" id="library-shelf-pdf-input" accept="application/pdf,.pdf" style="display:none" onchange="attachPdfToSelectedLibraryItem(this.files[0])">
-                    <button class="btn btn-amber-outline" type="button" onclick="document.getElementById('library-shelf-pdf-input').click()">📎 ${item.pdfBookId ? 'Reemplazar PDF' : 'Adjuntar PDF a esta ficha'}</button>
+                    <button class="btn btn-amber-outline" type="button" onclick="document.getElementById('library-shelf-pdf-input').click()">📎 ${item.pdfBookId ? 'Reemplazar PDF local' : 'Adjuntar PDF local'}</button>
                 </div>
                 <label class="library-full" style="display:block;margin-top:8px">Notas personales<textarea id="library-detail-notes" rows="3">${escapeHtml(item.personalNotes || '')}</textarea></label>
                 <button class="btn" id="btn-library-save-notes" type="button">Guardar notas</button>
@@ -20856,7 +20858,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             renderMathSmart(detail.querySelector('.library-math-content'));
             renderLibraryResearchHistory(item, 'library-detail-history');
             const pdfButton = document.getElementById('btn-library-open-pdf');
-            if (pdfButton) pdfButton.addEventListener('click', () => openLibraryPdf(item.pdfBookId));
+            if (pdfButton) {
+                pdfButton.addEventListener('click', () => item.pdfBookId
+                    ? openLibraryPdf(item.pdfBookId)
+                    : openLibraryDrivePreview(item));
+            }
             document.getElementById('btn-library-edit-item')
                 .addEventListener('click', () => openLibraryRegister(item.id));
             document.getElementById('btn-library-search-pdf')
@@ -20906,7 +20912,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 <p><strong>Autoría:</strong> ${escapeHtml(item.author || 'No indicada')} · <strong>Año:</strong> ${escapeHtml(item.year || 'No indicado')} · <strong>Área / nivel:</strong> ${escapeHtml(item.area || '—')} / ${escapeHtml(item.level || '—')}</p>
                 ${item.doiOrUrl ? `<p><strong>DOI / URL:</strong> ${escapeHtml(item.doiOrUrl)}</p>` : ''}
                 ${item.summary ? `<div><strong>Ficha / resumen / texto:</strong><div class="library-math-content">${safeLibraryHtml(item.summary)}</div></div>` : '<p>Este documento no tiene texto descriptivo guardado.</p>'}
-                ${item.pdfBookId ? '<p>Este documento tiene un PDF adjunto. Usa los controles superiores para mostrarlo u abrirlo aparte.</p>' : '<p>Este documento no tiene PDF adjunto; su ficha y texto se muestran aquí.</p>'}`;
+                ${item.pdfBookId
+                    ? '<p>Este documento tiene un PDF local. Usa los controles superiores para mostrarlo u abrirlo aparte.</p>'
+                    : getLibraryGoogleDrivePreviewUrl(item)
+                        ? '<p>Este documento tiene un enlace de Google Drive. Usa los controles superiores para mostrar la vista previa.</p>'
+                        : '<p>Este documento no tiene PDF adjunto; su ficha y texto se muestran aquí.</p>'}`;
             renderMathSmart(info.querySelector('.library-math-content'));
             if (history) {
                 history.innerHTML = `<h4>🗒️ Notas personales</h4>
@@ -20919,9 +20929,23 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             updateLibraryPdfControls();
         }
 
+        function getLibraryGoogleDrivePreviewUrl(item) {
+            if (!item || item.pdfBookId || !item.doiOrUrl) return '';
+            try {
+                const url = new URL(item.doiOrUrl);
+                if (!['http:', 'https:'].includes(url.protocol) ||
+                    url.hostname.toLowerCase() !== 'drive.google.com') return '';
+                const match = url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]+)(?:\/|$)/);
+                return match ? `https://drive.google.com/file/d/${match[1]}/preview` : '';
+            } catch (error) {
+                return '';
+            }
+        }
+
         function updateLibraryPdfControls() {
             const item = getSelectedLibraryItem();
-            const hasPdf = Boolean(item && item.pdfBookId);
+            const drivePreviewUrl = getLibraryGoogleDrivePreviewUrl(item);
+            const hasPdf = Boolean(item && (item.pdfBookId || drivePreviewUrl));
             const viewer = document.getElementById('library-pdf-viewer');
             const toggle = document.getElementById('library-pdf-toggle');
             const newWindow = document.getElementById('library-pdf-new-window');
@@ -20931,15 +20955,19 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 toggle.textContent = isVisible ? '📄 Ocultar PDF' : '📄 Mostrar PDF';
             }
             if (newWindow) {
-                newWindow.disabled = !hasPdf || !libraryPdfObjectUrl || libraryPdfObjectBookId !== item.pdfBookId;
+                const localPdfReady = Boolean(item?.pdfBookId &&
+                    libraryPdfObjectUrl && libraryPdfObjectBookId === item.pdfBookId);
+                newWindow.disabled = !drivePreviewUrl && !localPdfReady;
             }
         }
 
-        function setLibraryPdfVisible(visible) {
+        function setLibraryPdfVisible(visible, sourceUrl = '') {
             const viewer = document.getElementById('library-pdf-viewer');
             const info = document.getElementById('library-study-info');
             if (!viewer || !info) return;
-            const showPdf = Boolean(visible && libraryPdfObjectUrl);
+            const pdfUrl = sourceUrl || libraryPdfObjectUrl;
+            const showPdf = Boolean(visible && pdfUrl);
+            if (showPdf) viewer.src = pdfUrl;
             viewer.style.display = showPdf ? 'block' : 'none';
             info.style.display = showPdf ? 'none' : '';
             updateLibraryPdfControls();
@@ -20952,11 +20980,19 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 return;
             }
             const item = getSelectedLibraryItem();
-            if (!item || !item.pdfBookId) {
+            if (!item) {
                 setLibraryReaderStatus('El documento seleccionado no tiene un PDF adjunto.', true);
                 return;
             }
-            openLibraryPdf(item.pdfBookId);
+            if (item.pdfBookId) {
+                openLibraryPdf(item.pdfBookId);
+                return;
+            }
+            if (getLibraryGoogleDrivePreviewUrl(item)) {
+                openLibraryDrivePreview(item);
+                return;
+            }
+            setLibraryReaderStatus('El documento seleccionado no tiene un PDF local ni un enlace compatible de Google Drive.', true);
         }
 
         function selectLibraryItem(itemId) {
@@ -20968,6 +21004,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 const item = getSelectedLibraryItem();
                 if (item && item.pdfBookId) {
                     openLibraryPdf(item.pdfBookId);
+                } else if (item && getLibraryGoogleDrivePreviewUrl(item)) {
+                    openLibraryDrivePreview(item);
                 } else {
                     const viewer = document.getElementById('library-pdf-viewer');
                     if (viewer) {
@@ -20988,6 +21026,25 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             openModal('modal-lib-study');
             const item = getSelectedLibraryItem();
             if (item && item.pdfBookId) openLibraryPdf(item.pdfBookId);
+            else if (item && getLibraryGoogleDrivePreviewUrl(item)) openLibraryDrivePreview(item);
+        }
+
+        function openLibraryDrivePreview(item) {
+            const previewUrl = getLibraryGoogleDrivePreviewUrl(item);
+            if (!previewUrl) {
+                setLibraryReaderStatus('El enlace no es una URL compatible de Google Drive.', true);
+                return;
+            }
+            selectedLibraryItemId = item.id;
+            if (document.getElementById('modal-lib-shelf').classList.contains('open')) {
+                closeModal('modal-lib-shelf');
+            }
+            populateLibraryCourseSelects();
+            renderLibraryShelf();
+            ensureClaraStudyAvatar();
+            openModal('modal-lib-study');
+            setLibraryPdfVisible(true, previewUrl);
+            setLibraryReaderStatus('Vista previa de Drive abierta. El archivo debe permitir el acceso a tu cuenta o a quien tenga el enlace.');
         }
 
         function closeLibraryStudy() {
@@ -21030,6 +21087,14 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
         async function openLibraryPdfInWindow() {
             const item = getSelectedLibraryItem();
+            if (item && !item.pdfBookId) {
+                const drivePreviewUrl = getLibraryGoogleDrivePreviewUrl(item);
+                if (drivePreviewUrl) {
+                    window.open(drivePreviewUrl, '_blank', 'noopener');
+                    setLibraryReaderStatus('Se solicitó abrir la vista previa de Google Drive en otra ventana.');
+                    return;
+                }
+            }
             if (!item || !item.pdfBookId) {
                 setLibraryReaderStatus('El documento seleccionado no tiene un PDF adjunto.', true);
                 return;
