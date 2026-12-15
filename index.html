@@ -9121,6 +9121,11 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
         }
 
         function normalizeCourseHierarchy(course) {
+            if (!course || typeof course !== 'object' || Array.isArray(course)) return;
+            if (typeof course.id !== 'string' || !course.id) course.id = createUniqueId('course');
+            if (typeof course.name !== 'string' || !course.name.trim()) course.name = 'Materia sin nombre';
+            course.units = Array.isArray(course.units) ? course.units.filter(unit => unit && typeof unit === 'object' && !Array.isArray(unit)) : [];
+            course.lessons = Array.isArray(course.lessons) ? course.lessons.filter(lesson => lesson && typeof lesson === 'object' && !Array.isArray(lesson)) : [];
             course.courseMode = course.courseMode === 'research' ? 'research' : 'standard';
             course.level = typeof course.level === 'string' ? course.level : '';
             course.country = typeof course.country === 'string' ? course.country : '';
@@ -9166,7 +9171,6 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             ['scope', 'prerequisites', 'outcomes', 'progression'].forEach(key => {
                 course.profile[key] = typeof course.profile[key] === 'string' ? course.profile[key] : '';
             });
-            if (!Array.isArray(course.units)) course.units = [];
             const remappedSubunitIds = new Map();
             course.units.forEach(unit => {
                 if (!unit.id) unit.id = createHierarchyId('unit', unit.code, unit.name);
@@ -9178,7 +9182,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                     unit.name = legacyUnitPart.name;
                 }
 
-                if (!Array.isArray(unit.subunits)) unit.subunits = [];
+                unit.subunits = Array.isArray(unit.subunits)
+                    ? unit.subunits.filter(subunit => subunit && typeof subunit === 'object' && !Array.isArray(subunit))
+                    : [];
                 const seenSubunits = new Map();
                 const normalizedSubunits = [];
                 unit.subunits.forEach(subunit => {
@@ -9461,6 +9467,17 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                 (Array.isArray(data.introducedTeacherKeys) ? data.introducedTeacherKeys : [])
                     .filter(key => Boolean(TEACHERS[key]))
             );
+            data.courses = data.courses
+                .filter(course => course && typeof course === 'object' && !Array.isArray(course))
+                .map(course => {
+                    if (typeof course.id !== 'string' || !course.id) course.id = createUniqueId('course');
+                    if (typeof course.name !== 'string' || !course.name.trim()) course.name = 'Materia sin nombre';
+                    if (!Array.isArray(course.units)) course.units = [];
+                    course.lessons = Array.isArray(course.lessons)
+                        ? course.lessons.filter(lesson => lesson && typeof lesson === 'object' && !Array.isArray(lesson))
+                        : [];
+                    return course;
+                });
             data.courses.forEach(course => {
                 if (!TEACHERS[normalizeTeacherKey(course.teacherKey)]) course.teacherKey = 'mateo';
                 else course.teacherKey = normalizeTeacherKey(course.teacherKey);
@@ -20330,23 +20347,6 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                             previousButton.addEventListener('click', () => openStudyPlanCourse(plan.id, previousIndex));
                         }
                         actions.appendChild(previousButton);
-                        const unlockButton = document.createElement('button');
-                        unlockButton.type = 'button';
-                        unlockButton.className = 'btn btn-amber-outline';
-                        if (prerequisiteState.prerequisiteItem) {
-                            const previousIndex = plan.courses.indexOf(prerequisiteState.prerequisiteItem);
-                            const previousButton = document.createElement('button');
-                            previousButton.type = 'button';
-                            previousButton.className = 'btn';
-                            previousButton.textContent = prerequisiteState.prerequisiteCourse?.academicStatus?.passed
-                                ? '➡️ Ir a la siguiente materia' : '↩ Ir a la materia previa';
-                            previousButton.addEventListener('click', () => {
-                                if (prerequisiteState.prerequisiteCourse?.academicStatus?.passed) {
-                                    openStudyPlanCourse(plan.id, index);
-                                } else openStudyPlanCourse(plan.id, previousIndex);
-                            });
-                            actions.appendChild(previousButton);
-                        }
                     } else {
                         const openButton = document.createElement('button');
                         openButton.type = 'button';
@@ -21114,8 +21114,9 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 });
             }
             const hierarchy = parseStrictCourseSyllabus(syllabus);
-            course.units = hierarchy.units;
-            course.lessons = hierarchy.lessons;
+            course.units = Array.isArray(hierarchy?.units) ? hierarchy.units : [];
+            course.lessons = Array.isArray(hierarchy?.lessons) ? hierarchy.lessons : [];
+            if (!course.lessons.length) throw new Error('El temario no contiene clases válidas.');
             course.activeLessonId = course.lessons[0].id;
             const previousCourseId = notebook.activeCourseId;
             const studyPlanLink = applyPendingStudyPlanLink(course);
