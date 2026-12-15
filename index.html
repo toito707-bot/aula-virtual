@@ -3481,6 +3481,10 @@
             padding: 12px;
         }
 
+        #modal-lib-register {
+            z-index: 102;
+        }
+
         .library-modal .modal-card {
             overflow: hidden;
             border-radius: 14px;
@@ -3655,9 +3659,61 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
             gap: 7px;
-            max-height: 210px;
+            max-height: min(38vh, 330px);
             overflow: auto;
             margin: 10px 0 14px;
+        }
+
+        .library-shelf-count {
+            margin: 6px 0 0;
+            color: #684329;
+            font-size: .75rem;
+        }
+
+        .library-pending-queue {
+            padding: 10px;
+            border: 1px solid #b8936a;
+            border-radius: 9px;
+            background: #f3e6cf;
+            color: #2e1f14;
+        }
+
+        .library-pending-queue[hidden] {
+            display: none;
+        }
+
+        .library-pending-list {
+            display: grid;
+            gap: 7px;
+            max-height: min(30vh, 220px);
+            overflow-y: auto;
+            margin-top: 8px;
+        }
+
+        .library-pending-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 9px;
+            border: 1px dashed #b8936a;
+            border-radius: 7px;
+            background: #fffaf0;
+        }
+
+        .library-pending-entry-info {
+            min-width: 180px;
+            flex: 1;
+            color: #4a3524;
+            font-size: .76rem;
+        }
+
+        #modal-lib-shelf .library-pending-link-confirmation {
+            margin: 8px 0;
+            border-color: #b8936a;
+            background: #fffaf0;
+            color: #2e1f14;
         }
 
         .library-modal .library-shelf button {
@@ -3690,6 +3746,12 @@
             color: #2e1f14;
             font-size: .88rem;
             font-weight: 800;
+        }
+
+        .library-shelf-folio {
+            color: #786148;
+            font-size: .68rem;
+            font-weight: 700;
         }
 
         .library-shelf-author {
@@ -6161,6 +6223,7 @@
                         type="button" onclick="closeModal('modal-lib-register')" aria-label="Cerrar registro">✕</button>
                 </header>
                 <div class="modal-body">
+                    <div class="info-box" id="library-folio-info" hidden></div>
                     <div class="library-form-grid">
                         <label>Título *<input id="library-title" autocomplete="off"></label>
                         <label>Tipo<select id="library-type" class="std-select">
@@ -6218,6 +6281,14 @@
                         onclick="closeModal('modal-lib-shelf')" aria-label="Cerrar estantería">✕</button>
                 </header>
                 <div class="modal-body">
+                    <section id="library-pending-queue" class="library-pending-queue" hidden
+                        aria-label="Referencias de materias pendientes de enlazar">
+                        <strong>📥 Pendientes de materias</strong>
+                        <p style="margin:4px 0 0;font-size:.75rem;">
+                            Busca coincidencias en la estantería y enlaza la ficha; si no existe, crea una nueva.
+                        </p>
+                        <div id="library-pending-list" class="library-pending-list"></div>
+                    </section>
                     <div class="library-search-row"><input id="library-search"
                             placeholder="Buscar por título, autor, tema, revista o palabras del resumen..."
                             oninput="renderLibraryShelf()"
@@ -6230,6 +6301,7 @@
                             <option value="revista">Revistas</option>
                             <option value="apunte_investigacion">Apuntes</option>
                         </select></div>
+                    <div id="library-shelf-count" class="library-shelf-count" aria-live="polite"></div>
                     <div id="library-shelf" class="library-shelf" aria-live="polite"></div>
                     <div id="library-detail" class="library-detail">
                         <p>Selecciona un documento para ver su ficha.</p>
@@ -8807,7 +8879,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                     year: typeof entry.year === 'string' || typeof entry.year === 'number' ? String(entry.year) : '',
                     type: normalizeBibliographyType(entry.type),
                     notes: typeof entry.notes === 'string' ? entry.notes : '',
-                    url: validateExternalHttpUrl(entry.url)
+                    url: validateExternalHttpUrl(entry.url),
+                    libraryItemId: typeof entry.libraryItemId === 'string' ? entry.libraryItemId : '',
+                    libraryPending: entry.libraryPending === true
                 }))
                 .filter(entry => entry.title.trim());
             if (!course.profile || typeof course.profile !== 'object') course.profile = {};
@@ -8921,6 +8995,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
         let courseDiagnosticSubject = '';
         let selectedLibraryItemId = '';
         let editingLibraryItemId = '';
+        let selectedPendingLibraryReference = null;
+        let pendingLibraryRegistrationReference = null;
         let libraryPdfObjectUrl = '';
         let libraryPdfObjectBookId = '';
         let libraryLastRoute = null;
@@ -10631,6 +10707,93 @@ ${objectiveHtml}
             );
         }
 
+        function normalizeLibraryIdentityText(value) {
+            return String(value || '').normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, ' ');
+        }
+
+        function normalizeLibraryIdentifier(value) {
+            const text = String(value || '').trim();
+            if (!text) return '';
+            const rawDoi = text.replace(/^doi:\s*/i, '').replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
+            if (/^10\.\d{4,9}\//i.test(rawDoi)) return `doi:${rawDoi.toLocaleLowerCase()}`;
+            try {
+                const url = new URL(text);
+                const host = url.hostname.toLocaleLowerCase().replace(/^www\./, '');
+                if (host === 'doi.org' || host === 'dx.doi.org') {
+                    return `doi:${decodeURIComponent(url.pathname).replace(/^\/|\/$/g, '').toLocaleLowerCase()}`;
+                }
+                return `${host}${url.pathname.replace(/\/+$/, '')}`.toLocaleLowerCase();
+            } catch (error) {
+                return text.replace(/^doi:\s*/i, '').toLocaleLowerCase().replace(/\/+$/, '');
+            }
+        }
+
+        function findLibraryItemForCourseBibliography(entry) {
+            const linked = entry.libraryItemId
+                ? notebook.libraryItems.find(item => item.id === entry.libraryItemId)
+                : null;
+            if (linked) return linked;
+            const identifier = normalizeLibraryIdentifier(entry.url || entry.doiOrUrl);
+            if (identifier) {
+                const byIdentifier = notebook.libraryItems.find(item =>
+                    normalizeLibraryIdentifier(item.doiOrUrl) === identifier
+                );
+                if (byIdentifier) return byIdentifier;
+            }
+            const title = normalizeLibraryIdentityText(entry.title);
+            const author = normalizeLibraryIdentityText(entry.author);
+            if (!title || !author) return null;
+            return notebook.libraryItems.find(item => {
+                if (normalizeLibraryIdentityText(item.title) !== title ||
+                    normalizeLibraryIdentityText(item.author) !== author) return false;
+                const entryYear = String(entry.year || '').trim();
+                const itemYear = String(item.year || '').trim();
+                return !entryYear || !itemYear || entryYear === itemYear;
+            }) || null;
+        }
+
+        function fillMissingLibraryItemMetadata(item, entry, course) {
+            const candidates = {
+                author: entry.author,
+                year: entry.year,
+                area: course.name,
+                level: course.level,
+                doiOrUrl: entry.url,
+                summary: entry.notes
+            };
+            let changed = false;
+            Object.entries(candidates).forEach(([key, value]) => {
+                if (!String(item[key] || '').trim() && String(value || '').trim()) {
+                    item[key] = String(value).trim();
+                    changed = true;
+                }
+            });
+            return changed;
+        }
+
+        function applyLibraryItemMetadataToBibliographyEntry(entry, item) {
+            const fields = {
+                title: item.title,
+                author: item.author,
+                year: item.year,
+                type: item.type,
+                url: validateExternalHttpUrl(item.doiOrUrl) || entry.url
+            };
+            let changed = false;
+            Object.entries(fields).forEach(([key, value]) => {
+                if (value && entry[key] !== value) {
+                    entry[key] = value;
+                    changed = true;
+                }
+            });
+            return changed;
+        }
+
         function renderCourseBibliography(course = getActiveCourse()) {
             const list = document.getElementById('course-bibliography-list');
             const summary = document.getElementById('course-bibliography-summary');
@@ -10646,16 +10809,43 @@ ${objectiveHtml}
                 return;
             }
             course.bibliography.forEach(entry => {
+                const linkedLibraryItem = entry.libraryItemId
+                    ? notebook.libraryItems.find(item => item.id === entry.libraryItemId)
+                    : null;
+                const possibleLibraryItem = linkedLibraryItem || findLibraryItemForCourseBibliography(entry);
+                const libraryItem = linkedLibraryItem;
                 const card = document.createElement('article');
                 card.className = 'course-bibliography-entry';
                 const content = document.createElement('div');
                 const title = document.createElement('strong');
-                title.textContent = entry.title;
+                title.textContent = libraryItem?.title || entry.title;
                 content.appendChild(title);
                 const meta = document.createElement('div');
                 meta.className = 'course-bibliography-meta';
-                meta.textContent = `${entry.author || 'Autor no indicado'}${entry.year ? ` · ${entry.year}` : ''} · ${getLibraryPublicationLabel(entry.type)}`;
+                const author = libraryItem?.author || entry.author;
+                const year = libraryItem?.year || entry.year;
+                const type = libraryItem?.type || entry.type;
+                meta.textContent = `${author || 'Autor no indicado'}${year ? ` · ${year}` : ''} · ${getLibraryPublicationLabel(type)}`;
                 content.appendChild(meta);
+                if (linkedLibraryItem) {
+                    const linked = document.createElement('div');
+                    linked.className = 'course-bibliography-meta';
+                    linked.textContent = `✅ Enlazado a Biblioteca · Folio ${getLibraryItemFolio(linkedLibraryItem)}`;
+                    content.appendChild(linked);
+                } else {
+                    if (entry.libraryPending) {
+                        const pending = document.createElement('div');
+                        pending.className = 'course-bibliography-meta';
+                        pending.textContent = '⏳ Pendiente de revisar en la estantería';
+                        content.appendChild(pending);
+                    }
+                }
+                if (!linkedLibraryItem && possibleLibraryItem) {
+                    const match = document.createElement('div');
+                    match.className = 'course-bibliography-meta';
+                    match.textContent = `🔎 Posible coincidencia · Folio ${getLibraryItemFolio(possibleLibraryItem)}`;
+                    content.appendChild(match);
+                }
                 if (entry.notes) {
                     const notes = document.createElement('p');
                     notes.textContent = entry.notes;
@@ -10674,17 +10864,25 @@ ${objectiveHtml}
                 }
                 const actions = document.createElement('div');
                 actions.className = 'course-bibliography-entry-actions';
-                const send = document.createElement('button');
-                send.type = 'button';
-                send.className = 'btn btn-cyan';
-                send.textContent = '➕ Enviar ficha a mi Biblioteca';
-                send.addEventListener('click', () => sendCourseBibliographyToLibrary(entry.id));
+                const libraryAction = document.createElement('button');
+                libraryAction.type = 'button';
+                libraryAction.className = linkedLibraryItem ? 'btn' : 'btn btn-cyan';
+                libraryAction.textContent = linkedLibraryItem
+                    ? `📚 Abrir ficha · ${getLibraryItemFolio(linkedLibraryItem)}`
+                    : entry.libraryPending
+                        ? '🔎 Buscar coincidencias en Biblioteca'
+                        : '📥 Pasar a pendientes de Biblioteca';
+                libraryAction.addEventListener('click', () => linkedLibraryItem
+                    ? openCourseBibliographyLibraryItem(linkedLibraryItem.id)
+                    : entry.libraryPending
+                        ? openLibraryShelfForPendingReference(course.id, entry.id)
+                        : queueCourseBibliographyForLibrary(entry.id));
                 const remove = document.createElement('button');
                 remove.type = 'button';
                 remove.className = 'btn btn-amber-outline';
                 remove.textContent = '🗑 Eliminar';
                 remove.addEventListener('click', () => removeCourseBibliographyEntry(entry.id));
-                actions.append(send, remove);
+                actions.append(libraryAction, remove);
                 card.append(content, actions);
                 list.appendChild(card);
             });
@@ -10714,7 +10912,17 @@ ${objectiveHtml}
                 status.textContent = 'Esa referencia ya está registrada en la bibliografía de esta materia.';
                 return;
             }
-            const entry = { id: createUniqueId('bibliography'), title, author, year, type, notes, url: validateExternalHttpUrl(rawUrl) };
+            const entry = {
+                id: createUniqueId('bibliography'),
+                title,
+                author,
+                year,
+                type,
+                notes,
+                url: validateExternalHttpUrl(rawUrl),
+                libraryItemId: '',
+                libraryPending: false
+            };
             course.bibliography.push(entry);
             if (!saveNotebookToBrowser(true)) {
                 course.bibliography.pop();
@@ -10744,7 +10952,68 @@ ${objectiveHtml}
             renderCourseBibliography(course);
         }
 
-        function sendCourseBibliographyToLibrary(entryId) {
+        function openCourseBibliographyLibraryItem(itemId) {
+            const item = notebook.libraryItems.find(candidate => candidate.id === itemId);
+            if (!item) return;
+            selectedPendingLibraryReference = null;
+            selectedLibraryItemId = item.id;
+            closeModal('modal-syllabus');
+            renderLibraryShelf();
+            openModal('modal-lib-shelf');
+            setLibraryStatus(`Ficha de Biblioteca abierta · Folio ${getLibraryItemFolio(item)}.`);
+        }
+
+        function linkCourseBibliographyToLibrary(entryId, libraryItemId, courseId = notebook.activeCourseId) {
+            const course = notebook.courses.find(item => item.id === courseId) || getActiveCourse();
+            const entry = course.bibliography.find(item => item.id === entryId);
+            const status = document.getElementById('course-bibliography-status');
+            if (!entry) {
+                status.textContent = 'No se encontró esa referencia en la materia.';
+                return;
+            }
+            const libraryItem = notebook.libraryItems.find(item => item.id === libraryItemId);
+            if (!libraryItem) {
+                status.textContent = 'La ficha de Biblioteca ya no está disponible.';
+                return;
+            }
+            const previousEntryLibraryItemId = entry.libraryItemId || '';
+            const previousEntryFields = {
+                title: entry.title,
+                author: entry.author,
+                year: entry.year,
+                type: entry.type,
+                url: entry.url,
+                libraryPending: entry.libraryPending === true
+            };
+            const previousItemFields = {
+                author: libraryItem.author,
+                year: libraryItem.year,
+                area: libraryItem.area,
+                level: libraryItem.level,
+                doiOrUrl: libraryItem.doiOrUrl,
+                summary: libraryItem.summary
+            };
+            entry.libraryItemId = libraryItem.id;
+            entry.libraryPending = false;
+            const filledMissingFields = fillMissingLibraryItemMetadata(libraryItem, entry, course);
+            const updatedBibliographyEntry = applyLibraryItemMetadataToBibliographyEntry(entry, libraryItem);
+            const changed = previousEntryLibraryItemId !== entry.libraryItemId ||
+                previousEntryFields.libraryPending ||
+                filledMissingFields ||
+                updatedBibliographyEntry;
+            if (changed && !saveNotebookToBrowser(true)) {
+                entry.libraryItemId = previousEntryLibraryItemId;
+                Object.assign(entry, previousEntryFields);
+                Object.assign(libraryItem, previousItemFields);
+                status.textContent = 'No se pudo guardar el vínculo; los datos anteriores se conservaron.';
+                return;
+            }
+            selectedPendingLibraryReference = null;
+            renderCourseBibliography(course);
+            openCourseBibliographyLibraryItem(libraryItem.id);
+        }
+
+        function queueCourseBibliographyForLibrary(entryId) {
             const course = getActiveCourse();
             const entry = course.bibliography.find(item => item.id === entryId);
             const status = document.getElementById('course-bibliography-status');
@@ -10752,38 +11021,23 @@ ${objectiveHtml}
                 status.textContent = 'No se encontró esa referencia en la materia.';
                 return;
             }
-            const normalize = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
-            const duplicate = notebook.libraryItems.find(item =>
-                normalize(item.title) === normalize(entry.title) &&
-                (!entry.author || !item.author || normalize(item.author) === normalize(entry.author))
-            );
-            if (duplicate) {
-                status.textContent = `ℹ️ "${entry.title}" ya estaba en tu Biblioteca; no se creó un duplicado.`;
+            if (entry.libraryItemId && notebook.libraryItems.some(item => item.id === entry.libraryItemId)) {
+                openCourseBibliographyLibraryItem(entry.libraryItemId);
                 return;
             }
-            const libraryItem = {
-                id: createUniqueId('library'),
-                title: entry.title,
-                author: entry.author || '',
-                year: entry.year || '',
-                type: normalizeBibliographyType(entry.type),
-                area: course.name,
-                level: course.level || '',
-                doiOrUrl: validateExternalHttpUrl(entry.url),
-                summary: entry.notes || '',
-                personalNotes: '',
-                pdfBookId: '',
-                borrowedCourses: [],
-                researchLog: []
-            };
-            notebook.libraryItems.push(libraryItem);
+            const previousPending = entry.libraryPending === true;
+            entry.libraryPending = true;
             if (!saveNotebookToBrowser(true)) {
-                notebook.libraryItems.pop();
-                status.textContent = 'No se pudo enviar la ficha a la Biblioteca.';
+                entry.libraryPending = previousPending;
+                status.textContent = 'No se pudo guardar esta referencia como pendiente.';
                 return;
             }
+            selectedPendingLibraryReference = { courseId: course.id, entryId: entry.id };
+            renderCourseBibliography(course);
+            closeModal('modal-syllabus');
             renderLibraryShelf();
-            status.textContent = '✅ Enviado a tu Biblioteca. Ya puedes buscarlo o subir su PDF en la Sala de Lectura.';
+            openModal('modal-lib-shelf');
+            setLibraryStatus(`«${entry.title}» quedó pendiente. Busca coincidencias o crea la ficha cuando confirmes que no existe.`);
         }
 
         function deleteActiveCourse() {
@@ -16206,6 +16460,8 @@ Reglas estrictas:
                 return;
             }
             if (id === 'modal-lib-study') silenceClara();
+            if (id === 'modal-lib-register') pendingLibraryRegistrationReference = null;
+            if (id === 'modal-lib-shelf') selectedPendingLibraryReference = null;
             if (id === 'modal-visual-resources') clearPastedVisualResource();
             if (id === 'modal-new-course') {
                 pendingStudyPlanLink = null;
@@ -19650,7 +19906,9 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                     year: year || '',
                     type: normalizeBibliographyType(rawType),
                     notes,
-                    url
+                    url,
+                    libraryItemId: '',
+                    libraryPending: false
                 });
             });
             return { entries, invalidUrlCount };
@@ -20595,7 +20853,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 entry.routeProposal ? JSON.stringify(entry.routeProposal) : ''
             ].join(' ')).join(' ');
             return normalizeLibrarySearchText([
-                item.title, item.author, item.area, item.level, item.summary, item.personalNotes, logText
+                item.title, item.type, item.author, item.year, item.area, item.level,
+                item.doiOrUrl, item.summary, item.personalNotes, logText
             ].join(' '));
         }
 
@@ -20604,19 +20863,125 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             return item.summary || item.personalNotes || (latestResearch && latestResearch.text) || '';
         }
 
+        function getPendingLibraryReference(courseId, entryId) {
+            const course = notebook.courses.find(item => item.id === courseId);
+            const entry = course?.bibliography?.find(item => item.id === entryId);
+            return entry?.libraryPending === true && !entry.libraryItemId ? { course, entry } : null;
+        }
+
+        function renderLibraryPendingQueue() {
+            const queue = document.getElementById('library-pending-queue');
+            const list = document.getElementById('library-pending-list');
+            if (!queue || !list) return;
+            list.replaceChildren();
+            const pending = notebook.courses.flatMap(course =>
+                (Array.isArray(course.bibliography) ? course.bibliography : [])
+                    .filter(entry => entry.libraryPending === true && !entry.libraryItemId)
+                    .map(entry => ({ course, entry }))
+            );
+            queue.hidden = pending.length === 0;
+            if (!pending.length) return;
+            pending.forEach(({ course, entry }) => {
+                const row = document.createElement('article');
+                row.className = 'library-pending-entry';
+                const info = document.createElement('div');
+                info.className = 'library-pending-entry-info';
+                const possibleMatch = findLibraryItemForCourseBibliography(entry);
+                info.textContent = `${entry.title} · ${entry.author || 'Autor no indicado'}${entry.year ? ` · ${entry.year}` : ''} · ${course.name}${
+                    possibleMatch ? ` · Posible coincidencia: ${getLibraryItemFolio(possibleMatch)}` : ''
+                }`;
+                row.appendChild(info);
+                const actions = document.createElement('div');
+                actions.className = 'advisor-actions';
+                const searchButton = document.createElement('button');
+                searchButton.type = 'button';
+                searchButton.className = 'btn btn-cyan';
+                searchButton.textContent = '🔎 Buscar coincidencias';
+                searchButton.addEventListener('click', () =>
+                    openLibraryShelfForPendingReference(course.id, entry.id));
+                const createButton = document.createElement('button');
+                createButton.type = 'button';
+                createButton.className = 'btn btn-amber-outline';
+                createButton.textContent = '➕ Crear en Registro';
+                createButton.addEventListener('click', () =>
+                    openLibraryRegisterFromPending(course.id, entry.id));
+                actions.append(searchButton, createButton);
+                row.appendChild(actions);
+                list.appendChild(row);
+            });
+        }
+
+        function openLibraryShelfForPendingReference(courseId, entryId) {
+            const pending = getPendingLibraryReference(courseId, entryId);
+            if (!pending) {
+                setLibraryStatus('Esta referencia ya no está pendiente de agregar.', true);
+                return;
+            }
+            selectedPendingLibraryReference = { courseId, entryId };
+            const query = [
+                pending.entry.title,
+                pending.entry.author,
+                pending.entry.year
+            ].filter(Boolean).join(' ');
+            document.getElementById('library-search').value = query;
+            document.getElementById('library-filter').value = 'all';
+            renderLibraryShelf();
+            closeModal('modal-syllabus');
+            openModal('modal-lib-shelf');
+            setLibraryStatus(`Buscando coincidencias para «${pending.entry.title}». Revisa los resultados antes de crear una ficha.`);
+            document.getElementById('library-search').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function openLibraryRegisterFromPending(courseId, entryId) {
+            const pending = getPendingLibraryReference(courseId, entryId);
+            if (!pending) {
+                setLibraryStatus('Esta referencia ya no está pendiente de agregar.', true);
+                return;
+            }
+            openLibraryRegister();
+            pendingLibraryRegistrationReference = { courseId, entryId };
+            document.getElementById('library-title').value = pending.entry.title || '';
+            document.getElementById('library-type').value = pending.entry.type || 'libro';
+            document.getElementById('library-author').value = pending.entry.author || '';
+            document.getElementById('library-year').value = pending.entry.year || '';
+            document.getElementById('library-area').value = pending.course.name || '';
+            document.getElementById('library-level').value = pending.course.level || '';
+            document.getElementById('library-doi-url').value = pending.entry.url || '';
+            document.getElementById('library-summary').value = pending.entry.notes || '';
+            document.getElementById('library-form-status').textContent =
+                'Revisa o completa la ficha. Solo se agregará a la Biblioteca al pulsar «Guardar en estantería».';
+        }
+
+        function getLibraryItemFolio(item) {
+            const token = String(item?.id || '').replace(/^library_/i, '').replace(/[^a-z0-9]/gi, '');
+            return `LIB-${(token.slice(-10) || 'SIN-FOLIO').toUpperCase()}`;
+        }
+
         function renderLibraryShelf() {
             const shelf = document.getElementById('library-shelf');
             if (!shelf) return;
             const count = document.getElementById('library-scene-count');
             if (count) count.textContent = String(notebook.libraryItems.length);
-            const query = normalizeLibrarySearchText(document.getElementById('library-search').value.trim());
+            const queryTokens = normalizeLibrarySearchText(document.getElementById('library-search').value.trim())
+                .split(/\s+/).filter(Boolean);
             const type = document.getElementById('library-filter').value;
             shelf.replaceChildren();
-            const visible = notebook.libraryItems.filter(item => {
+            const matches = notebook.libraryItems.filter(item => {
                 const matchesType = type === 'all' || item.type === type;
                 const haystack = getLibrarySearchText(item);
-                return matchesType && (!query || haystack.includes(query));
+                return matchesType && queryTokens.every(token => haystack.includes(token));
             });
+            const visible = matches.slice(0, 10);
+            const countLabel = document.getElementById('library-shelf-count');
+            if (countLabel) {
+                countLabel.textContent = matches.length > 10
+                    ? `Mostrando los primeros 10 de ${matches.length} coincidencias.`
+                    : `${matches.length} resultado${matches.length === 1 ? '' : 's'}.`;
+            }
+            if (!visible.some(item => item.id === selectedLibraryItemId)) {
+                selectedLibraryItemId = visible[0]?.id || '';
+            }
+            renderLibraryPendingQueue();
             visible.forEach(item => {
                 const button = document.createElement('button');
                 button.type = 'button';
@@ -20627,19 +20992,22 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 const title = document.createElement('span');
                 title.className = 'library-shelf-title';
                 title.textContent = `${item.type === 'libro' ? '📕' : item.type === 'articulo_cientifico' ? '📄' : item.type === 'revista' ? '📰' : '📝'} ${item.title}`;
+                const folio = document.createElement('span');
+                folio.className = 'library-shelf-folio';
+                folio.textContent = `Folio ${getLibraryItemFolio(item)}`;
                 const author = document.createElement('span');
                 author.className = 'library-shelf-author';
                 author.textContent = item.author ? `✍️ ${item.author}` : 'Autoría no indicada';
                 const snippet = document.createElement('span');
                 snippet.className = 'library-shelf-snippet';
                 snippet.textContent = getLibraryItemSnippet(item) || 'Sin resumen disponible.';
-                button.append(typeLabel, title, author, snippet);
+                button.append(typeLabel, title, folio, author, snippet);
                 button.addEventListener('click', () => selectLibraryItem(item.id));
                 shelf.appendChild(button);
             });
             if (!visible.length) {
                 const empty = document.createElement('p');
-                empty.textContent = 'No hay documentos para este filtro.';
+                empty.textContent = 'No hay documentos que coincidan con esta búsqueda y filtro.';
                 shelf.appendChild(empty);
             }
             renderLibraryItemOptions();
@@ -20836,9 +21204,29 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 detail.innerHTML = '<p>Selecciona un documento para ver su ficha e historial.</p>';
                 return;
             }
+            const pending = selectedPendingLibraryReference
+                ? getPendingLibraryReference(
+                    selectedPendingLibraryReference.courseId,
+                    selectedPendingLibraryReference.entryId
+                )
+                : null;
             detail.innerHTML = `<h4>${escapeHtml(item.title)}</h4>
+                <p><strong>Folio:</strong> ${escapeHtml(getLibraryItemFolio(item))}</p>
                 <p><strong>Tipo:</strong> ${escapeHtml(getLibraryPublicationLabel(item.type))} · <strong>Autoría:</strong> ${escapeHtml(item.author || 'No indicada')} · <strong>Año:</strong> ${escapeHtml(item.year || 'No indicado')}</p>
                 <p><strong>Área / nivel:</strong> ${escapeHtml(item.area || '—')} / ${escapeHtml(item.level || '—')}</p>
+                ${pending ? `<div class="info-box library-pending-link-confirmation">
+                    <strong>Referencia pendiente:</strong> ${escapeHtml(pending.entry.title)} · ${escapeHtml(pending.course.name)}
+                    <div class="advisor-actions library-actions" style="margin-top:7px">
+                        <button class="btn btn-cyan" id="btn-request-pending-library-link" type="button">🔗 Enlazar esta ficha</button>
+                    </div>
+                    <div id="library-link-pending-confirm" hidden>
+                        <p>¿Enlazar con el folio ${escapeHtml(getLibraryItemFolio(item))}? La bibliografía de la materia se actualizará con esta ficha y solo se completarán los campos vacíos de la ficha guardada.</p>
+                        <div class="advisor-actions library-actions">
+                            <button class="btn btn-cyan" id="btn-confirm-pending-library-link" type="button">✅ Sí, enlazar</button>
+                            <button class="btn" id="btn-cancel-pending-library-link" type="button">Cancelar</button>
+                        </div>
+                    </div>
+                </div>` : ''}
                 <button class="btn btn-cyan" id="btn-library-edit-item" type="button">✏️ Editar ficha en Registro</button>
                 <button class="btn btn-amber-outline" id="btn-library-search-pdf" type="button">📄 Buscar libro en línea (PDF)</button>
                 ${item.doiOrUrl ? '<p><strong>DOI/URL:</strong> <span id="library-doi-value"></span></p>' : ''}
@@ -20862,6 +21250,23 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 pdfButton.addEventListener('click', () => item.pdfBookId
                     ? openLibraryPdf(item.pdfBookId)
                     : openLibraryDrivePreview(item));
+            }
+            const requestPendingLinkButton = document.getElementById('btn-request-pending-library-link');
+            if (requestPendingLinkButton) {
+                requestPendingLinkButton.addEventListener('click', () => {
+                    const confirmation = document.getElementById('library-link-pending-confirm');
+                    confirmation.hidden = false;
+                    confirmation.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                });
+                document.getElementById('btn-confirm-pending-library-link').addEventListener('click', () =>
+                    linkCourseBibliographyToLibrary(
+                        selectedPendingLibraryReference.entryId,
+                        item.id,
+                        selectedPendingLibraryReference.courseId
+                    ));
+                document.getElementById('btn-cancel-pending-library-link').addEventListener('click', () => {
+                    document.getElementById('library-link-pending-confirm').hidden = true;
+                });
             }
             document.getElementById('btn-library-edit-item')
                 .addEventListener('click', () => openLibraryRegister(item.id));
@@ -20909,6 +21314,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 return;
             }
             info.innerHTML = `<h4>${escapeHtml(item.title)}</h4>
+                <p><strong>Folio:</strong> ${escapeHtml(getLibraryItemFolio(item))}</p>
                 <p><strong>Autoría:</strong> ${escapeHtml(item.author || 'No indicada')} · <strong>Año:</strong> ${escapeHtml(item.year || 'No indicado')} · <strong>Área / nivel:</strong> ${escapeHtml(item.area || '—')} / ${escapeHtml(item.level || '—')}</p>
                 ${item.doiOrUrl ? `<p><strong>DOI / URL:</strong> ${escapeHtml(item.doiOrUrl)}</p>` : ''}
                 ${item.summary ? `<div><strong>Ficha / resumen / texto:</strong><div class="library-math-content">${safeLibraryHtml(item.summary)}</div></div>` : '<p>Este documento no tiene texto descriptivo guardado.</p>'}
@@ -21090,8 +21496,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             if (item && !item.pdfBookId) {
                 const drivePreviewUrl = getLibraryGoogleDrivePreviewUrl(item);
                 if (drivePreviewUrl) {
-                    window.open(drivePreviewUrl, '_blank', 'noopener');
-                    setLibraryReaderStatus('Se solicitó abrir la vista previa de Google Drive en otra ventana.');
+                    const shareUrl = validateExternalHttpUrl(item.doiOrUrl) || drivePreviewUrl;
+                    window.open(shareUrl, '_blank', 'noopener');
+                    setLibraryReaderStatus('Se solicitó abrir el enlace original de Google Drive en otra ventana; el archivo debe tener permisos de acceso.');
                     return;
                 }
             }
@@ -21226,11 +21633,24 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             document.getElementById('library-type').value = 'libro';
             document.getElementById('library-pdf').value = '';
             document.getElementById('modal-lib-register-title').textContent = '💻 Registrar libro o artículo';
+            document.getElementById('library-folio-info').hidden = true;
+            document.getElementById('library-folio-info').textContent = '';
             document.getElementById('btn-save-library-item').textContent = '💾 Guardar en estantería';
             document.getElementById('btn-delete-library-item').hidden = true;
             document.getElementById('library-delete-confirmation').hidden = true;
             document.getElementById('library-form-status').textContent = '';
             editingLibraryItemId = '';
+            pendingLibraryRegistrationReference = null;
+        }
+
+        function setLibraryRegistrationEditingItem(item) {
+            editingLibraryItemId = item.id;
+            document.getElementById('modal-lib-register-title').textContent = '✏️ Editar ficha del libro o artículo';
+            document.getElementById('library-folio-info').textContent =
+                `Folio de Biblioteca: ${getLibraryItemFolio(item)}`;
+            document.getElementById('library-folio-info').hidden = false;
+            document.getElementById('btn-save-library-item').textContent = '💾 Actualizar ficha';
+            document.getElementById('btn-delete-library-item').hidden = false;
         }
 
         function openLibraryRegister(itemId = '') {
@@ -21243,7 +21663,6 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     openModal('modal-lib-register');
                     return;
                 }
-                editingLibraryItemId = item.id;
                 selectedLibraryItemId = item.id;
                 document.getElementById('library-title').value = item.title || '';
                 document.getElementById('library-type').value = item.type || 'libro';
@@ -21254,9 +21673,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 document.getElementById('library-doi-url').value = item.doiOrUrl || '';
                 document.getElementById('library-summary').value = item.summary || '';
                 document.getElementById('library-personal-notes').value = item.personalNotes || '';
-                document.getElementById('modal-lib-register-title').textContent = '✏️ Editar ficha del libro o artículo';
-                document.getElementById('btn-save-library-item').textContent = '💾 Actualizar ficha';
-                document.getElementById('btn-delete-library-item').hidden = false;
+                setLibraryRegistrationEditingItem(item);
             }
             openModal('modal-lib-register');
         }
@@ -21286,6 +21703,20 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             }
             const item = notebook.libraryItems[index];
             const previousSelectedLibraryItemId = selectedLibraryItemId;
+            const linkedReferences = [];
+            notebook.courses.forEach(course => {
+                (Array.isArray(course.bibliography) ? course.bibliography : []).forEach(entry => {
+                    if (entry.libraryItemId === item.id) {
+                        linkedReferences.push({
+                            entry,
+                            libraryItemId: entry.libraryItemId,
+                            libraryPending: entry.libraryPending === true
+                        });
+                        entry.libraryItemId = '';
+                        entry.libraryPending = true;
+                    }
+                });
+            });
             notebook.libraryItems.splice(index, 1);
             if (selectedLibraryItemId === item.id) {
                 selectedLibraryItemId = notebook.libraryItems[0]?.id || '';
@@ -21293,6 +21724,10 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             if (!saveNotebookToBrowser(true)) {
                 notebook.libraryItems.splice(index, 0, item);
                 selectedLibraryItemId = previousSelectedLibraryItemId;
+                linkedReferences.forEach(({ entry, libraryItemId, libraryPending }) => {
+                    entry.libraryItemId = libraryItemId;
+                    entry.libraryPending = libraryPending;
+                });
                 setLibraryStatus('No se pudo guardar la eliminación; la ficha se conservó.', true);
                 return;
             }
@@ -21340,9 +21775,6 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 personalNotes: document.getElementById('library-personal-notes').value.trim(),
                 type: document.getElementById('library-type').value
             };
-            const normalizeMatchText = value => normalizeLibrarySearchText(value).trim().replace(/\s+/g, ' ');
-            const normalizedTitle = normalizeMatchText(title);
-            const normalizedAuthor = normalizeMatchText(values.author);
             const editedItem = editingLibraryItemId
                 ? notebook.libraryItems.find(item => item.id === editingLibraryItemId)
                 : null;
@@ -21350,15 +21782,36 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 setLibraryStatus('La ficha que intentas editar ya no está en la estantería.', true);
                 return;
             }
-            const existing = editedItem || notebook.libraryItems.find(item =>
-                normalizeMatchText(item.title) === normalizedTitle &&
-                (!normalizedAuthor || normalizeMatchText(item.author) === normalizedAuthor)
-            );
+            const existing = editedItem || findLibraryItemForCourseBibliography({
+                title: values.title,
+                author: values.author,
+                year: values.year,
+                url: values.doiOrUrl
+            });
             const isEditing = Boolean(editedItem);
+            const pendingRegistration = pendingLibraryRegistrationReference
+                ? getPendingLibraryReference(
+                    pendingLibraryRegistrationReference.courseId,
+                    pendingLibraryRegistrationReference.entryId
+                )
+                : null;
+            if (pendingLibraryRegistrationReference && !pendingRegistration) {
+                setLibraryStatus('La referencia pendiente ya no está disponible. Regresa a la estantería y vuelve a seleccionarla.', true);
+                return;
+            }
+            if (pendingRegistration && existing && !editedItem) {
+                setLibraryStatus(
+                    `Ya existe una ficha coincidente (Folio ${getLibraryItemFolio(existing)}). No se creó un duplicado; regresa a la estantería y usa «Buscar coincidencias» para enlazarla.`,
+                    true
+                );
+                return;
+            }
             let newPdfBookId = '';
             let committed = false;
             let createdItem = null;
             let previousValues = null;
+            let pendingBibliographySnapshot = null;
+            const linkedBibliographySnapshots = [];
             const previousPdfBookId = existing?.pdfBookId || '';
             try {
                 if (file) newPdfBookId = await storeLibraryPdfFile(file);
@@ -21375,6 +21828,26 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                         });
                     }
                     if (newPdfBookId) existing.pdfBookId = newPdfBookId;
+                    if (isEditing) {
+                        notebook.courses.forEach(course => {
+                            (Array.isArray(course.bibliography) ? course.bibliography : []).forEach(entry => {
+                                if (entry.libraryItemId !== existing.id) return;
+                                linkedBibliographySnapshots.push({
+                                    entry,
+                                    title: entry.title,
+                                    author: entry.author,
+                                    year: entry.year,
+                                    type: entry.type,
+                                    url: entry.url
+                                });
+                                entry.title = existing.title;
+                                entry.author = existing.author || '';
+                                entry.year = existing.year || '';
+                                entry.type = existing.type || entry.type;
+                                entry.url = validateExternalHttpUrl(existing.doiOrUrl);
+                            });
+                        });
+                    }
                     if (!saveNotebookToBrowser(true)) {
                         throw new Error('No se pudo guardar la ficha en el cuaderno.');
                     }
@@ -21389,6 +21862,22 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                         researchLog: [],
                         createdAt: new Date().toISOString()
                     };
+                    if (pendingRegistration) {
+                        const entry = pendingRegistration.entry;
+                        pendingBibliographySnapshot = {
+                            entry,
+                            libraryItemId: entry.libraryItemId || '',
+                            libraryPending: entry.libraryPending === true,
+                            title: entry.title,
+                            author: entry.author,
+                            year: entry.year,
+                            type: entry.type,
+                            url: entry.url
+                        };
+                        entry.libraryItemId = createdItem.id;
+                        entry.libraryPending = false;
+                        applyLibraryItemMetadataToBibliographyEntry(entry, createdItem);
+                    }
                     notebook.libraryItems.push(createdItem);
                     if (!saveNotebookToBrowser(true)) {
                         throw new Error('No se pudo guardar la ficha en el cuaderno.');
@@ -21399,6 +21888,17 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             } catch (error) {
                 if (!committed) {
                     if (existing && previousValues) Object.assign(existing, previousValues);
+                    if (pendingBibliographySnapshot) {
+                        const { entry, ...previousEntry } = pendingBibliographySnapshot;
+                        Object.assign(entry, previousEntry);
+                    }
+                    linkedBibliographySnapshots.forEach(snapshot => {
+                        snapshot.entry.title = snapshot.title;
+                        snapshot.entry.author = snapshot.author;
+                        snapshot.entry.year = snapshot.year;
+                        snapshot.entry.type = snapshot.type;
+                        snapshot.entry.url = snapshot.url;
+                    });
                     if (createdItem) {
                         const createdIndex = notebook.libraryItems.findIndex(item => item.id === createdItem.id);
                         if (createdIndex >= 0) notebook.libraryItems.splice(createdIndex, 1);
@@ -21420,6 +21920,12 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 pdfInput.value = '';
             }
 
+            const savedItem = existing || createdItem;
+            if (savedItem) {
+                setLibraryRegistrationEditingItem(savedItem);
+                pendingLibraryRegistrationReference = null;
+                if (pendingBibliographySnapshot) selectedPendingLibraryReference = null;
+            }
             let cleanupError = null;
             if (existing && newPdfBookId && previousPdfBookId && previousPdfBookId !== newPdfBookId) {
                 try {
@@ -21438,7 +21944,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 ? '✅ Ficha actualizada. Se conservaron sus notas, investigaciones y PDF adjunto.'
                 : existing
                     ? '✅ Ficha existente actualizada en tu estantería.'
-                    : 'Ficha guardada en la estantería.');
+                    : pendingBibliographySnapshot
+                        ? `✅ Ficha creada y enlazada con la materia · Folio ${getLibraryItemFolio(createdItem)}.`
+                        : `Ficha guardada en la estantería · Folio ${getLibraryItemFolio(savedItem)}.`);
         }
 
         function buildLibraryMetadataPrompt() {
