@@ -5144,6 +5144,114 @@
             transition: width .25s ease;
         }
 
+        .lobby-plans-corkboard {
+            width: min(100%, 1120px);
+            padding: 12px 14px;
+            border: 8px solid #81583a;
+            border-radius: 8px;
+            background:
+                repeating-linear-gradient(45deg, rgba(122, 82, 55, 0.07) 0 2px, transparent 2px 7px),
+                #d7b98a;
+            box-shadow: inset 0 0 12px rgba(94, 61, 38, 0.2), 0 7px 14px rgba(57, 47, 38, 0.14);
+        }
+
+        .lobby-plans-corkboard h2 {
+            margin: 0 0 8px;
+            color: #5b4634;
+            font-size: 0.96rem;
+        }
+
+        .lobby-plan-cards {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .lobby-plan-empty {
+            margin: 4px 0;
+            color: #5b4634;
+            font-size: 0.78rem;
+        }
+
+        .lobby-plan-card {
+            min-width: min(220px, 100%);
+            flex: 1 1 220px;
+            position: relative;
+            padding: 10px 12px;
+            border: 1px solid #c5a77c;
+            border-radius: 5px;
+            background: #fffaf0;
+            color: #3f4b5a;
+            box-shadow: 0 4px 8px rgba(91, 67, 43, 0.16);
+            cursor: pointer;
+        }
+
+        .lobby-plan-card::before {
+            content: "📌";
+            position: absolute;
+            top: -9px;
+            left: 8px;
+            font-size: 0.85rem;
+        }
+
+        .lobby-plan-card h3 {
+            margin: 2px 0 5px;
+            font-size: 0.85rem;
+        }
+
+        .lobby-plan-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 6px;
+            color: #52657a;
+            font-size: 0.72rem;
+        }
+
+        .lobby-plan-card .study-plan-progress-track {
+            margin-top: 7px;
+            background: #e2e8f0;
+        }
+
+        .plan-viewer-period {
+            margin: 10px 0;
+            padding: 12px;
+            border: 1px solid #b8ccdc;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.82);
+            color: #26384b;
+        }
+
+        .plan-viewer-period h4 {
+            margin: 0 0 8px;
+            color: #23465f;
+        }
+
+        .plan-viewer-course {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+            padding: 10px;
+            border: 1px solid #d3dee8;
+            border-radius: 7px;
+            background: #fff;
+            color: #26384b;
+        }
+
+        .plan-viewer-course-details {
+            min-width: 180px;
+            flex: 1;
+        }
+
+        .plan-viewer-lock {
+            margin-top: 5px;
+            color: #92400e;
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
         .study-plan-achieved {
             margin: 7px 0;
             color: #facc15;
@@ -5507,6 +5615,10 @@
         </div>
         <div class="lobby-hint">Cada salón conserva su profesor y su número. Dentro puedes organizar unidades,
             subunidades y clases.</div>
+        <section id="lobby-plans-corkboard" class="lobby-plans-corkboard" aria-label="Planes de Estudio guardados">
+            <h2>🗺️ Planes de Estudio</h2>
+            <div class="lobby-plan-cards" id="lobby-study-plans-list"></div>
+        </section>
     </main>
 
     <main class="director-room" id="director-room" aria-label="Dirección de la escuela" aria-hidden="true">
@@ -5585,6 +5697,11 @@
                         <strong>📚 Administrar temarios</strong>
                         <span>Perfil, unidades, subunidades, clases y objetivos.</span>
                         <button class="btn" type="button" onclick="openSyllabusModal()">Abrir administración</button>
+                    </article>
+                    <article class="director-cork-card">
+                        <strong>🗺️ Planes de Estudio</strong>
+                        <span>Diseña cursos, diplomados, carreras, TSU o maestrías por semestres y con materias seriadas opcionales.</span>
+                        <button class="btn btn-cyan" type="button" onclick="openStudyPlansModal()">Configurar Plan de Estudio</button>
                     </article>
                     <article class="director-cork-card">
                         <strong>📂 Abrir cuaderno</strong>
@@ -5955,6 +6072,7 @@
                                 <label>Página / sección<input id="library-reader-page"
                                         placeholder="p. 12, sección 2.1"></label>
                                 <label>Modo guiado<select id="library-reader-mode" class="std-select">
+                                        <option value="analyze_text">Analizar este párrafo o texto (explicar de qué se trata)</option>
                                         <option>Desmenuzar párrafo paso a paso</option>
                                         <option>Explicar término o concepto difícil</option>
                                         <option>Analizar artículo científico</option>
@@ -5977,9 +6095,9 @@
                             <div id="library-reading-result" class="library-result"></div>
                             <h4>🧭 Orientación curricular</h4>
                             <div class="advisor-actions library-actions"><button class="btn btn-amber-outline"
-                                    type="button" onclick="copyStudyRoutePrompt()">📋 Copiar Prompt de Ruta de
+                                    type="button" onclick="copyStudyRoutePrompt()">📋 Copiar Prompt de Plan de
                                     Estudio</button><button class="btn btn-ai" type="button"
-                                    onclick="generateStudyRouteWithAI()">🧭 ¿Qué materias o temas estudiar?</button>
+                                    onclick="generateStudyRouteWithAI()">🧭 ¿Qué Plan de Estudio crear?</button>
                             </div>
                             <label class="library-full">Pega respuesta de orientación externa<textarea
                                     id="library-route-response" rows="5"></textarea></label>
@@ -7236,6 +7354,20 @@
                         <textarea id="lesson-editor-objective" rows="2"
                             placeholder="Ej. Identificar las propiedades de los vectores y aplicarlas en problemas sencillos."></textarea>
                     </label>
+                    <details class="lesson-editor-field full-width">
+                        <summary>📚 Usa este recurso en esta clase (opcional)</summary>
+                        <label for="lesson-editor-source-material-mode">Uso del recurso base en esta clase</label>
+                        <select id="lesson-editor-source-material-mode" class="std-select"
+                            onchange="saveLessonSourceMaterialFromInputs('editor')">
+                            <option value="none">No usar recurso base (generar normalmente)</option>
+                            <option value="based_on">Basarse específicamente en este recurso (puedes aclarar con ejemplos)</option>
+                            <option value="only_this">Usar SOLAMENTE este recurso (sin agregar teoría externa)</option>
+                        </select>
+                        <label for="lesson-editor-source-material">📚 Pega aquí el texto o recurso base de esta clase (opcional)</label>
+                        <textarea id="lesson-editor-source-material" rows="4"
+                            placeholder="Pega tus apuntes, un fragmento del manual o material propio..."
+                            oninput="saveLessonSourceMaterialFromInputs('editor')"></textarea>
+                    </details>
                 </div>
             </div>
             <div class="modal-footer">
@@ -7327,6 +7459,20 @@
                     <button class="btn" type="button" onclick="loadPastedFile()">📂 Cargar archivo</button>
                 </div>
                 <div id="paste-file-status" class="exam-status" aria-live="polite"></div>
+                <details class="info-box lesson-source-material-panel">
+                    <summary>📚 Usa este recurso en esta clase (opcional)</summary>
+                    <label for="paste-source-material-mode">Uso del recurso base en esta clase</label>
+                    <select id="paste-source-material-mode" class="std-select"
+                        onchange="saveLessonSourceMaterialFromInputs('paste')">
+                        <option value="none">No usar recurso base (generar normalmente)</option>
+                        <option value="based_on">Basarse específicamente en este recurso (puedes aclarar con ejemplos)</option>
+                        <option value="only_this">Usar SOLAMENTE este recurso (sin agregar teoría externa)</option>
+                    </select>
+                    <label for="paste-source-material">📚 Pega aquí el texto o recurso base de esta clase (opcional)</label>
+                    <textarea id="paste-source-material" rows="4"
+                        placeholder="Pega tus apuntes, un fragmento del manual o material propio..."
+                        oninput="saveLessonSourceMaterialFromInputs('paste')"></textarea>
+                </details>
 
                 <textarea id="paste-textarea" rows="11"
                     placeholder="Pega o corrige aquí el contenido de la fase seleccionada..."></textarea>
@@ -7457,6 +7603,7 @@
             </div>
             <div class="modal-footer" id="new-course-form-actions">
                 <button class="btn" type="button" onclick="closeModal('modal-new-course')">Cancelar</button>
+                <button class="btn btn-amber-outline" type="button" onclick="createEmptyCourseFromForm()">📁 Crear materia vacía (armar temario manualmente)</button>
                 <button class="btn btn-cyan" type="button" onclick="createNewCourseAndGeneratePrompt()">Crear materia y
                     generar prompt</button>
             </div>
@@ -7484,6 +7631,93 @@
         </div>
     </div>
 
+    <div class="modal-backdrop" id="modal-study-plans">
+        <div class="modal-card" style="width:min(980px, 100%);">
+            <div class="modal-header">
+                <h3>🗺️ Planes de Estudio</h3>
+                <button class="btn" type="button" onclick="closeModal('modal-study-plans')" aria-label="Cerrar">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="info-box">Diseña un plan de estudio por etapas, módulos o semestres. Puedes generar las materias con IA interna o con una IA externa.</div>
+                <div class="advisor-plan-form">
+                    <label class="full">¿Qué tema o proyecto quieres dominar? *
+                        <input id="plan-topic" type="text" placeholder="Ej. Física Cuántica o Ingeniería Mecánica">
+                    </label>
+                    <label>¿Cuánto sabes actualmente sobre esto?
+                        <select id="plan-knowledge" class="std-select">
+                            <option>Desde cero / sin bases previas</option>
+                            <option>Nociones básicas</option>
+                            <option>Nivel intermedio</option>
+                            <option>Nivel avanzado</option>
+                        </select>
+                    </label>
+                    <label>¿Hasta qué nivel quieres llegar?
+                        <select id="plan-depth" class="std-select">
+                            <option>Comprensión general y divulgación</option>
+                            <option>Bachillerato / Preparatoria</option>
+                            <option>Universidad / Licenciatura</option>
+                            <option>Posgrado / Investigación</option>
+                        </select>
+                    </label>
+                    <label>Estructura
+                        <select id="plan-structure" class="std-select" onchange="updateStudyPlanDurationOptions()">
+                            <option value="estudio_personal">Estudio personal</option>
+                            <option value="curso">Curso</option>
+                            <option value="diplomado">Diplomado</option>
+                            <option value="carrera_tecnica">Carrera técnica / TSU</option>
+                            <option value="carrera">Carrera / Licenciatura</option>
+                            <option value="maestria">Maestría / Posgrado</option>
+                        </select>
+                    </label>
+                    <label><span id="plan-duration-label">Duración / etapas libres</span>
+                        <select id="plan-duration" class="std-select"></select>
+                    </label>
+                    <label class="full">¿Para qué lo vas a usar? (opcional)
+                        <textarea id="plan-use" rows="2" placeholder="Para mi carrera, un proyecto personal o investigación"></textarea>
+                    </label>
+                    <label class="full" style="display:flex; align-items:center; gap:8px;">
+                        <input id="plan-serialized" type="checkbox">
+                        Materias seriadas
+                    </label>
+                </div>
+                <div class="advisor-plan-actions">
+                    <button class="btn btn-ai" id="btn-study-plan-ai" type="button" onclick="generateStudyPlanWithAI()">✨ Diseñar Plan con IA Interna</button>
+                    <button class="btn btn-amber-outline" type="button" onclick="copyStudyPlanPromptForExternalAI()">📋 Copiar Prompt para Gemini</button>
+                </div>
+                <div id="plan-status" class="advisor-plan-status" aria-live="polite"></div>
+                <div class="advisor-plan-tools">
+                    <details>
+                        <summary>👁️ Revisar prompt generado</summary>
+                        <textarea id="plan-prompt-preview" rows="7" readonly aria-label="Prompt para diseñar un Plan de Estudio"></textarea>
+                    </details>
+                    <details>
+                        <summary>📥 Pegar respuesta de IA externa</summary>
+                        <textarea id="plan-external-response" rows="8" placeholder="Pega la explicación y el bloque [PLAN_ESTUDIO_JSON]...[/PLAN_ESTUDIO_JSON]"></textarea>
+                        <button class="btn btn-cyan" type="button" onclick="applyExternalStudyPlanResponse()">📥 Guardar Plan Pegado</button>
+                    </details>
+                </div>
+                <h4 style="margin:12px 0 4px;">Planes guardados</h4>
+                <div id="saved-study-plans-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" type="button" onclick="closeModal('modal-study-plans')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-plan-viewer">
+        <div class="modal-card" style="width:min(920px, 100%);">
+            <div class="modal-header">
+                <h3 id="plan-viewer-title">🗺️ Plan de Estudio</h3>
+                <button class="btn" type="button" onclick="closeModal('modal-plan-viewer')" aria-label="Cerrar">✕</button>
+            </div>
+            <div class="modal-body" id="plan-viewer-content"></div>
+            <div class="modal-footer">
+                <button class="btn" type="button" onclick="closeModal('modal-plan-viewer')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL C: ARMAR CLASE CON IA -->
     <div class="modal-backdrop" id="modal-ai-class">
         <div class="modal-card">
@@ -7505,6 +7739,20 @@
                     <textarea id="ai-notes-input" rows="3"
                         placeholder="Ej. Explícamelo desde cero con ejemplos sencillos..."></textarea>
                 </div>
+                <details class="info-box lesson-source-material-panel">
+                    <summary>📚 Usa este recurso en esta clase (opcional)</summary>
+                    <label for="ai-source-material-mode">Uso del recurso base en esta clase</label>
+                    <select id="ai-source-material-mode" class="std-select"
+                        onchange="saveLessonSourceMaterialFromInputs('ai')">
+                        <option value="none">No usar recurso base (generar normalmente)</option>
+                        <option value="based_on">Basarse específicamente en este recurso (puedes aclarar con ejemplos)</option>
+                        <option value="only_this">Usar SOLAMENTE este recurso (sin agregar teoría externa)</option>
+                    </select>
+                    <label for="ai-source-material">📚 Pega aquí el texto o recurso base de esta clase (opcional)</label>
+                    <textarea id="ai-source-material" rows="4"
+                        placeholder="Pega tus apuntes, un fragmento del manual o material propio..."
+                        oninput="saveLessonSourceMaterialFromInputs('ai')"></textarea>
+                </details>
                 <div>
                     <label style="font-size:0.83rem; font-weight:600;">(Opcional) Foto de tus apuntes / guía:</label>
                     <input type="file" id="ai-image-input" accept="image/*" style="font-size:0.8rem; margin-top:4px;">
@@ -8206,11 +8454,39 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             return 'libro';
         }
 
+        const STUDY_PLAN_STRUCTURES = {
+            estudio_personal: { label: 'Estudio personal', period: 'Etapa', min: 1, max: 4, duration: 'etapas libres' },
+            curso: { label: 'Curso', period: 'Módulo', min: 1, max: 4, duration: 'módulos (semanas)' },
+            diplomado: { label: 'Diplomado', period: 'Módulo', min: 3, max: 6, duration: 'módulos (meses)' },
+            carrera_tecnica: { label: 'Carrera técnica / TSU', period: 'Semestre', min: 4, max: 6, duration: 'semestres' },
+            carrera: { label: 'Carrera / Licenciatura', period: 'Semestre', min: 6, max: 10, duration: 'semestres' },
+            maestria: { label: 'Maestría / Posgrado', period: 'Semestre', min: 3, max: 4, duration: 'semestres' }
+        };
+
+        function getStudyPlanPeriodUnit(structure) {
+            return STUDY_PLAN_STRUCTURES[structure]?.period || 'Etapa';
+        }
+
+        function getStudyPlanPeriodLabel(structure, period) {
+            return `${getStudyPlanPeriodUnit(structure)} ${period}`;
+        }
+
+        function getStudyPlanDurationLabel(structure, periodCount) {
+            const config = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
+            if (structure === 'estudio_personal') {
+                return periodCount === 1 ? '1 etapa libre' : `${periodCount} etapas libres`;
+            }
+            const unit = config.period.toLocaleLowerCase();
+            return `${periodCount} ${unit}${periodCount === 1 ? '' : 's'}${structure === 'curso' ? ' (semanas)' : structure === 'diplomado' ? ' (meses)' : ''}`;
+        }
+
         function normalizeCourseHierarchy(course) {
             course.level = typeof course.level === 'string' ? course.level : '';
             course.country = typeof course.country === 'string' ? course.country : '';
             course.curriculum = typeof course.curriculum === 'string' ? course.curriculum : '';
             course.targetLanguage = typeof course.targetLanguage === 'string' ? course.targetLanguage : '';
+            course.studyPlanId = typeof course.studyPlanId === 'string' ? course.studyPlanId : '';
+            course.prerequisiteCourseId = typeof course.prerequisiteCourseId === 'string' ? course.prerequisiteCourseId : '';
             course.sourcesWorkspaceUrl = validateExternalHttpUrl(course.sourcesWorkspaceUrl);
             course.bibliography = (Array.isArray(course.bibliography) ? course.bibliography : [])
                 .filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry))
@@ -8325,6 +8601,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
 
         let notebook = loadNotebookFromBrowser();
         let pendingStudyPlanLink = null;
+        let pendingPlanCourseAutoCreate = null;
         let courseDiagnosticResult = null;
         let courseDiagnosticQuestions = [];
         let courseDiagnosticRecommendations = [];
@@ -8382,28 +8659,52 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             data.studyPlans = Array.isArray(data.studyPlans) ? data.studyPlans : [];
             data.studyPlans = data.studyPlans
                 .filter(plan => plan && typeof plan === 'object')
-                .map(plan => ({
-                    id: typeof plan.id === 'string' && plan.id ? plan.id : createUniqueId('study_plan'),
-                    goalTopic: typeof plan.goalTopic === 'string' ? plan.goalTopic : '',
-                    currentKnowledge: typeof plan.currentKnowledge === 'string' ? plan.currentKnowledge : '',
-                    targetDepth: typeof plan.targetDepth === 'string' ? plan.targetDepth : '',
-                    practicalUse: typeof plan.practicalUse === 'string' ? plan.practicalUse : '',
-                    createdAt: typeof plan.createdAt === 'string' ? plan.createdAt : new Date().toISOString(),
-                    summary: typeof plan.summary === 'string' ? plan.summary : '',
-                    courses: (Array.isArray(plan.courses) ? plan.courses : [])
-                        .filter(course => course && typeof course === 'object')
-                        .map(course => ({
-                            name: typeof course.name === 'string' ? course.name : '',
-                            level: typeof course.level === 'string' ? course.level : '',
-                            learningStyle: typeof course.learningStyle === 'string' ? course.learningStyle : '',
-                            scope: typeof course.scope === 'string' ? course.scope : '',
-                            prerequisites: typeof course.prerequisites === 'string' ? course.prerequisites : '',
-                            outcomes: typeof course.outcomes === 'string' ? course.outcomes : '',
-                            progression: typeof course.progression === 'string' ? course.progression : '',
-                            rationale: typeof course.rationale === 'string' ? course.rationale : '',
-                            createdCourseId: typeof course.createdCourseId === 'string' ? course.createdCourseId : ''
-                        }))
-                }));
+                .map(plan => {
+                    const structure = Object.prototype.hasOwnProperty.call(STUDY_PLAN_STRUCTURES, plan.structure)
+                        ? plan.structure
+                        : 'estudio_personal';
+                    return {
+                        id: typeof plan.id === 'string' && plan.id ? plan.id : createUniqueId('study_plan'),
+                        goalTopic: typeof plan.goalTopic === 'string' ? plan.goalTopic : '',
+                        currentKnowledge: typeof plan.currentKnowledge === 'string' ? plan.currentKnowledge : '',
+                        targetDepth: typeof plan.targetDepth === 'string' ? plan.targetDepth : '',
+                        practicalUse: typeof plan.practicalUse === 'string' ? plan.practicalUse : '',
+                        structure,
+                        durationLabel: typeof plan.durationLabel === 'string' && plan.durationLabel.trim()
+                            ? plan.durationLabel
+                            : getStudyPlanDurationLabel(structure, STUDY_PLAN_STRUCTURES[structure].min),
+                        serialized: plan.serialized === true,
+                        createdAt: typeof plan.createdAt === 'string' ? plan.createdAt : new Date().toISOString(),
+                        summary: typeof plan.summary === 'string' ? plan.summary : '',
+                        courses: (Array.isArray(plan.courses) ? plan.courses : [])
+                            .filter(course => course && typeof course === 'object')
+                            .map(course => {
+                                const normalizedPeriod = Number(course.period);
+                                const period = Number.isInteger(normalizedPeriod) && normalizedPeriod > 0
+                                    ? normalizedPeriod
+                                    : 1;
+                                return {
+                                    name: typeof course.name === 'string' ? course.name : '',
+                                    level: typeof course.level === 'string' ? course.level : '',
+                                    targetLanguage: typeof course.targetLanguage === 'string' ? course.targetLanguage : '',
+                                    learningStyle: typeof course.learningStyle === 'string' ? course.learningStyle : '',
+                                    scope: typeof course.scope === 'string' ? course.scope : '',
+                                    prerequisites: typeof course.prerequisites === 'string' ? course.prerequisites : '',
+                                    outcomes: typeof course.outcomes === 'string' ? course.outcomes : '',
+                                    progression: typeof course.progression === 'string' ? course.progression : '',
+                                    rationale: typeof course.rationale === 'string' ? course.rationale : '',
+                                    period,
+                                    periodLabel: typeof course.periodLabel === 'string' && course.periodLabel
+                                        ? course.periodLabel
+                                        : getStudyPlanPeriodLabel(structure, period),
+                                    prerequisiteCourseName: plan.serialized === true && typeof course.prerequisiteCourseName === 'string'
+                                        ? course.prerequisiteCourseName
+                                        : '',
+                                    createdCourseId: typeof course.createdCourseId === 'string' ? course.createdCourseId : ''
+                                };
+                            })
+                    };
+                });
             Object.keys(profileDefaults).forEach(key => {
                 if (data.studentProfile[key] === undefined || data.studentProfile[key] === null) {
                     data.studentProfile[key] = profileDefaults[key];
@@ -8489,6 +8790,10 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 if (!Array.isArray(course.exams)) course.exams = [];
                 course.introductionShown = course.introductionShown === true;
                 course.lessons.forEach(lesson => {
+                    if (typeof lesson.sourceMaterial !== 'string') lesson.sourceMaterial = '';
+                    if (!['none', 'based_on', 'only_this'].includes(lesson.sourceMaterialMode)) {
+                        lesson.sourceMaterialMode = 'none';
+                    }
                     if (!Array.isArray(lesson.doubts)) lesson.doubts = [];
                     if (typeof lesson.keyIdeas !== 'string') lesson.keyIdeas = '';
                     if (lesson.phase1 && /\[IDEAS_CLAVE\]/i.test(lesson.phase1)) {
@@ -9604,9 +9909,10 @@ ${objectiveHtml}
             const doorGrid = document.getElementById('subject-doors');
             if (!doorGrid) return;
             ensureCourseDoorSettings();
+            linkUnassignedStudyPlanCoursesByName();
             doorGrid.innerHTML = '';
 
-            notebook.courses.forEach(course => {
+            notebook.courses.filter(course => !course.studyPlanId).forEach(course => {
                 const door = document.createElement('article');
                 door.className = 'subject-door';
                 door.dataset.courseId = course.id;
@@ -9665,6 +9971,7 @@ ${objectiveHtml}
             libraryButton.addEventListener('click', enterLibraryRoom);
             libraryDoor.append(libraryWindow, libraryHint, libraryTitle, libraryButton);
             doorGrid.appendChild(libraryDoor);
+            renderStudyPlanCorkboard();
         }
 
         function setCourseTeacher(courseId, teacherKey) {
@@ -9737,7 +10044,9 @@ ${objectiveHtml}
             pausedForDoubt = false;
             classroomEntered = true;
             classroomExitInProgress = false;
-            document.body.classList.remove('lobby-mode');
+            document.body.classList.remove('lobby-mode', 'director-mode', 'library-mode');
+            document.getElementById('director-room')?.setAttribute('aria-hidden', 'true');
+            document.getElementById('library-room')?.setAttribute('aria-hidden', 'true');
             document.body.classList.add('classroom-mode');
             saveNotebookToBrowser(false);
             selectTeacher(course.teacherKey);
@@ -10416,7 +10725,9 @@ ${objectiveHtml}
             verdict.appendChild(summary);
             courseDiagnosticRecommendations = courseDiagnosticQuestions
                 .filter((question, index) => Number(answers[index].value) !== question.answerIndex)
-                .map(question => question.prerequisiteUnit0.trim())
+                .map(question => String(question.prerequisiteUnit0 || '')
+                    .replace(/^(?:unidad\s*0\s*:\s*)+/i, '')
+                    .trim())
                 .filter(Boolean);
             if (percent < 40 && suggestedLevel) {
                 const adjust = document.createElement('button');
@@ -10521,7 +10832,7 @@ ${objectiveHtml}
             const existing = prerequisites.value.trim();
             const existingLines = existing ? existing.split(/\r?\n/) : [];
             const unit0 = Array.from(new Set(courseDiagnosticRecommendations.map(item =>
-                `Unidad 0 aplicada a la materia: ${item}`
+                `Unidad 0 aplicada a la materia: ${String(item).replace(/^(?:unidad\s*0\s*:\s*)+/i, '').trim()}`
             ))).filter(item => !existingLines.includes(item));
             prerequisites.value = [existing, ...unit0].filter(Boolean).join('\n');
             courseDiagnosticResult = {
@@ -10537,6 +10848,11 @@ ${objectiveHtml}
             document.getElementById('diagnostic-status').textContent =
                 'Diagnóstico aplicado. El nivel y los conocimientos previos seleccionados se incluirán al crear la materia.';
             document.getElementById('btn-apply-course-diagnostic').hidden = true;
+            if (pendingPlanCourseAutoCreate) {
+                const pending = pendingPlanCourseAutoCreate;
+                pendingPlanCourseAutoCreate = null;
+                createCourseFromStudyPlanItem(pending.planId, pending.courseIndex);
+            }
         }
 
         function buildNewCourseSyllabusPrompt(name, level, country, curriculum, profile, learningStyle = '', programType = '', diagnosticResult = null, targetLanguage = '') {
@@ -10648,6 +10964,8 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 introductionShown: false,
                 level: levelLabel,
                 targetLanguage,
+                studyPlanId: '',
+                prerequisiteCourseId: '',
                 programType,
                 learningStyle,
                 bibliography: [],
@@ -10684,6 +11002,73 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             document.getElementById('new-course-prompt-status').textContent = 'Prompt listo. Cópialo y pégalo en Gemini; esta aplicación no lo envía automáticamente.';
         }
 
+        function createEmptyCourseFromForm() {
+            const name = document.getElementById('new-course-name').value.trim();
+            const formStatus = document.getElementById('new-course-form-status');
+            if (!name) {
+                formStatus.textContent = 'Escribe el nombre de la materia para crearla.';
+                document.getElementById('new-course-name').focus();
+                return;
+            }
+            if (!requestCourseDiagnostic(createEmptyCourseFromForm)) return;
+
+            const data = readNewCourseFormData();
+            const lessonId = createUniqueId('lesson');
+            const initialLesson = createBlankLesson(lessonId, 'Clase 1');
+            const course = {
+                id: createUniqueId('course'),
+                name,
+                activeLessonId: lessonId,
+                teacherKey: recommendTeacherForCourse(name, data.scope),
+                introductionShown: false,
+                level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
+                targetLanguage: data.targetLanguage || '',
+                studyPlanId: '',
+                prerequisiteCourseId: '',
+                programType: data.programType || 'Curso completo de aprendizaje (10 a 16 clases)',
+                learningStyle: data.learningStyle || '',
+                bibliography: [],
+                sourcesWorkspaceUrl: validateExternalHttpUrl(data.sourcesWorkspaceUrl),
+                country: data.country,
+                curriculum: data.curriculum,
+                profile: {
+                    scope: data.scope,
+                    prerequisites: data.prerequisites,
+                    outcomes: data.outcomes,
+                    progression: data.progression
+                },
+                diagnosticResult: courseDiagnosticResult || {
+                    status: 'skipped',
+                    completed: false,
+                    recommendations: []
+                },
+                units: [],
+                exams: [],
+                lessons: [initialLesson]
+            };
+            const previousCourseId = notebook.activeCourseId;
+            const studyPlanLink = applyPendingStudyPlanLink(course);
+            notebook.courses.push(course);
+            notebook.activeCourseId = course.id;
+            if (!saveNotebookToBrowser(true)) {
+                notebook.courses.pop();
+                notebook.activeCourseId = previousCourseId;
+                restorePendingStudyPlanLink(studyPlanLink);
+                formStatus.textContent = 'No se pudo guardar la materia en este navegador.';
+                return;
+            }
+
+            pendingStudyPlanLink = null;
+            pendingPlanCourseAutoCreate = null;
+            resetCourseDiagnostic();
+            refreshAllLessonViews();
+            renderSyllabusModalList();
+            renderSubjectLobby();
+            renderSavedStudyPlans();
+            closeModal('modal-new-course');
+            openSyllabusModal();
+        }
+
         async function copyNewCoursePrompt() {
             const promptField = document.getElementById('new-course-prompt');
             const status = document.getElementById('new-course-prompt-status');
@@ -10709,6 +11094,8 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 id,
                 title,
                 objective: '',
+                sourceMaterial: '',
+                sourceMaterialMode: 'none',
                 unitId: '',
                 subunitId: '',
                 completed: false,
@@ -10723,6 +11110,48 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 visualResources: [],
                 savedBlockIndex: 0
             };
+        }
+
+        function setLessonSourceMaterialControls(lesson, context) {
+            const prefixes = {
+                editor: 'lesson-editor',
+                paste: 'paste',
+                ai: 'ai'
+            };
+            const prefix = prefixes[context];
+            if (!prefix) return;
+            const mode = document.getElementById(`${prefix}-source-material-mode`);
+            const text = document.getElementById(`${prefix}-source-material`);
+            if (!mode || !text) return;
+            mode.value = lesson?.sourceMaterialMode || 'none';
+            text.value = lesson?.sourceMaterial || '';
+        }
+
+        function saveLessonSourceMaterialFromInputs(context) {
+            const prefixes = {
+                editor: 'lesson-editor',
+                paste: 'paste',
+                ai: 'ai'
+            };
+            const prefix = prefixes[context];
+            if (!prefix) return;
+            const modeInput = document.getElementById(`${prefix}-source-material-mode`);
+            const textInput = document.getElementById(`${prefix}-source-material`);
+            if (!modeInput || !textInput) return;
+            const values = {
+                sourceMaterial: textInput.value,
+                sourceMaterialMode: ['none', 'based_on', 'only_this'].includes(modeInput.value)
+                    ? modeInput.value
+                    : 'none'
+            };
+            if (context === 'editor' && !editingLessonId) return;
+            const course = getActiveCourse();
+            const lesson = context === 'editor'
+                ? course?.lessons.find(item => item.id === editingLessonId)
+                : getActiveLesson();
+            if (!lesson) return;
+            Object.assign(lesson, values);
+            saveNotebookToBrowser(false);
         }
 
         function hierarchyOptionLabel(kind, item) {
@@ -10779,6 +11208,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             refreshLessonHierarchySelectors(lesson.unitId || '', lesson.subunitId || '');
             document.getElementById('lesson-editor-title').value = lesson.title || '';
             document.getElementById('lesson-editor-objective').value = lesson.objective || '';
+            setLessonSourceMaterialControls(lesson, 'editor');
             openModal('modal-edit-lesson');
         }
 
@@ -10788,6 +11218,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             refreshLessonHierarchySelectors();
             document.getElementById('lesson-editor-title').value = '';
             document.getElementById('lesson-editor-objective').value = '';
+            setLessonSourceMaterialControls({ sourceMaterial: '', sourceMaterialMode: 'none' }, 'editor');
             openModal('modal-edit-lesson');
             document.getElementById('lesson-editor-title').focus();
         }
@@ -10819,6 +11250,8 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
 
             lesson.title = title;
             lesson.objective = document.getElementById('lesson-editor-objective').value.trim();
+            lesson.sourceMaterial = document.getElementById('lesson-editor-source-material').value;
+            lesson.sourceMaterialMode = document.getElementById('lesson-editor-source-material-mode').value;
             lesson.unitId = document.getElementById('lesson-editor-unit').value;
             lesson.subunitId = document.getElementById('lesson-editor-subunit').value;
             saveNotebookToBrowser();
@@ -11969,6 +12402,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
         function openPasteModal() {
             const les = getActiveLesson();
             document.getElementById('paste-lesson-title').textContent = les.title;
+            setLessonSourceMaterialControls(les, 'paste');
             document.getElementById('paste-file-status').textContent = '';
             document.getElementById('paste-file-input').value = '';
             const phaseToSelect = String(les.activePhase || 1);
@@ -14747,7 +15181,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                 ? doubts.map(formatDoubtForSummary).join('\n\n')
                 : '(escribe aquí tu duda)';
 
-            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa..."). Redacta el resumen en prosa breve y continua, sin listas ni viñetas, e integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${STEP6_OUTPUT_INSTRUCTIONS}`;
+            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Redacta el resumen en prosa breve y continua, sin listas ni viñetas, e integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${STEP6_OUTPUT_INSTRUCTIONS}`;
 
             navigator.clipboard.writeText(promptToCopy).then(() => {
                 alert('✅ ¡Mensaje copiado al portapapeles!\n\nPégalo en tu chat de Gemini para que te redacte tu resumen del Paso 6 incluyendo lo que preguntaste en tus dudas, y luego pega ese resumen en la Fase 3.');
@@ -14777,7 +15211,7 @@ Reglas estrictas:
 - Entrega ÚNICAMENTE un solo párrafo breve y sustancioso en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin encabezados).
 - Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").
 - Integra orgánicamente en esa prosa la esencia del tema junto con la aclaración clave de las dudas que tuvo el estudiante.
-- Conserva las fórmulas esenciales en LaTeX ($...$).${STEP6_OUTPUT_INSTRUCTIONS}`;
+- Conserva las fórmulas esenciales en LaTeX ($...$).${lessonSourceMaterialPromptContext(les)}${STEP6_OUTPUT_INSTRUCTIONS}`;
 
                 const updatedSummary = await callGeminiAPI(system, `${baseSummaryOrClass}\n\nDudas que tuvo el estudiante en clase y deben quedar aclaradas dentro del resumen continuo:\n${doubtsSummary}`);
 
@@ -15280,6 +15714,7 @@ Reglas estrictas:
 
         function openModal(id) {
             document.getElementById(id).classList.add('open');
+            if (id === 'modal-ai-class') setLessonSourceMaterialControls(getActiveLesson(), 'ai');
             if (id === 'modal-api') {
                 document.getElementById('api-key-input').value = savedApiKey;
                 const sel = document.getElementById('api-model-select');
@@ -15301,7 +15736,10 @@ Reglas estrictas:
             }
             if (id === 'modal-lib-study') silenceClara();
             if (id === 'modal-visual-resources') clearPastedVisualResource();
-            if (id === 'modal-new-course') pendingStudyPlanLink = null;
+            if (id === 'modal-new-course') {
+                pendingStudyPlanLink = null;
+                pendingPlanCourseAutoCreate = null;
+            }
             if (id === 'modal-advisor') {
                 silenceAdvisor();
                 const resumeClass = brunoResumeClassOnClose;
@@ -16742,6 +17180,19 @@ REGLAS DE CONTENIDO:
                 || '';
         }
 
+        function lessonSourceMaterialPromptContext(lesson) {
+            const material = String(lesson?.sourceMaterial || '').trim();
+            const mode = lesson?.sourceMaterialMode || 'none';
+            if (!material || mode === 'none') return '';
+            if (mode === 'only_this') {
+                return `\nRECURSO BASE DEL ESTUDIANTE (fuente exclusiva):\n${material}\nREGLA ESTRICTA: Básate EXCLUSIVAMENTE en el siguiente material proporcionado por el estudiante. No inventes ni agregues conceptos externos fuera de este texto.`;
+            }
+            if (mode === 'based_on') {
+                return `\nRECURSO BASE DEL ESTUDIANTE (fuente principal):\n${material}\nREGLA: Básate específicamente en el siguiente material proporcionado por el estudiante como fuente principal, explicándolo con claridad y ejemplos puntuales.`;
+            }
+            return '';
+        }
+
         async function generatePhase1Class() {
             const les = getActiveLesson();
             const course = getActiveCourse();
@@ -16761,7 +17212,7 @@ REGLAS DE CONTENIDO:
                     ? `\nCLASE ANTERIOR (para dar continuidad sin repetirla): ${getActiveCourse().lessons[getActiveCourse().lessons.findIndex(item => item.id === les.id) - 1].title} -> ${previousDigest}`
                     : '';
                 const parts = [{
-                    text: `Desarrolla ÚNICAMENTE la Fase 1 (Paso 1: Clase Magistral explicada desde cero con ejemplos cotidianos y situaciones reales, rigor científico y fórmulas LaTeX). Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa..."). Explica cada término técnico dentro del desarrollo la primera vez que aparezca, usando una analogía sencilla. No incluyas una sección separada de glosario ni introduzcas conceptos sin explicarlos.\nMateria: ${course.name}${courseProfilePromptContext(course)}\nTema: ${topic}${lessonObjectivePromptContext(les)}${continuityBlock}\n${notes ? 'Indicaciones/Notas: ' + notes : ''}\nAl final, antes de cualquier banco dinámico, incluye exactamente un bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas.`
+                    text: `Desarrolla ÚNICAMENTE la Fase 1 (Paso 1: Clase Magistral explicada desde cero con ejemplos cotidianos y situaciones reales, rigor científico y fórmulas LaTeX). Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa..."). Explica cada término técnico dentro del desarrollo la primera vez que aparezca, usando una analogía sencilla. No incluyas una sección separada de glosario ni introduzcas conceptos sin explicarlos.\nMateria: ${course.name}${courseProfilePromptContext(course)}${lessonSourceMaterialPromptContext(les)}\nTema: ${topic}${lessonObjectivePromptContext(les)}${continuityBlock}\n${notes ? 'Indicaciones/Notas: ' + notes : ''}\nAl final, antes de cualquier banco dinámico, incluye exactamente un bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas.`
                 }];
                 if (imgFile) parts.push(await fileToInlinePart(imgFile));
 
@@ -16795,7 +17246,7 @@ REGLAS DE CONTENIDO:
             try {
                 const res = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
 - ## Paso 2. Síntesis de Puntos Clave: resume los conceptos fundamentales sin crear un glosario separado.
 - ## Paso 3. Escenario Real de Aplicación: desarrolla una situación concreta y verificable relacionada con la materia.
 - ## Paso 4. Reto Autocalificable: propón exactamente 4 preguntas breves de opción múltiple A, B, C basadas solo en la clase. Usa situaciones reales, cálculos o decisiones aplicables; evita preguntas de memoria aislada y no muestres las respuestas correctas fuera de la clave.
@@ -16837,7 +17288,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
                 const summary = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta): un solo párrafo corto en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin títulos), conectando las ideas clave, la síntesis y las dudas de la sesión, conservando fórmulas clave en LaTeX ($...$).${STEP6_OUTPUT_INSTRUCTIONS}`
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta): un solo párrafo corto en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin títulos), conectando las ideas clave, la síntesis y las dudas de la sesión, conservando fórmulas clave en LaTeX ($...$).${STEP6_OUTPUT_INSTRUCTIONS}`
                 );
                 les.phase3 = summary.trim();
                 les.activePhase = 3;
@@ -17145,6 +17596,10 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
         const BRUNO_GUIDE_TOPICS = [
             {
+                keywords: ['plan de estudio', 'planes de estudio', 'semestres', 'materias seriadas', 'tsu', 'maestria'],
+                answer: 'Entra a Dirección y abre la tarjeta «🗺️ Planes de Estudio». Elige una estructura y duración, decide si quieres materias seriadas y genera el plan con IA interna o con un prompt externo. Los planes se muestran en el corcho del pasillo; desde allí puedes revisar periodos, crear materias y comprobar sus prerrequisitos.'
+            },
+            {
                 keywords: ['cuenta', 'cuentas', 'solicitar cuenta', 'aprobacion', 'aprobación', 'administrador', 'gist', 'sincronizar', 'sincronizacion', 'nube'],
                 answer: 'En la pantalla inicial, inicia sesión o elige «Solicitar cuenta nueva». La primera cuenta registrada es administradora; las cuentas nuevas posteriores esperan su aprobación. El administrador puede autorizarlas desde «👥 Gestionar alumnos». Con conexión, el cuaderno de la cuenta se carga y sincroniza automáticamente en su archivo de GitHub Gist; sin conexión, la copia local del navegador sigue disponible.'
             },
@@ -17253,7 +17708,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             const studyPlanButton = document.getElementById('btn-study-plan-ai');
             if (studyPlanButton) {
                 studyPlanButton.disabled = !configured;
-                studyPlanButton.title = configured ? 'Diseña una ruta con la IA configurada.' : 'Configura Gemini, Groq o GPT4All local en ⚙️ IA.';
+                studyPlanButton.title = configured ? 'Diseña un Plan de Estudio con la IA configurada.' : 'Configura Gemini, Groq o GPT4All local en ⚙️ IA.';
             }
         }
 
@@ -17276,6 +17731,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             try {
                 const manual = `MANUAL OPERATIVO REAL DEL AULA VIRTUAL
 - Pasillo: cada puerta representa una materia; allí se elige o cambia su profesor. Dirección permite crear materias y administrar temarios.
+- Planes de Estudio: abre la tarjeta «🗺️ Planes de Estudio» en Dirección para elegir estructura, duración y seriación; tus planes guardados aparecen en el corcho del pasillo, agrupados por periodos.
 - Materias: el formulario acepta nivel, extensión, perfil, estilo y un enlace de cuaderno. El prompt estricto solicita temario y bibliografía; el importador arma las clases automáticamente y sugiere profesor por disciplina.
 - Diagnóstico previo: antes de crear una materia puedes crearla directamente o evaluar tu nivel con seis preguntas. Puedes ajustar el nivel y seleccionar las recomendaciones que formarán la Unidad 0 aplicada a la materia.
 - Modo Idiomas: en el perfil de cada materia selecciona japonés, inglés, francés, alemán u otro idioma disponible. Las clases pueden incluir pronunciación escrita y botones 🔊 en el pizarrón para escuchar las frases con voz del idioma objetivo.
@@ -17336,7 +17792,6 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             const profileComplete = Boolean(notebook.studentProfile.onboardingCompleted);
             const saveButton = document.getElementById('btn-advisor-save');
             if (saveButton && profileComplete) saveButton.style.display = tab === 'profile' ? '' : 'none';
-            if (tab === 'study-plans') renderSavedStudyPlans();
         }
 
         function showAdvisorForm() {
@@ -17419,27 +17874,69 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             status.style.color = isError ? '#fda4af' : '#bae6fd';
         }
 
+        function updateStudyPlanDurationOptions() {
+            const structure = document.getElementById('plan-structure')?.value || 'estudio_personal';
+            const config = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
+            const durationSelect = document.getElementById('plan-duration');
+            const durationLabel = document.getElementById('plan-duration-label');
+            if (!durationSelect || !durationLabel) return;
+            const previousValue = Number(durationSelect.value);
+            durationSelect.replaceChildren();
+            for (let count = config.min; count <= config.max; count++) {
+                const option = document.createElement('option');
+                option.value = String(count);
+                option.textContent = getStudyPlanDurationLabel(structure, count);
+                durationSelect.appendChild(option);
+            }
+            durationLabel.textContent = `Duración / ${config.duration}`;
+            const selectedCount = Number.isInteger(previousValue) && previousValue >= config.min && previousValue <= config.max
+                ? previousValue
+                : config.min;
+            durationSelect.value = String(selectedCount);
+        }
+
+        function openStudyPlansModal() {
+            updateStudyPlanDurationOptions();
+            renderSavedStudyPlans();
+            updateBrunoAiAvailability();
+            openModal('modal-study-plans');
+        }
+
         function getStudyPlanInterview() {
             const goalTopic = document.getElementById('plan-topic').value.trim();
             if (!goalTopic) throw new Error('Escribe el tema o proyecto que quieres dominar.');
+            const structure = document.getElementById('plan-structure').value;
+            const duration = Number(document.getElementById('plan-duration').value);
             return {
                 goalTopic,
                 currentKnowledge: document.getElementById('plan-knowledge').value,
                 targetDepth: document.getElementById('plan-depth').value,
-                practicalUse: document.getElementById('plan-use').value.trim()
+                practicalUse: document.getElementById('plan-use').value.trim(),
+                structure,
+                duration,
+                durationLabel: getStudyPlanDurationLabel(structure, duration),
+                serialized: document.getElementById('plan-serialized').checked
             };
         }
 
         function buildStudyPlanPrompt() {
             const interview = getStudyPlanInterview();
             const student = notebook.studentProfile;
-            return `            Diseña una ruta de estudio gradual y realista para que el estudiante domine un tema o proyecto. Ajusta la profundidad, los prerrequisitos, el estilo y las aplicaciones a la entrevista y al perfil del estudiante. Cada materia debe poder convertirse en un cuaderno independiente y tener un alcance, resultados y progresión claros. Cuando te dirijas al estudiante, escribe literalmente {Nombre} y usa redacción natural y neutra.
+            const structureConfig = STUDY_PLAN_STRUCTURES[interview.structure];
+            const serializationInstruction = interview.serialized
+                ? `ORGANIZACIÓN SERIADA OBLIGATORIA: organiza las materias por ${getStudyPlanPeriodUnit(interview.structure).toLowerCase()} en orden, usando periodos numéricos consecutivos desde 1 hasta ${interview.duration}. Cada materia debe incluir "period" (número), "periodLabel" (por ejemplo, "${getStudyPlanPeriodLabel(interview.structure, 1)}") y "prerequisiteCourseName" con el nombre exacto de la materia previa requerida dentro de este mismo plan, o "" si no requiere una. No declares prerrequisitos que estén en el mismo periodo o en uno posterior.`
+                : 'MATERIAS LIBRES: las materias no dependen unas de otras. Incluye period y periodLabel para ordenarlas visualmente y asigna siempre "prerequisiteCourseName": "".';
+            return `Diseña un Plan de Estudio gradual y realista para que el estudiante domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, escribe literalmente {Nombre} y usa redacción natural y neutra.
 
 ENTREVISTA
 Tema o proyecto: ${interview.goalTopic}
 Conocimiento actual: ${interview.currentKnowledge}
 Profundidad objetivo: ${interview.targetDepth}
 Uso práctico: ${interview.practicalUse || 'No indicado'}
+Estructura: ${structureConfig.label}
+Duración / periodos: ${interview.durationLabel}
+Materias seriadas: ${interview.serialized ? 'Sí' : 'No'}
+${serializationInstruction}
 
 PERFIL DEL ESTUDIANTE
 Nombre: ${student.firstName || 'No indicado'}
@@ -17455,22 +17952,27 @@ Primero clasifica el alcance de "Tema o proyecto" de la entrevista:
 - CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone entre 4 y 7 asignaturas troncales y especializadas, ordenadas desde los fundamentos hasta las aplicaciones. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
 - CASO B — Materia específica (por ejemplo, "Física Cuántica", "Ecuaciones Diferenciales" o "Química Orgánica"): si el conocimiento actual es "Desde cero / sin bases previas" o "Nociones básicas", recomienda primero solo las asignaturas prerrequisito reales indispensables (por ejemplo, Álgebra Lineal, Cálculo Diferencial e Integral o Física Clásica: Mecánica y Ondas) y termina con UNA sola asignatura final cuyo nombre sea exactamente el tema objetivo de la entrevista. Si hace falta para dejar claro que es introductoria, puedes titularla "Introducción a [tema objetivo]". Reúne todos los capítulos, conceptos y temas internos de esa materia final en sus campos "scope" y "progression"; no la dividas en varias materias.
 - Si la materia específica ya es de nivel "Intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.
+Si una materia del plan es de un idioma, indica su código en targetLanguage (por ejemplo, ja-JP, en-US, fr-FR, de-DE, it-IT, pt-BR, ko-KR o zh-CN); para las demás materias usa una cadena vacía.
 
 PROHIBICIÓN EXPLÍCITA: está prohibido crear nombres de materias que parezcan títulos de capítulos o lecciones, como "Dualidad onda-partícula" o "Principio de incertidumbre". Esos conceptos pertenecen al temario interno de una asignatura, no al nombre de la asignatura. No fragmentes una misma materia en varias entradas ni repitas la materia objetivo con nombres distintos.
 
-Responde primero con una explicación amigable y breve de la ruta, dirigida naturalmente al estudiante. Al final incluye exactamente un bloque [RUTA_ESTUDIO_JSON]...[/RUTA_ESTUDIO_JSON] con JSON válido, sin comentarios ni cercas de código dentro del bloque. El campo summary debe contener la explicación amigable que Bruno leerá en voz alta. courses debe ser un arreglo de materias en el orden recomendado; incluye todos estos campos como cadenas:
+Responde primero con una explicación amigable y breve del Plan de Estudio, dirigida naturalmente al estudiante. Al final incluye exactamente un bloque [PLAN_ESTUDIO_JSON]...[/PLAN_ESTUDIO_JSON] con JSON válido, sin comentarios ni cercas de código dentro del bloque. El campo summary debe contener la explicación amigable que Bruno leerá en voz alta. courses debe ser un arreglo de materias en el orden recomendado; incluye los campos descriptivos como cadenas y los campos de periodo como se indica:
 {
-  "summary": "Resumen amigable y breve de la ruta",
+  "summary": "Resumen amigable y breve del Plan de Estudio",
   "courses": [
     {
       "name": "Nombre de la materia",
       "level": "Nivel educativo apropiado",
+      "targetLanguage": "Código del idioma o cadena vacía",
       "learningStyle": "Estilo de enseñanza recomendado",
       "scope": "Alcance de los contenidos",
       "prerequisites": "Conocimientos previos",
       "outcomes": "Resultados de aprendizaje",
       "progression": "Progresión didáctica",
-      "rationale": "Por qué esta materia va en esta etapa"
+      "rationale": "Por qué esta materia va en esta etapa",
+      "period": 1,
+      "periodLabel": "${getStudyPlanPeriodLabel(interview.structure, 1)}",
+      "prerequisiteCourseName": "${interview.serialized ? 'Nombre exacto de materia previa o cadena vacía' : ''}"
     }
   ]
 }
@@ -17512,9 +18014,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             return null;
         }
 
-        function parseStudyPlanResponse(rawResponse) {
+        function parseStudyPlanResponse(rawResponse, interview) {
             const text = String(rawResponse || '').trim();
-            const tagMatch = text.match(/\[RUTA_ESTUDIO_JSON\]([\s\S]*?)\[\/RUTA_ESTUDIO_JSON\]/i);
+            const tagMatch = text.match(/\[(?:PLAN|RUTA)_ESTUDIO_JSON\]([\s\S]*?)\[\/(?:PLAN|RUTA)_ESTUDIO_JSON\]/i);
             let parsed = null;
             let jsonStart = -1;
             if (tagMatch) {
@@ -17545,38 +18047,62 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 }
             }
             if (!parsed || !Array.isArray(parsed.courses) || !parsed.courses.length) {
-                throw new Error('No encontré un bloque JSON válido con al menos una materia. Revisa [RUTA_ESTUDIO_JSON]...[/RUTA_ESTUDIO_JSON].');
+                throw new Error('No encontré un bloque JSON válido con al menos una materia. Revisa [PLAN_ESTUDIO_JSON]...[/PLAN_ESTUDIO_JSON].');
             }
 
             const courses = parsed.courses.map((course, index) => {
                 if (!course || typeof course !== 'object' || Array.isArray(course)) {
-                    throw new Error(`La materia ${index + 1} de la ruta no tiene un formato válido.`);
+                    throw new Error(`La materia ${index + 1} del Plan de Estudio no tiene un formato válido.`);
                 }
                 const name = String(course.name || '').trim();
                 if (!name) throw new Error(`A la materia ${index + 1} le falta el campo name.`);
+                const rawPeriod = Number(course.period);
+                const maxPeriod = interview?.duration || 1;
+                const period = Number.isInteger(rawPeriod) && rawPeriod > 0
+                    ? Math.min(rawPeriod, maxPeriod)
+                    : 1;
                 return {
                     name,
                     level: String(course.level || '').trim(),
+                    targetLanguage: String(course.targetLanguage || '').trim(),
                     learningStyle: String(course.learningStyle || '').trim(),
                     scope: String(course.scope || '').trim(),
                     prerequisites: String(course.prerequisites || '').trim(),
                     outcomes: String(course.outcomes || '').trim(),
                     progression: String(course.progression || '').trim(),
                     rationale: String(course.rationale || '').trim(),
+                    period,
+                    periodLabel: String(course.periodLabel || '').trim() ||
+                        getStudyPlanPeriodLabel(interview?.structure || 'estudio_personal', period),
+                    prerequisiteCourseName: interview?.serialized
+                        ? String(course.prerequisiteCourseName || '').trim()
+                        : '',
                     createdCourseId: ''
                 };
             });
+            if (interview?.serialized) {
+                courses.forEach(course => {
+                    if (!course.prerequisiteCourseName) return;
+                    const prerequisiteName = normalizeCourseOptionText(course.prerequisiteCourseName);
+                    const hasPriorCourse = courses.some(candidate =>
+                        candidate !== course &&
+                        candidate.period < course.period &&
+                        normalizeCourseOptionText(candidate.name) === prerequisiteName
+                    );
+                    if (!hasPriorCourse) course.prerequisiteCourseName = '';
+                });
+            }
             const friendlyText = tagMatch
                 ? text.slice(0, tagMatch.index).trim()
                 : jsonStart >= 0 ? text.slice(0, jsonStart).trim() : '';
             const summary = String(parsed.summary || friendlyText).trim() ||
-                `Te propongo una ruta gradual para ${courses.map(course => course.name).join(', ')}.`;
+                `Te propongo un Plan de Estudio gradual para ${courses.map(course => course.name).join(', ')}.`;
             return { summary, courses };
         }
 
         function saveStudyPlanResponse(rawResponse) {
             const interview = getStudyPlanInterview();
-            const parsed = parseStudyPlanResponse(rawResponse);
+            const parsed = parseStudyPlanResponse(rawResponse, interview);
             const route = {
                 id: createUniqueId('study_plan'),
                 ...interview,
@@ -17588,10 +18114,11 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             notebook.studyPlans.unshift(route);
             if (!saveNotebookToBrowser(true)) {
                 notebook.studyPlans.shift();
-                throw new Error('No se pudo guardar la ruta en el navegador. Libera espacio e inténtalo de nuevo.');
+                throw new Error('No se pudo guardar el Plan de Estudio en el navegador. Libera espacio e inténtalo de nuevo.');
             }
             renderSavedStudyPlans();
-            setStudyPlanStatus('✅ Ruta guardada. Bruno te compartirá el resumen.');
+            renderStudyPlanCorkboard();
+            setStudyPlanStatus('✅ Plan de Estudio guardado. Bruno te compartirá el resumen.');
             speakWithBruno(route.summary);
             return route;
         }
@@ -17599,7 +18126,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         async function generateStudyPlanWithAI() {
             const button = document.getElementById('btn-study-plan-ai');
             if (!savedApiKey && !savedGroqApiKey && !localAiEnabled) {
-                setStudyPlanStatus('Configura Gemini, Groq o GPT4All local para diseñar la ruta con IA interna.', true);
+                setStudyPlanStatus('Configura Gemini, Groq o GPT4All local para diseñar el Plan de Estudio con IA interna.', true);
                 return;
             }
             let prompt;
@@ -17611,16 +18138,16 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             }
             document.getElementById('plan-prompt-preview').value = prompt;
             button.disabled = true;
-            setStudyPlanStatus('Bruno está diseñando tu ruta de estudio...');
+            setStudyPlanStatus('Bruno está diseñando tu Plan de Estudio...');
             try {
                 const response = await callGeminiAPI(
-                    'Eres Bruno, asesor educativo. Diseña rutas realistas en español y devuelve un bloque JSON válido con los campos solicitados.',
+                    'Eres Bruno, asesor educativo. Diseña Planes de Estudio realistas en español y devuelve un bloque JSON válido con los campos solicitados.',
                     [{ text: prompt }]
                 );
                 document.getElementById('plan-external-response').value = response;
                 saveStudyPlanResponse(response);
             } catch (error) {
-                setStudyPlanStatus(`No se pudo diseñar la ruta: ${error.message}`, true);
+                setStudyPlanStatus(`No se pudo diseñar el Plan de Estudio: ${error.message}`, true);
             } finally {
                 button.disabled = false;
             }
@@ -17641,7 +18168,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     throw new Error('El navegador no permite copiar automáticamente desde esta página.');
                 }
                 await navigator.clipboard.writeText(prompt);
-                setStudyPlanStatus('Prompt copiado. Pégalo en Gemini y después trae la respuesta para guardarla.');
+                setStudyPlanStatus('Prompt copiado. Pégalo en Gemini y después trae la respuesta para guardar tu Plan de Estudio.');
             } catch (error) {
                 const details = preview.closest('details');
                 if (details) details.open = true;
@@ -17674,13 +18201,29 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         function applyPendingStudyPlanLink(course) {
             const item = getPendingStudyPlanItem();
             if (!item) return null;
-            const previousCourseId = item.createdCourseId;
+            const plan = notebook.studyPlans.find(candidate => candidate.id === pendingStudyPlanLink.planId);
+            const previous = {
+                item,
+                previousCourseId: item.createdCourseId,
+                course,
+                previousStudyPlanId: course.studyPlanId || '',
+                previousPrerequisiteCourseId: course.prerequisiteCourseId || ''
+            };
             item.createdCourseId = course.id;
-            return { item, previousCourseId };
+            course.studyPlanId = plan?.id || '';
+            const prerequisite = plan?.courses?.find(candidate =>
+                candidate !== item &&
+                normalizeCourseOptionText(candidate.name) === normalizeCourseOptionText(item.prerequisiteCourseName)
+            );
+            course.prerequisiteCourseId = prerequisite?.createdCourseId || '';
+            return previous;
         }
 
         function restorePendingStudyPlanLink(link) {
-            if (link) link.item.createdCourseId = link.previousCourseId;
+            if (!link) return;
+            link.item.createdCourseId = link.previousCourseId;
+            link.course.studyPlanId = link.previousStudyPlanId;
+            link.course.prerequisiteCourseId = link.previousPrerequisiteCourseId;
         }
 
         function linkUnassignedStudyPlanCoursesByName() {
@@ -17688,18 +18231,53 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const courses = Array.isArray(notebook.courses) ? notebook.courses : [];
             (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).forEach(plan => {
                 (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
-                    if (item.createdCourseId) return;
                     const targetName = normalizeCourseOptionText(item.name);
-                    if (!targetName) return;
-                    const course = courses.find(candidate => normalizeCourseOptionText(candidate.name) === targetName);
+                    const course = (item.createdCourseId
+                        ? courses.find(candidate => candidate.id === item.createdCourseId)
+                        : null) || (targetName
+                        ? courses.find(candidate =>
+                            candidate.studyPlanId === plan.id &&
+                            normalizeCourseOptionText(candidate.name) === targetName
+                        ) || courses.find(candidate =>
+                            !candidate.studyPlanId && normalizeCourseOptionText(candidate.name) === targetName
+                        )
+                        : null);
                     if (!course) return;
-                    item.createdCourseId = course.id;
-                    linkedItems.push(item);
+                    const previous = {
+                        item,
+                        course,
+                        previousCourseId: item.createdCourseId,
+                        previousStudyPlanId: course.studyPlanId || '',
+                        previousPrerequisiteCourseId: course.prerequisiteCourseId || ''
+                    };
+                    let changed = false;
+                    if (item.createdCourseId !== course.id) {
+                        item.createdCourseId = course.id;
+                        changed = true;
+                    }
+                    if (course.studyPlanId !== plan.id) {
+                        course.studyPlanId = plan.id;
+                        changed = true;
+                    }
+                    const prerequisite = plan.courses.find(candidate =>
+                        candidate !== item &&
+                        normalizeCourseOptionText(candidate.name) === normalizeCourseOptionText(item.prerequisiteCourseName)
+                    );
+                    const prerequisiteCourseId = prerequisite?.createdCourseId || '';
+                    if (course.prerequisiteCourseId !== prerequisiteCourseId) {
+                        course.prerequisiteCourseId = prerequisiteCourseId;
+                        changed = true;
+                    }
+                    if (changed) linkedItems.push(previous);
                 });
             });
             if (linkedItems.length && !saveNotebookToBrowser(true)) {
-                linkedItems.forEach(item => { item.createdCourseId = ''; });
-                setStudyPlanStatus('No se pudieron guardar los vínculos automáticos de materias con esta ruta.', true);
+                linkedItems.forEach(link => {
+                    link.item.createdCourseId = link.previousCourseId;
+                    link.course.studyPlanId = link.previousStudyPlanId;
+                    link.course.prerequisiteCourseId = link.previousPrerequisiteCourseId;
+                });
+                setStudyPlanStatus('No se pudieron guardar los vínculos automáticos de materias con este Plan de Estudio.', true);
                 return false;
             }
             return linkedItems.length > 0;
@@ -17726,6 +18304,237 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             };
         }
 
+        function getStudyPlanPeriodCount(plan) {
+            const durationCount = parseInt(String(plan.durationLabel || ''), 10);
+            const courseCount = Math.max(1, ...(plan.courses || []).map(item =>
+                Number.isInteger(item.period) && item.period > 0 ? item.period : 1
+            ));
+            return Math.min(20, Math.max(Number.isInteger(durationCount) ? durationCount : 1, courseCount));
+        }
+
+        function getStudyPlanItemCourse(plan, item) {
+            if (item.createdCourseId) {
+                const linked = notebook.courses.find(course => course.id === item.createdCourseId);
+                if (linked) return linked;
+            }
+            const normalizedName = normalizeCourseOptionText(item.name);
+            return notebook.courses.find(course =>
+                course.studyPlanId === plan.id &&
+                normalizeCourseOptionText(course.name) === normalizedName
+            ) || null;
+        }
+
+        function getStudyPlanCourseProgress(course) {
+            const lessons = (Array.isArray(course?.lessons) ? course.lessons : [])
+                .filter(lesson => lesson.pendingSyllabusImport !== true);
+            const completed = lessons.filter(lesson => lesson.completed === true).length;
+            return {
+                total: lessons.length,
+                completed,
+                percent: lessons.length ? Math.round(completed / lessons.length * 100) : 0
+            };
+        }
+
+        function getStudyPlanPrerequisiteState(plan, item) {
+            if (!plan.serialized || !item.prerequisiteCourseName) {
+                return { blocked: false, prerequisiteItem: null, prerequisiteCourse: null };
+            }
+            const prerequisiteName = normalizeCourseOptionText(item.prerequisiteCourseName);
+            const prerequisiteItem = plan.courses.find(candidate =>
+                candidate !== item && normalizeCourseOptionText(candidate.name) === prerequisiteName
+            ) || null;
+            if (!prerequisiteItem) {
+                return { blocked: true, prerequisiteItem: null, prerequisiteCourse: null };
+            }
+            const prerequisiteCourse = getStudyPlanItemCourse(plan, prerequisiteItem);
+            const progress = getStudyPlanCourseProgress(prerequisiteCourse);
+            return {
+                blocked: progress.percent < 100,
+                prerequisiteItem,
+                prerequisiteCourse,
+                progress
+            };
+        }
+
+        function renderStudyPlanCorkboard() {
+            const list = document.getElementById('lobby-study-plans-list');
+            if (!list) return;
+            list.replaceChildren();
+            const plans = Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [];
+            if (!plans.length) {
+                const empty = document.createElement('p');
+                empty.className = 'lobby-plan-empty';
+                empty.textContent = 'Aún no hay planes. Entra a Dirección y configura tu primer Plan de Estudio.';
+                list.appendChild(empty);
+                return;
+            }
+            plans.forEach(plan => {
+                const card = document.createElement('article');
+                card.className = 'lobby-plan-card';
+                card.tabIndex = 0;
+                card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', `Abrir Plan de Estudio ${plan.goalTopic || ''}`);
+                const title = document.createElement('h3');
+                title.textContent = plan.goalTopic || 'Plan de Estudio';
+                card.appendChild(title);
+                const meta = document.createElement('div');
+                meta.className = 'lobby-plan-meta';
+                const structure = document.createElement('span');
+                structure.textContent = STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal';
+                const duration = document.createElement('span');
+                duration.textContent = plan.durationLabel || 'Duración flexible';
+                meta.append(structure, duration);
+                card.appendChild(meta);
+                const status = document.createElement('div');
+                status.className = 'lobby-plan-meta';
+                const series = document.createElement('span');
+                series.textContent = plan.serialized ? '🔒 Seriado' : '🔓 Libre';
+                const progress = getStudyPlanProgress(plan);
+                const percentage = document.createElement('span');
+                percentage.textContent = `${progress.percent}%`;
+                status.append(series, percentage);
+                card.appendChild(status);
+                const track = document.createElement('div');
+                track.className = 'study-plan-progress-track';
+                track.setAttribute('role', 'progressbar');
+                track.setAttribute('aria-valuemin', '0');
+                track.setAttribute('aria-valuemax', '100');
+                track.setAttribute('aria-valuenow', String(progress.percent));
+                track.setAttribute('aria-label', `Avance del Plan de Estudio: ${progress.percent}%`);
+                const fill = document.createElement('div');
+                fill.className = 'study-plan-progress-fill';
+                fill.style.width = `${progress.percent}%`;
+                track.appendChild(fill);
+                card.appendChild(track);
+                card.addEventListener('click', () => openStudyPlanViewer(plan.id));
+                card.addEventListener('keydown', event => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        openStudyPlanViewer(plan.id);
+                    }
+                });
+                list.appendChild(card);
+            });
+        }
+
+        function openStudyPlanViewer(planId) {
+            renderStudyPlanViewer(planId);
+            openModal('modal-plan-viewer');
+        }
+
+        function renderStudyPlanViewer(planId) {
+            const plan = notebook.studyPlans.find(item => item.id === planId);
+            const content = document.getElementById('plan-viewer-content');
+            if (!plan || !content) return;
+            linkUnassignedStudyPlanCoursesByName();
+            document.getElementById('plan-viewer-title').textContent = `🗺️ ${plan.goalTopic || 'Plan de Estudio'}`;
+            content.replaceChildren();
+            const overview = document.createElement('div');
+            overview.className = 'info-box';
+            overview.textContent = `${STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal'} · ${plan.durationLabel || 'Duración flexible'} · ${plan.serialized ? '🔒 Materias seriadas' : '🔓 Materias libres'}`;
+            content.appendChild(overview);
+            if (plan.summary) {
+                const summary = document.createElement('p');
+                summary.textContent = resolveStudentName(plan.summary);
+                content.appendChild(summary);
+            }
+            const periodCount = getStudyPlanPeriodCount(plan);
+            for (let period = 1; period <= periodCount; period++) {
+                const section = document.createElement('section');
+                section.className = 'plan-viewer-period';
+                const heading = document.createElement('h4');
+                const items = (plan.courses || []).map((item, index) => ({ item, index }))
+                    .filter(entry => (Number(entry.item.period) || 1) === period);
+                heading.textContent = items[0]?.item.periodLabel || getStudyPlanPeriodLabel(plan.structure, period);
+                section.appendChild(heading);
+                if (!items.length) {
+                    const empty = document.createElement('p');
+                    empty.textContent = 'Sin materias asignadas a este periodo.';
+                    section.appendChild(empty);
+                }
+                items.forEach(({ item, index }) => {
+                    const course = getStudyPlanItemCourse(plan, item);
+                    const prerequisiteState = getStudyPlanPrerequisiteState(plan, item);
+                    const row = document.createElement('article');
+                    row.className = 'plan-viewer-course';
+                    const details = document.createElement('div');
+                    details.className = 'plan-viewer-course-details';
+                    const title = document.createElement('strong');
+                    title.textContent = item.name;
+                    details.appendChild(title);
+                    const meta = document.createElement('div');
+                    meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
+                    details.appendChild(meta);
+                    if (prerequisiteState.blocked) {
+                        const lock = document.createElement('div');
+                        lock.className = 'plan-viewer-lock';
+                        lock.textContent = `🔒 Requiere: ${item.prerequisiteCourseName}`;
+                        if (prerequisiteState.prerequisiteCourse) {
+                            lock.textContent += ` (${prerequisiteState.progress.percent}% completado)`;
+                        } else if (prerequisiteState.prerequisiteItem) {
+                            lock.textContent += ' (aún no creada)';
+                        }
+                        details.appendChild(lock);
+                    }
+                    row.appendChild(details);
+                    const actions = document.createElement('div');
+                    actions.className = 'advisor-actions';
+                    if (prerequisiteState.blocked) {
+                        const previousButton = document.createElement('button');
+                        previousButton.type = 'button';
+                        previousButton.className = 'btn';
+                        previousButton.textContent = '↩ Ir a la materia previa';
+                        previousButton.disabled = !prerequisiteState.prerequisiteItem;
+                        if (prerequisiteState.prerequisiteItem) {
+                            const previousIndex = plan.courses.indexOf(prerequisiteState.prerequisiteItem);
+                            previousButton.addEventListener('click', () => openStudyPlanCourse(plan.id, previousIndex));
+                        }
+                        actions.appendChild(previousButton);
+                        const unlockButton = document.createElement('button');
+                        unlockButton.type = 'button';
+                        unlockButton.className = 'btn btn-amber-outline';
+                        unlockButton.textContent = '🔓 Desbloquear con diagnóstico / entrar de todos modos';
+                        unlockButton.addEventListener('click', () =>
+                            openStudyPlanCourse(plan.id, index, true));
+                        actions.appendChild(unlockButton);
+                    } else {
+                        const openButton = document.createElement('button');
+                        openButton.type = 'button';
+                        openButton.className = course ? 'btn btn-cyan' : 'btn btn-amber-outline';
+                        openButton.textContent = course ? '🚪 Entrar al salón' : '➕ Crear y entrar';
+                        openButton.addEventListener('click', () => openStudyPlanCourse(plan.id, index));
+                        actions.appendChild(openButton);
+                    }
+                    row.appendChild(actions);
+                    section.appendChild(row);
+                });
+                content.appendChild(section);
+            }
+        }
+
+        function openStudyPlanCourse(planId, courseIndex, forceUnlock = false) {
+            const plan = notebook.studyPlans.find(item => item.id === planId);
+            const item = plan?.courses?.[courseIndex];
+            if (!plan || !item) return;
+            const prerequisiteState = getStudyPlanPrerequisiteState(plan, item);
+            if (prerequisiteState.blocked && !forceUnlock) {
+                openStudyPlanViewer(planId);
+                return;
+            }
+            const existing = getStudyPlanItemCourse(plan, item);
+            if (existing) {
+                if (prerequisiteState.blocked && forceUnlock &&
+                    !confirm(`La materia previa "${item.prerequisiteCourseName}" aún no está completada. ¿Entrar de todos modos?`)) {
+                    return;
+                }
+                closeModal('modal-plan-viewer');
+                closeModal('modal-study-plans');
+                enterCourseClass(existing.id);
+                return;
+            }
+            prepareCourseFormFromStudyPlan(planId, courseIndex, true);
+        }
+
         function renderSavedStudyPlans() {
             const list = document.getElementById('saved-study-plans-list');
             if (!list) return;
@@ -17735,7 +18544,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (!plans.length) {
                 const empty = document.createElement('div');
                 empty.className = 'advisor-help-answer';
-                empty.textContent = 'Todavía no hay rutas guardadas. Completa la entrevista y diseña tu primera ruta.';
+                empty.textContent = 'Todavía no hay Planes de Estudio guardados. Completa la entrevista y diseña tu primer plan.';
                 list.appendChild(empty);
                 return;
             }
@@ -17747,16 +18556,24 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 const heading = document.createElement('div');
                 heading.className = 'saved-study-plan-heading';
                 const title = document.createElement('h4');
-                title.textContent = `🧭 ${plan.goalTopic || 'Ruta de estudio'}`;
+                title.textContent = `🗺️ ${plan.goalTopic || 'Plan de Estudio'}`;
                 heading.appendChild(title);
                 const deleteButton = document.createElement('button');
                 deleteButton.className = 'btn btn-amber-outline study-plan-delete-button';
                 deleteButton.type = 'button';
-                deleteButton.title = 'Eliminar esta ruta de estudio';
-                deleteButton.textContent = '🗑 Eliminar ruta';
+                deleteButton.title = 'Eliminar este Plan de Estudio';
+                deleteButton.textContent = '🗑 Eliminar Plan';
                 deleteButton.addEventListener('click', () => openDeleteStudyPlanPrompt(plan.id));
                 heading.appendChild(deleteButton);
                 card.appendChild(heading);
+                const planMeta = document.createElement('div');
+                planMeta.className = 'study-plan-course-meta';
+                planMeta.textContent = [
+                    STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
+                    plan.durationLabel || '',
+                    plan.serialized ? '🔒 Seriado' : '🔓 Libre'
+                ].filter(Boolean).join(' · ');
+                card.appendChild(planMeta);
                 const summary = document.createElement('p');
                 summary.className = 'saved-study-plan-summary';
                 summary.textContent = resolveStudentName(plan.summary || 'Sin resumen disponible.');
@@ -17788,15 +18605,19 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
 
                 const courseList = document.createElement('div');
                 courseList.className = 'study-plan-courses';
-                (Array.isArray(plan.courses) ? plan.courses : []).forEach((item, index) => {
+                (Array.isArray(plan.courses) ? plan.courses : [])
+                    .map((item, index) => ({ item, index }))
+                    .sort((a, b) => (a.item.period || 1) - (b.item.period || 1))
+                    .forEach(({ item, index }) => {
                     const courseCard = document.createElement('div');
                     courseCard.className = 'study-plan-course';
-                    const course = notebook.courses.find(candidate => candidate.id === item.createdCourseId);
+                    const course = getStudyPlanItemCourse(plan, item);
+                    const prerequisiteState = getStudyPlanPrerequisiteState(plan, item);
                     const head = document.createElement('div');
                     head.className = 'study-plan-course-head';
                     const name = document.createElement('span');
                     name.className = 'study-plan-course-name';
-                    name.textContent = `${index + 1}. ${item.name}`;
+                    name.textContent = `${item.periodLabel || getStudyPlanPeriodLabel(plan.structure, item.period || 1)} · ${item.name}`;
                     head.appendChild(name);
                     if (course) {
                         const badge = document.createElement('span');
@@ -17807,7 +18628,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     courseCard.appendChild(head);
                     const meta = document.createElement('div');
                     meta.className = 'study-plan-course-meta';
-                    meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
+                    meta.textContent = [
+                        item.periodLabel || getStudyPlanPeriodLabel(plan.structure, item.period || 1),
+                        item.level,
+                        item.rationale,
+                        prerequisiteState.blocked ? `🔒 Requiere: ${item.prerequisiteCourseName}` : ''
+                    ].filter(Boolean).join(' · ');
                     courseCard.appendChild(meta);
 
                     const courseLessons = course && Array.isArray(course.lessons)
@@ -17831,18 +18657,11 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     actions.className = 'study-plan-course-actions';
                     const action = document.createElement('button');
                     action.type = 'button';
-                    if (course) {
-                        action.className = 'btn btn-cyan';
-                        action.textContent = '🚪 Entrar al salón';
-                        action.addEventListener('click', () => {
-                            closeBrunoModal();
-                            enterCourseClass(course.id);
-                        });
-                    } else {
-                        action.className = 'btn btn-amber-outline';
-                        action.textContent = '📝 Preparar en "Crear Materia"';
-                        action.addEventListener('click', () => prepareCourseFormFromStudyPlan(plan.id, index));
-                    }
+                    action.className = course ? 'btn btn-cyan' : 'btn btn-amber-outline';
+                    action.textContent = prerequisiteState.blocked
+                        ? `🔒 Requiere: ${item.prerequisiteCourseName}`
+                        : course ? '🚪 Abrir materia' : '➕ Crear y entrar';
+                    action.addEventListener('click', () => openStudyPlanCourse(plan.id, index));
                     actions.appendChild(action);
                     courseCard.appendChild(actions);
                     courseList.appendChild(courseCard);
@@ -17852,18 +18671,20 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             });
         }
 
-        function prepareCourseFormFromStudyPlan(planId, courseIndex) {
+        function prepareCourseFormFromStudyPlan(planId, courseIndex, autoCreateOnDecision = false) {
             const plan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
                 .find(item => item.id === planId);
             const item = plan?.courses?.[courseIndex];
             if (!plan || !item) return;
-            const existing = notebook.courses.find(course => course.id === item.createdCourseId);
+            const existing = getStudyPlanItemCourse(plan, item);
             if (existing) {
-                closeBrunoModal();
+                closeModal('modal-plan-viewer');
+                closeModal('modal-study-plans');
                 enterCourseClass(existing.id);
                 return;
             }
 
+            pendingPlanCourseAutoCreate = null;
             pendingStudyPlanLink = { planId, courseIndex };
             createNewCoursePrompt();
 
@@ -17884,6 +18705,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             }
 
             document.getElementById('new-course-name').value = item.name;
+            document.getElementById('new-course-target-language').value = item.targetLanguage || '';
             document.getElementById('new-course-profile-scope').value = item.scope || '';
             document.getElementById('new-course-profile-prerequisites').value = item.prerequisites || '';
             document.getElementById('new-course-profile-outcomes').value = item.outcomes || '';
@@ -17910,25 +18732,113 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 if (exactProgramType) programTypeSelect.value = exactProgramType.value;
             }
             document.getElementById('new-course-form-status').textContent =
-                '✨ Datos prellenados desde tu Ruta de Estudio. Revísalos y pulsa \'Generar y Copiar Prompt Estricto\' o \'Crear materia y generar prompt\'.';
-            closeModal('modal-advisor');
-            requestCourseDiagnostic(() => {});
+                '✨ Datos prellenados desde tu Plan de Estudio. Revisa la materia y su periodo antes de crearla.';
+            closeModal('modal-plan-viewer');
+            closeModal('modal-study-plans');
+            if (autoCreateOnDecision) {
+                pendingPlanCourseAutoCreate = { planId, courseIndex };
+            }
+            const continuePlanCourse = autoCreateOnDecision
+                ? () => createCourseFromStudyPlanItem(planId, courseIndex)
+                : () => {};
+            if (!requestCourseDiagnostic(continuePlanCourse)) return;
+            if (autoCreateOnDecision) continuePlanCourse();
+        }
+
+        function createCourseFromStudyPlanItem(planId, courseIndex) {
+            const plan = notebook.studyPlans.find(item => item.id === planId);
+            const item = plan?.courses?.[courseIndex];
+            if (!plan || !item) {
+                pendingPlanCourseAutoCreate = null;
+                return;
+            }
+            const existing = getStudyPlanItemCourse(plan, item);
+            if (existing) {
+                pendingPlanCourseAutoCreate = null;
+                closeModal('modal-new-course');
+                closeModal('modal-plan-viewer');
+                closeModal('modal-study-plans');
+                enterCourseClass(existing.id);
+                return;
+            }
+
+            const lessonId = createUniqueId('lesson');
+            const initialLesson = createBlankLesson(lessonId, 'Temario pendiente de importar');
+            initialLesson.pendingSyllabusImport = true;
+            const formData = document.getElementById('new-course-name')
+                ? readNewCourseFormData()
+                : null;
+            const fallbackProgramType = plan.structure === 'curso'
+                ? 'Curso completo de aprendizaje (10 a 16 clases)'
+                : ['carrera_tecnica', 'carrera'].includes(plan.structure)
+                    ? 'Materia Universitaria Semestral (30 a 45 clases)'
+                    : plan.structure === 'diplomado' || plan.structure === 'maestria'
+                        ? 'Diplomado / Especialización profesional (18 a 28 clases)'
+                        : 'Curso completo de aprendizaje (10 a 16 clases)';
+            const course = {
+                id: createUniqueId('course'),
+                name: item.name,
+                activeLessonId: lessonId,
+                teacherKey: recommendTeacherForCourse(item.name, formData?.scope || item.scope),
+                introductionShown: false,
+                level: formData?.level
+                    ? (formData.levelDetail ? `${formData.level} — ${formData.levelDetail}` : formData.level)
+                    : item.level || plan.targetDepth || '',
+                targetLanguage: formData?.targetLanguage || item.targetLanguage || '',
+                studyPlanId: plan.id,
+                prerequisiteCourseId: '',
+                programType: formData?.programType || fallbackProgramType,
+                learningStyle: formData?.learningStyle || item.learningStyle || '',
+                bibliography: [],
+                sourcesWorkspaceUrl: validateExternalHttpUrl(formData?.sourcesWorkspaceUrl || ''),
+                country: formData?.country || '',
+                curriculum: formData?.curriculum || '',
+                profile: {
+                    scope: formData?.scope || item.scope || '',
+                    prerequisites: formData?.prerequisites || item.prerequisites || '',
+                    outcomes: formData?.outcomes || item.outcomes || '',
+                    progression: formData?.progression || item.progression || ''
+                },
+                diagnosticResult: courseDiagnosticResult
+                    ? JSON.parse(JSON.stringify(courseDiagnosticResult))
+                    : { status: 'skipped', completed: false, recommendations: [] },
+                units: [],
+                exams: [],
+                lessons: [initialLesson]
+            };
+            const previousCourseId = notebook.activeCourseId;
+            pendingStudyPlanLink = { planId, courseIndex };
+            const planLink = applyPendingStudyPlanLink(course);
+            assignNumberedClassToHierarchy(course, initialLesson);
+            notebook.courses.push(course);
+            notebook.activeCourseId = course.id;
+            if (!saveNotebookToBrowser(true)) {
+                notebook.courses.pop();
+                notebook.activeCourseId = previousCourseId;
+                restorePendingStudyPlanLink(planLink);
+                pendingPlanCourseAutoCreate = null;
+                courseFormStatus('No se pudo crear esta materia en el navegador; revisa el espacio disponible.', true);
+                return;
+            }
+
+            pendingStudyPlanLink = null;
+            pendingPlanCourseAutoCreate = null;
+            resetCourseDiagnostic();
+            refreshAllLessonViews();
+            renderSyllabusModalList();
+            renderSavedStudyPlans();
+            renderSubjectLobby();
+            closeModal('modal-new-course');
+            closeModal('modal-plan-viewer');
+            closeModal('modal-study-plans');
+            enterCourseClass(course.id);
         }
 
         function getStudyPlanLinkedCourses(plan) {
             const linkedCourses = [];
             const linkedIds = new Set();
-            const courses = Array.isArray(notebook.courses) ? notebook.courses : [];
             (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
-                let course = item.createdCourseId
-                    ? courses.find(candidate => candidate.id === item.createdCourseId)
-                    : null;
-                if (!course) {
-                    const targetName = normalizeCourseOptionText(item.name);
-                    if (targetName) {
-                        course = courses.find(candidate => normalizeCourseOptionText(candidate.name) === targetName);
-                    }
-                }
+                const course = getStudyPlanItemCourse(plan, item);
                 if (course && !linkedIds.has(course.id)) {
                     linkedIds.add(course.id);
                     linkedCourses.push(course);
@@ -17943,7 +18853,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (!plan) return;
             const linkedCourses = getStudyPlanLinkedCourses(plan);
             if (!linkedCourses.length) {
-                if (confirm(`¿Eliminar la ruta de estudio "${plan.goalTopic}"?`)) {
+                if (confirm(`¿Eliminar el Plan de Estudio "${plan.goalTopic}"?`)) {
                     deleteStudyPlan(planId, false);
                 }
                 return;
@@ -17959,7 +18869,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const names = linkedCourses.map(course => course.name).join(', ');
             const noun = linkedCourses.length === 1 ? 'materia creada' : 'materias creadas';
             const message = document.createElement('div');
-            message.textContent = `La ruta «${plan.goalTopic}» tiene ${linkedCourses.length} ${noun} en tu escuela (${names}). ¿Cómo deseas eliminarla?`;
+            message.textContent = `El Plan de Estudio «${plan.goalTopic}» tiene ${linkedCourses.length} ${noun} en tu escuela (${names}). ¿Cómo deseas eliminarlo?`;
             prompt.appendChild(message);
 
             const actions = document.createElement('div');
@@ -17967,14 +18877,14 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const keepCoursesButton = document.createElement('button');
             keepCoursesButton.className = 'btn btn-amber-outline';
             keepCoursesButton.type = 'button';
-            keepCoursesButton.textContent = '📚 Borrar solo la ruta (conservar materias)';
+            keepCoursesButton.textContent = '📚 Borrar solo el Plan (conservar materias)';
             keepCoursesButton.addEventListener('click', () => deleteStudyPlan(planId, false));
             actions.appendChild(keepCoursesButton);
 
             const deleteCoursesButton = document.createElement('button');
             deleteCoursesButton.className = 'btn btn-amber-outline study-plan-delete-confirm';
             deleteCoursesButton.type = 'button';
-            deleteCoursesButton.textContent = '🗑 Borrar ruta y sus materias';
+            deleteCoursesButton.textContent = '🗑 Borrar Plan y sus materias';
             deleteCoursesButton.addEventListener('click', () => deleteStudyPlan(planId, true));
             actions.appendChild(deleteCoursesButton);
 
@@ -17992,16 +18902,29 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const planIndex = notebook.studyPlans.findIndex(item => item.id === planId);
             if (planIndex < 0) return;
             const plan = notebook.studyPlans[planIndex];
-            const linkedCourses = deleteLinkedCourses ? getStudyPlanLinkedCourses(plan) : [];
-            if (linkedCourses.length && !confirm('Se borrarán también las materias vinculadas, sus clases y exámenes. ¿Continuar?')) {
+            const linkedCourses = getStudyPlanLinkedCourses(plan);
+            if (deleteLinkedCourses && linkedCourses.length &&
+                !confirm('Se borrarán también las materias vinculadas, sus clases y exámenes. ¿Continuar?')) {
                 return;
             }
 
-            const linkedCourseIds = new Set(linkedCourses.map(course => course.id));
+            const linkedCourseIds = new Set((deleteLinkedCourses ? linkedCourses : []).map(course => course.id));
             const previousCourses = notebook.courses;
             const previousActiveCourseId = notebook.activeCourseId;
             const previousActiveCourseIndex = previousCourses.findIndex(course => course.id === previousActiveCourseId);
             const affectedNotes = [];
+            const unlinkedCourseState = [];
+            if (!deleteLinkedCourses) {
+                linkedCourses.forEach(course => {
+                    unlinkedCourseState.push({
+                        course,
+                        studyPlanId: course.studyPlanId || '',
+                        prerequisiteCourseId: course.prerequisiteCourseId || ''
+                    });
+                    course.studyPlanId = '';
+                    course.prerequisiteCourseId = '';
+                });
+            }
             if (linkedCourseIds.size) {
                 notebook.courses = previousCourses.filter(course => !linkedCourseIds.has(course.id));
                 notebook.notes.forEach(note => {
@@ -18021,27 +18944,34 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 notebook.studyPlans.splice(planIndex, 0, plan);
                 notebook.courses = previousCourses;
                 notebook.activeCourseId = previousActiveCourseId;
+                unlinkedCourseState.forEach(({ course, studyPlanId, prerequisiteCourseId }) => {
+                    course.studyPlanId = studyPlanId;
+                    course.prerequisiteCourseId = prerequisiteCourseId;
+                });
                 affectedNotes.forEach(({ note, relatedLessons }) => { note.relatedLessons = relatedLessons; });
-                alert('No se pudo guardar la eliminación. La ruta y sus materias se conservaron; revisa el espacio disponible en el navegador.');
+                alert('No se pudo guardar la eliminación. El Plan de Estudio y sus materias se conservaron; revisa el espacio disponible en el navegador.');
                 return;
             }
 
             if (pendingStudyPlanLink?.planId === planId) pendingStudyPlanLink = null;
+            if (pendingPlanCourseAutoCreate?.planId === planId) pendingPlanCourseAutoCreate = null;
             if (linkedCourseIds.size) {
                 const activeCourse = getActiveCourse();
                 selectTeacher(activeCourse && TEACHERS[activeCourse.teacherKey] ? activeCourse.teacherKey : 'mateo');
                 refreshAllLessonViews();
                 renderSyllabusModalList();
-                renderSubjectLobby();
             }
             renderSavedStudyPlans();
+            renderStudyPlanCorkboard();
+            renderSubjectLobby();
+            closeModal('modal-plan-viewer');
         }
 
         function showAdvisorGuide() {
             const profile = notebook.studentProfile;
             const greeting = profile.gender === 'female' ? '¡Bienvenida' : (profile.gender === 'male' ? '¡Bienvenido' : '¡Qué gusto tenerte');
             const name = getStudentName();
-            const message = `${greeting}, ${name}. Paso uno: en el pasillo, entra a Dirección y pulsa Proponer nueva materia; puedes usar IA interna o un prompt externo. Paso dos: revisa las clases y el perfil en Administrar temarios. Paso tres: entra a tu salón; usa las fases, el banco de preguntas, Levantar la Mano y los exámenes. Paso cuatro: visita Biblioteca y Mochila para guardar lecturas, PDFs y apuntes; respalda tu cuaderno como .txt desde Administrar temarios.`;
+            const message = `${greeting}, ${name}. Paso uno: en el pasillo, entra a Dirección. Allí puedes abrir Planes de Estudio para diseñar cursos por periodos, o proponer una materia individual con IA interna o un prompt externo. Paso dos: revisa las clases y el perfil en Administrar temarios. Paso tres: entra a tu salón; usa las fases, el banco de preguntas, Levantar la Mano y los exámenes. Paso cuatro: visita Biblioteca y Mochila para guardar lecturas, PDFs y apuntes; respalda tu cuaderno como .txt desde Administrar temarios.`;
             document.getElementById('btn-advisor-save').style.display = 'none';
             document.getElementById('btn-advisor-finish').style.display = '';
             document.getElementById('bruno-speech').textContent = `${greeting}, ${name}. Aquí está tu recorrido por la escuela.`;
@@ -18224,6 +19154,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 name: data.name,
                 level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
                 targetLanguage: data.targetLanguage || '',
+                studyPlanId: '',
+                prerequisiteCourseId: '',
                 country: data.country,
                 curriculum: data.curriculum,
                 programType: data.programType,
@@ -18368,6 +19300,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
 MATERIA: ${course.name}; nivel: ${course.level || 'no indicado'}; extensión: ${course.programType || 'no indicada'}.
 ${buildTargetLanguagePromptContext(course)}
 PERFIL DE MATERIA: alcance ${course.profile?.scope || 'no indicado'}; prerrequisitos ${course.profile?.prerequisites || 'no indicados'}; resultados ${course.profile?.outcomes || 'no indicados'}; progresión ${course.profile?.progression || 'no indicada'}.
+${lessonSourceMaterialPromptContext(lesson)}
 ${bibliography.length ? `BIBLIOGRAFÍA GUARDADA (recomienda solo estas obras, no inventes páginas ni enlaces):\n${bibliography.map(item => `- ${item.title}; ${item.author}; ${item.year || 'año no indicado'}; ${item.type}; temas: ${item.notes || 'no indicados'}`).join('\n')}` : 'No hay bibliografía guardada para esta materia.'}
 UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title}; objetivo: ${lesson.objective || 'no especificado'}.
 CLASE ANTERIOR: ${previous ? previous.title : 'ninguna'}. CLASE SIGUIENTE: ${next ? next.title : 'ninguna'}.
@@ -19777,17 +20710,29 @@ Estudiante: ${student.educationLevel}; intereses: ${student.interests || 'no ind
             const item = getSelectedLibraryItem();
             const student = notebook.studentProfile;
             const course = getActiveCourse();
-            return `Actúa como tutora de lectura y explica solo con base en el documento y fragmento proporcionados. Responde en español, sin saludos ni despedidas, sin relleno y con LaTeX bien cerrado ($...$ / $$...$$). Adapta vocabulario, ejemplos y profundidad.
+            const mode = document.getElementById('library-reader-mode').value;
+            const isTextAnalysis = mode === 'analyze_text';
+            const fragment = document.getElementById('library-reader-input').value.trim();
+            const task = isTextAnalysis
+                ? 'Explica de forma clara y directa de qué trata el texto proporcionado. Identifica su idea principal, resume los puntos clave y termina con una conclusión sencilla. No exijas ficha de libro: analiza el texto pegado aunque no haya un documento seleccionado.'
+                : 'Explica solo con base en el documento y fragmento proporcionados.';
+            return `Actúa como tutora de lectura y ${task} Responde en español, sin saludos ni despedidas, sin relleno y con LaTeX bien cerrado ($...$ / $$...$$). Adapta vocabulario, ejemplos y profundidad.
 PERFIL: ${student.firstName || 'Estudiante'}; nivel ${student.educationLevel}; género ${student.gender}; estilo efectivo ${getEffectiveLearningStyle(course)}; intereses ${student.interests || 'no indicados'}.
 FICHA: ${item ? `${item.title}; ${item.author || 'autor no indicado'}; ${item.year || 'año no indicado'}; ${item.area || 'área no indicada'}; resumen: ${item.summary || 'no guardado'}` : 'Sin documento de estantería seleccionado'}.
-MODO: ${document.getElementById('library-reader-mode').value}
+MODO: ${mode}
 UBICACIÓN: ${document.getElementById('library-reader-page').value.trim() || 'no indicada'}.
 CONTENIDO DEL ESTUDIANTE:
-${document.getElementById('library-reader-input').value.trim() || '[sin texto]'}
+${fragment || '[sin texto]'}
 Respeta el modo elegido y distingue hechos del texto de interpretaciones.`;
         }
 
         async function copyGuidedReadingPrompt() {
+            const mode = document.getElementById('library-reader-mode').value;
+            const hasText = Boolean(document.getElementById('library-reader-input').value.trim());
+            if (mode === 'analyze_text' && !hasText) {
+                setLibraryReaderStatus('Pega primero el párrafo o texto que quieres analizar.', true);
+                return;
+            }
             const prompt = buildGuidedReadingPrompt();
             try {
                 await navigator.clipboard.writeText(prompt);
@@ -19823,12 +20768,26 @@ Respeta el modo elegido y distingue hechos del texto de interpretaciones.`;
 
         async function explainLibraryReadingWithAI() {
             try {
+                const mode = document.getElementById('library-reader-mode').value;
+                const item = getSelectedLibraryItem();
+                const hasText = Boolean(document.getElementById('library-reader-input').value.trim());
+                if (!item && (mode !== 'analyze_text' || !hasText)) {
+                    setLibraryReaderStatus('Selecciona un documento o elige «Analizar este párrafo o texto» y pega el texto.', true);
+                    return;
+                }
                 const prompt = buildGuidedReadingPrompt();
-                const response = await callGeminiAPI('Explica con claridad y fidelidad al texto; cumple exactamente el modo y perfil indicados.', [{ text: prompt }]);
+                const system = mode === 'analyze_text'
+                    ? 'Explica de forma clara y directa de qué trata el texto, su idea principal, puntos clave y una conclusión sencilla. Cumple exactamente el modo y perfil indicados.'
+                    : 'Explica con claridad y fidelidad al texto; cumple exactamente el modo y perfil indicados.';
+                const response = await callGeminiAPI(system, [{ text: prompt }]);
                 displayLibraryResponse('library-reading-result', response);
-                appendLibraryResearch(getSelectedLibraryItem(), `Lectura · ${document.getElementById('library-reader-mode').value} · IA interna`, response);
+                if (item) {
+                    appendLibraryResearch(item, `Lectura · ${mode} · IA interna`, response);
+                }
                 speakWithClara(response);
-                setLibraryReaderStatus('Explicación guardada en el historial.');
+                setLibraryReaderStatus(item
+                    ? 'Explicación guardada en el historial.'
+                    : 'Análisis mostrado y leído en voz alta con Clara; no se asoció a ningún libro.');
             } catch (error) {
                 setLibraryReaderStatus(`No se pudo explicar o guardar: ${error.message}`, true);
             }
@@ -19841,10 +20800,19 @@ Respeta el modo elegido y distingue hechos del texto de interpretaciones.`;
                 return;
             }
             try {
-                appendLibraryResearch(getSelectedLibraryItem(), `Lectura · ${document.getElementById('library-reader-mode').value} · IA externa`, response);
+                const item = getSelectedLibraryItem();
+                const mode = document.getElementById('library-reader-mode').value;
+                const hasText = Boolean(document.getElementById('library-reader-input').value.trim());
+                if (!item && (mode !== 'analyze_text' || !hasText)) {
+                    setLibraryReaderStatus('Selecciona un documento o elige «Analizar este párrafo o texto» y pega el texto.', true);
+                    return;
+                }
+                if (item) appendLibraryResearch(item, `Lectura · ${mode} · IA externa`, response);
                 displayLibraryResponse('library-reading-result', response);
                 speakWithClara(response);
-                setLibraryReaderStatus('Explicación externa guardada y leída en voz alta.');
+                setLibraryReaderStatus(item
+                    ? 'Explicación externa guardada y leída en voz alta.'
+                    : 'Análisis externo mostrado y leído en voz alta con Clara; no se asoció a ningún libro.');
             } catch (error) {
                 setLibraryReaderStatus(error.message, true);
             }
@@ -19873,7 +20841,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
         async function copyStudyRoutePrompt() {
             try {
                 await navigator.clipboard.writeText(buildStudyRoutePrompt());
-                setLibraryReaderStatus('Prompt de ruta copiado. Pega la recomendación y muéstrala para decidir qué hacer.');
+                setLibraryReaderStatus('Prompt de Plan de Estudio copiado. Pega la recomendación y muéstrala para decidir qué hacer.');
             } catch (error) {
                 document.getElementById('library-route-response').value = buildStudyRoutePrompt();
                 setLibraryReaderStatus('No se pudo copiar automáticamente; el prompt quedó en el campo inferior.', true);
@@ -19977,7 +20945,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 document.getElementById('library-route-response').value = response;
                 renderStudyRoute(response);
             } catch (error) {
-                setLibraryReaderStatus(`No se pudo consultar la ruta: ${error.message}`, true);
+                setLibraryReaderStatus(`No se pudo consultar el Plan de Estudio: ${error.message}`, true);
             }
         }
 
@@ -20172,7 +21140,6 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                             <div class="advisor-tabs" role="tablist" aria-label="Secciones del asesor Bruno">
                                 <button type="button" class="advisor-tab active" data-advisor-tab="help" role="tab" aria-selected="true" onclick="selectAdvisorTab('help')">❓ Pregúntale a Bruno</button>
                                 <button type="button" class="advisor-tab" data-advisor-tab="profile" role="tab" aria-selected="false" onclick="showAdvisorForm()">🪪 Mi Perfil</button>
-                                <button type="button" class="advisor-tab" data-advisor-tab="study-plans" role="tab" aria-selected="false" onclick="selectAdvisorTab('study-plans')">🧭 Ruta de Estudio</button>
                                 <button type="button" class="advisor-tab" data-advisor-tab="tour" role="tab" aria-selected="false" onclick="showAdvisorGuide()">🗺️ Tour</button>
                             </div>
                             <section class="advisor-panel" data-advisor-panel="help" role="tabpanel">
@@ -20184,6 +21151,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo funcionan el dinamismo, levantar la mano y conectar clases?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo funcionan el dinamismo, levantar la mano y conectar clases?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo funcionan los exámenes y calificar offline?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo funcionan los exámenes y calificar offline?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo guardo y respaldo mi cuaderno .txt?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo guardo y respaldo mi cuaderno (.txt)?</button>
+                                    <button class="advisor-faq-button" type="button" data-question="¿Cómo creo un Plan de Estudio con materias por semestre?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo creo un Plan de Estudio con materias por semestre?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo solicito una cuenta y sincronizo mi cuaderno?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo solicito una cuenta y sincronizo mi cuaderno?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo configuro Gemini y Groq sin subir mis llaves?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo configuro Gemini y Groq sin subir mis llaves?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Qué hace el diagnóstico previo y la Unidad 0?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Qué hace el diagnóstico previo y la Unidad 0?</button>
@@ -20216,55 +21184,11 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <label>Dinamismo de las clases<select id="stu-dynamism-level" class="std-select"><option value="off">Apagado · sin pausas sorpresa</option><option value="low">Bajo · pausas ocasionales</option><option value="normal">Normal · ritmo equilibrado</option><option value="high">Alto · pausas frecuentes</option></select></label>
                                 </div><div id="advisor-profile-status" class="exam-status" aria-live="polite"></div>
                             </section>
-                            <section class="advisor-panel" data-advisor-panel="study-plans" role="tabpanel" hidden>
-                                <div class="info-box">Cuéntame qué quieres dominar y diseñaremos una secuencia de materias a tu medida. Puedes usar IA interna o copiar el prompt para Gemini.</div>
-                                <div class="advisor-plan-form">
-                                    <label class="full">¿Qué tema o proyecto quieres dominar? *
-                                        <input id="plan-topic" type="text" placeholder="Ej. Física Cuántica">
-                                    </label>
-                                    <label>¿Cuánto sabes actualmente sobre esto?
-                                        <select id="plan-knowledge" class="std-select">
-                                            <option>Desde cero / sin bases previas</option>
-                                            <option>Nociones básicas</option>
-                                            <option>Nivel intermedio</option>
-                                            <option>Nivel avanzado</option>
-                                        </select>
-                                    </label>
-                                    <label>¿Hasta qué nivel quieres llegar?
-                                        <select id="plan-depth" class="std-select">
-                                            <option>Comprensión general y divulgación</option>
-                                            <option>Bachillerato / Preparatoria</option>
-                                            <option>Universidad / Licenciatura</option>
-                                            <option>Posgrado / Investigación</option>
-                                        </select>
-                                    </label>
-                                    <label class="full">¿Para qué lo vas a usar? (opcional)
-                                        <textarea id="plan-use" rows="2" placeholder="Para mi carrera, un proyecto personal o investigación"></textarea>
-                                    </label>
-                                </div>
-                                <div class="advisor-plan-actions">
-                                    <button class="btn btn-ai" id="btn-study-plan-ai" type="button" onclick="generateStudyPlanWithAI()">✨ Diseñar Ruta con IA Interna</button>
-                                    <button class="btn btn-amber-outline" type="button" onclick="copyStudyPlanPromptForExternalAI()">📋 Copiar Prompt para Gemini</button>
-                                </div>
-                                <div id="plan-status" class="advisor-plan-status" aria-live="polite"></div>
-                                <div class="advisor-plan-tools">
-                                    <details>
-                                        <summary>👁️ Revisar prompt generado</summary>
-                                        <textarea id="plan-prompt-preview" rows="7" readonly aria-label="Prompt para diseñar una ruta de estudio"></textarea>
-                                    </details>
-                                    <details>
-                                        <summary>📥 Pegar respuesta de Gemini</summary>
-                                        <textarea id="plan-external-response" rows="8" placeholder="Pega la explicación de Gemini y el bloque [RUTA_ESTUDIO_JSON]...[/RUTA_ESTUDIO_JSON]"></textarea>
-                                        <button class="btn btn-cyan" type="button" onclick="applyExternalStudyPlanResponse()">📥 Guardar Ruta Pegada</button>
-                                    </details>
-                                </div>
-                                <h4 style="margin:12px 0 4px;">Rutas guardadas</h4>
-                                <div id="saved-study-plans-list"></div>
-                            </section>
                             <section class="advisor-panel" data-advisor-panel="tour" role="tabpanel" hidden>
                                 <div class="advisor-step-grid">
                                 <div class="advisor-step-card"><strong>La escuela:</strong> Autoaprendizaje con pizarrón en vivo, profesores con voz, mochila de apuntes y libros PDF, dictado y exámenes.</div>
                                 <div class="advisor-step-card"><strong>Paso 1 · Dirección:</strong> En el pasillo principal entra a Dirección y pulsa Proponer nueva materia.</div>
+                                <div class="advisor-step-card"><strong>Planes de Estudio:</strong> En Dirección abre «🗺️ Planes de Estudio» para crear cursos, diplomados o carreras por periodos y organizar materias seriadas.</div>
                                 <div class="advisor-step-card"><strong>Paso 2 · Materia:</strong> Elige la extensión. Usa IA interna o copia el prompt estricto a tu IA favorita y pega la respuesta para armarla.</div>
                                 <div class="advisor-step-card"><strong>Paso 3 · Fases:</strong> En Administrar temarios o en el salón usa Fase 1, Fase 2 y Fase 3 para copiar prompts o generarlos con IA interna.</div>
                                 <div class="advisor-step-card"><strong>Paso 4 · Clase:</strong> Regresa al pasillo, elige a tu profesor en la puerta del salón y entra a tu clase dinámica.</div>
