@@ -2017,9 +2017,11 @@
         .exam-scope-list {
             display: flex;
             flex-direction: column;
-            gap: 6px;
-            max-height: 26vh;
+            flex-shrink: 0;
+            min-height: 140px;
+            max-height: 240px;
             overflow-y: auto;
+            gap: 6px;
             padding: 8px;
             border: 1px solid var(--border);
             border-radius: 9px;
@@ -17891,18 +17893,25 @@ Reglas estrictas:
             const list = document.getElementById('exam-scope-list');
             list.replaceChildren();
             const course = getActiveCourse();
-            if (!course.units.length) {
+            const units = Array.isArray(course.units) ? course.units : [];
+            const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+            const unassignedLessons = lessons.filter(lesson => lesson && !lesson.unitId);
+            const availableBlocks = units.length + units.reduce((count, unit) =>
+                count + (Array.isArray(unit.subunits) ? unit.subunits.length : 0), 0)
+                + (unassignedLessons.length ? 1 : 0);
+            if (!availableBlocks) {
                 list.textContent = 'Este cuaderno todavía no tiene unidades. Organiza las clases en el temario para poder elegir el alcance del examen.';
                 return;
             }
 
-            course.units.forEach(unit => {
+            units.forEach(unit => {
                 const unitRow = document.createElement('label');
                 unitRow.className = 'exam-scope-unit';
                 const unitCheckbox = document.createElement('input');
                 unitCheckbox.type = 'checkbox';
                 unitCheckbox.dataset.scopeType = 'unit';
                 unitCheckbox.dataset.scopeId = unit.id;
+                unitCheckbox.checked = availableBlocks === 1;
                 unitCheckbox.addEventListener('change', () => {
                     list.querySelectorAll('input[data-scope-type="subunit"]').forEach(child => {
                         if (child.dataset.parentUnitId !== unit.id) return;
@@ -17915,7 +17924,7 @@ Reglas estrictas:
                 unitRow.append(unitCheckbox, unitText);
                 list.appendChild(unitRow);
 
-                unit.subunits.forEach(subunit => {
+                (Array.isArray(unit.subunits) ? unit.subunits : []).forEach(subunit => {
                     const subunitRow = document.createElement('label');
                     subunitRow.className = 'exam-scope-subunit';
                     const subunitCheckbox = document.createElement('input');
@@ -17929,6 +17938,22 @@ Reglas estrictas:
                     list.appendChild(subunitRow);
                 });
             });
+            if (unassignedLessons.length) {
+                const heading = document.createElement('strong');
+                heading.textContent = 'Clases generales / sin unidad';
+                list.appendChild(heading);
+                const generalRow = document.createElement('label');
+                generalRow.className = 'exam-scope-unit';
+                const generalCheckbox = document.createElement('input');
+                generalCheckbox.type = 'checkbox';
+                generalCheckbox.dataset.scopeType = 'general';
+                generalCheckbox.dataset.scopeId = 'general';
+                generalCheckbox.checked = availableBlocks === 1;
+                const generalText = document.createElement('span');
+                generalText.textContent = `${unassignedLessons.length} clase(s) sin unidad`;
+                generalRow.append(generalCheckbox, generalText);
+                list.appendChild(generalRow);
+            }
         }
 
         function collectExamContext() {
@@ -17939,7 +17964,8 @@ Reglas estrictas:
                 if (input.dataset.scopeType === 'unit') selectedUnits.add(input.dataset.scopeId);
                 else if (input.dataset.scopeType === 'subunit') selectedSubunits.add(input.dataset.scopeId);
             });
-            if (!selectedUnits.size && !selectedSubunits.size) {
+            const includeGeneralLessons = document.querySelector('#exam-scope-list input[data-scope-type="general"]:checked') !== null;
+            if (!selectedUnits.size && !selectedSubunits.size && !includeGeneralLessons) {
                 throw new Error('Selecciona al menos una unidad o subunidad.');
             }
 
@@ -17953,9 +17979,11 @@ Reglas estrictas:
                     scopeLabels.push(`${formatHierarchyLabel('Unidad', unit)} › ${formatHierarchyLabel('Subunidad', subunit)}`);
                 });
             });
+            if (includeGeneralLessons) scopeLabels.push('Clases generales / sin unidad');
 
             const selectedLessons = course.lessons.filter(lesson =>
-                selectedUnits.has(lesson.unitId) || selectedSubunits.has(lesson.subunitId));
+                (includeGeneralLessons && !lesson.unitId)
+                || selectedUnits.has(lesson.unitId) || selectedSubunits.has(lesson.subunitId));
             const missingLessons = selectedLessons.filter(lesson =>
                 !(lesson.phase1 || '').trim() || (!(lesson.phase2 || '').trim() && !(lesson.keyIdeas || '').trim()));
             if (missingLessons.length) {
