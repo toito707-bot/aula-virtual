@@ -2000,6 +2000,12 @@
             font-size: 0.8rem;
         }
 
+        .exam-status {
+            max-height: 130px;
+            overflow-y: auto;
+            word-break: break-word;
+        }
+
         #backpack-note-text {
             min-height: 155px;
             flex: 1;
@@ -2209,6 +2215,23 @@
             flex-direction: column;
             overflow: hidden;
             box-shadow: 0 24px 50px rgba(0, 0, 0, 0.68);
+        }
+
+        #modal-exam .modal-card {
+            max-height: 94vh;
+        }
+
+        #exam-builder {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        @media (max-height: 650px) {
+            .bottom-bar .btn {
+                padding: 4px 8px;
+                font-size: 0.74rem;
+            }
         }
 
         .modal-header {
@@ -10838,7 +10861,17 @@ ${objectiveHtml}
                 editUnit.textContent = '✏️';
                 editUnit.title = 'Editar nombre de la unidad';
                 editUnit.addEventListener('click', () => openHierarchyEditor('unit', unit.id));
-                unitHeading.append(unitLabel, editUnit);
+                const unitActions = document.createElement('div');
+                unitActions.className = 'advisor-actions';
+                const deleteUnit = document.createElement('button');
+                deleteUnit.className = 'btn';
+                deleteUnit.type = 'button';
+                deleteUnit.textContent = '🗑';
+                deleteUnit.title = 'Eliminar unidad';
+                deleteUnit.setAttribute('aria-label', `Eliminar unidad ${unit.name}`);
+                deleteUnit.addEventListener('click', () => deleteCourseUnit(unit.id));
+                unitActions.append(editUnit, deleteUnit);
+                unitHeading.append(unitLabel, unitActions);
                 unitGroup.appendChild(unitHeading);
 
                 unit.subunits.forEach(subunit => {
@@ -10853,7 +10886,17 @@ ${objectiveHtml}
                     editSubunit.textContent = '✏️';
                     editSubunit.title = 'Editar nombre e introducción de la subunidad';
                     editSubunit.addEventListener('click', () => openHierarchyEditor('subunit', subunit.id));
-                    subunitHeading.append(subunitLabel, editSubunit);
+                    const subunitActions = document.createElement('div');
+                    subunitActions.className = 'advisor-actions';
+                    const deleteSubunit = document.createElement('button');
+                    deleteSubunit.className = 'btn';
+                    deleteSubunit.type = 'button';
+                    deleteSubunit.textContent = '🗑';
+                    deleteSubunit.title = 'Eliminar subunidad';
+                    deleteSubunit.setAttribute('aria-label', `Eliminar subunidad ${subunit.name}`);
+                    deleteSubunit.addEventListener('click', () => deleteCourseSubunit(unit.id, subunit.id));
+                    subunitActions.append(editSubunit, deleteSubunit);
+                    subunitHeading.append(subunitLabel, subunitActions);
                     subunitGroup.appendChild(subunitHeading);
                     if (subunit.introduction) {
                         const introduction = document.createElement('p');
@@ -12644,6 +12687,79 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (subunit) return { unit, subunit };
             }
             return null;
+        }
+
+        function deleteCourseUnit(unitId) {
+            const course = getActiveCourse();
+            const unit = course.units.find(item => item.id === unitId);
+            if (!unit) return;
+            const subunits = Array.isArray(unit.subunits) ? unit.subunits : [];
+            const subunitIds = new Set(subunits.map(subunit => subunit.id));
+            const affectedLessons = course.lessons.filter(lesson =>
+                lesson.unitId === unitId || subunitIds.has(lesson.subunitId));
+            if (!confirm(`¿Eliminar la unidad "${unit.name}"? Contiene ${subunits.length} subunidad(es) y ${affectedLessons.length} clase(s). Se quitará también de los hitos de evaluación.`)) return;
+            const deleteLessons = affectedLessons.length > 0
+                && confirm(`¿Eliminar también las ${affectedLessons.length} clase(s)? Aceptar las elimina; Cancelar las conserva sin unidad ni subunidad asignada.`);
+            const previousUnits = course.units;
+            const previousLessons = course.lessons;
+            const previousPlan = course.evaluationPlan;
+            const previousActiveLessonId = course.activeLessonId;
+            course.units = previousUnits.filter(item => item.id !== unitId);
+            course.lessons = deleteLessons
+                ? previousLessons.filter(lesson => !affectedLessons.includes(lesson))
+                : previousLessons.map(lesson => affectedLessons.includes(lesson)
+                    ? { ...lesson, unitId: '', subunitId: '' }
+                    : lesson);
+            course.evaluationPlan = (Array.isArray(previousPlan) ? previousPlan : []).map(item => ({
+                ...item,
+                unitIds: (Array.isArray(item.unitIds) ? item.unitIds : []).filter(id => id !== unitId)
+            }));
+            if (deleteLessons && affectedLessons.some(lesson => lesson.id === previousActiveLessonId)) {
+                course.activeLessonId = course.lessons[0]?.id || '';
+            }
+            if (!saveNotebookToBrowser(true)) {
+                course.units = previousUnits;
+                course.lessons = previousLessons;
+                course.evaluationPlan = previousPlan;
+                course.activeLessonId = previousActiveLessonId;
+                alert('No se pudo guardar la eliminación. Libera espacio en el navegador e inténtalo otra vez.');
+                return;
+            }
+            refreshAllLessonViews();
+            renderSyllabusModalList();
+        }
+
+        function deleteCourseSubunit(unitId, subunitId) {
+            const course = getActiveCourse();
+            const unit = course.units.find(item => item.id === unitId);
+            const subunit = unit?.subunits.find(item => item.id === subunitId);
+            if (!unit || !subunit) return;
+            const affectedLessons = course.lessons.filter(lesson =>
+                lesson.unitId === unitId && lesson.subunitId === subunitId);
+            if (!confirm(`¿Eliminar la subunidad "${subunit.name}"? Contiene ${affectedLessons.length} clase(s).`)) return;
+            const deleteLessons = affectedLessons.length > 0
+                && confirm(`¿Eliminar también las ${affectedLessons.length} clase(s)? Aceptar las elimina; Cancelar las conserva sin subunidad asignada dentro de la unidad.`);
+            const previousSubunits = unit.subunits;
+            const previousLessons = course.lessons;
+            const previousActiveLessonId = course.activeLessonId;
+            unit.subunits = previousSubunits.filter(item => item.id !== subunitId);
+            course.lessons = deleteLessons
+                ? previousLessons.filter(lesson => !affectedLessons.includes(lesson))
+                : previousLessons.map(lesson => affectedLessons.includes(lesson)
+                    ? { ...lesson, subunitId: '' }
+                    : lesson);
+            if (deleteLessons && affectedLessons.some(lesson => lesson.id === previousActiveLessonId)) {
+                course.activeLessonId = course.lessons[0]?.id || '';
+            }
+            if (!saveNotebookToBrowser(true)) {
+                unit.subunits = previousSubunits;
+                course.lessons = previousLessons;
+                course.activeLessonId = previousActiveLessonId;
+                alert('No se pudo guardar la eliminación. Libera espacio en el navegador e inténtalo otra vez.');
+                return;
+            }
+            refreshAllLessonViews();
+            renderSyllabusModalList();
         }
 
         function openHierarchyEditor(kind, itemId = null) {
@@ -18027,13 +18143,18 @@ Reglas estrictas:
         }
 
         function showExamError(error, status) {
-            status.textContent = error.message;
-            if (!Array.isArray(error.missingLessons) || !error.missingLessons.length) return;
-            const list = document.createElement('div');
-            list.setAttribute('role', 'alert');
-            const heading = document.createElement('strong');
-            heading.textContent = 'Clases pendientes:';
-            list.appendChild(heading);
+            if (!Array.isArray(error.missingLessons) || !error.missingLessons.length) {
+                status.textContent = error.message;
+                return;
+            }
+            status.textContent = `⚠️ Faltan ${error.missingLessons.length} clases por preparar en el alcance seleccionado.`;
+            const details = document.createElement('details');
+            details.style.maxHeight = '110px';
+            details.style.overflowY = 'auto';
+            details.style.fontSize = '0.76rem';
+            const summary = document.createElement('summary');
+            summary.textContent = 'Ver lista de clases pendientes';
+            details.appendChild(summary);
             error.missingLessons.forEach(lesson => {
                 const row = document.createElement('div');
                 const button = document.createElement('button');
@@ -18045,9 +18166,9 @@ Reglas estrictas:
                     openLessonPreparation(lesson);
                 });
                 row.appendChild(button);
-                list.appendChild(row);
+                details.appendChild(row);
             });
-            status.appendChild(list);
+            status.appendChild(details);
         }
 
         function buildInAppExamPrompt(selection, count, difficulty) {
