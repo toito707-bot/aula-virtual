@@ -7137,6 +7137,15 @@
                                 <option value="zh-CN">Chino mandarín (zh-CN)</option>
                             </select>
                         </label>
+                        <label>Plan de Estudio al que pertenece (opcional)
+                            <select id="course-profile-study-plan" class="std-select">
+                                <option value="">Materia independiente</option>
+                            </select>
+                        </label>
+                        <label>Semestre / Módulo / Etapa en el plan
+                            <input id="course-profile-study-plan-period" type="text"
+                                placeholder="Ej. Semestre 1">
+                        </label>
                         <label>Alcance de la materia
                             <textarea id="course-profile-scope" rows="3"
                                 placeholder="Qué temas y profundidad abarca"></textarea>
@@ -7158,6 +7167,11 @@
                                 placeholder="https://notebooklm.google.com/...">
                         </label>
                     </div>
+                    <div class="advisor-actions" style="margin-top:10px;">
+                        <button class="btn btn-cyan" type="button" onclick="generateCourseSyllabusPrompt()">📋 Generar / Copiar prompt de temario</button>
+                    </div>
+                    <textarea id="course-profile-syllabus-prompt" rows="8" hidden aria-label="Prompt de temario generado"></textarea>
+                    <span id="course-profile-prompt-status" class="backpack-status" aria-live="polite"></span>
                     <details class="course-bibliography-details">
                         <summary id="course-bibliography-summary">📚 Literatura recomendada de esta materia (0)
                         </summary>
@@ -8486,12 +8500,56 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             return `${periodCount} ${unit}${periodCount === 1 ? '' : 's'}${structure === 'curso' ? ' (semanas)' : structure === 'diplomado' ? ' (meses)' : ''}`;
         }
 
+        function buildStudyPlanContextForCourse(course) {
+            const plan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
+                .find(item => item.id === course?.studyPlanId);
+            if (!plan) return '';
+            const items = (Array.isArray(plan.courses) ? plan.courses : [])
+                .map((item, index) => ({ item, index }))
+                .sort((a, b) => (Number(a.item.period) || 1) - (Number(b.item.period) || 1) || a.index - b.index);
+            const courseName = normalizeCourseOptionText(course.name);
+            const currentIndex = items.findIndex(({ item }) =>
+                (course.id && item.createdCourseId === course.id) ||
+                normalizeCourseOptionText(item.name) === courseName
+            );
+            const current = currentIndex >= 0 ? items[currentIndex].item : null;
+            const periodLabel = course.studyPlanPeriodLabel ||
+                current?.periodLabel ||
+                getStudyPlanPeriodLabel(plan.structure, current?.period || 1);
+            const periodMatch = String(periodLabel).match(/\b(\d+)\b/);
+            const currentPeriod = Number(current?.period) || Number(periodMatch?.[1]) || 1;
+            const prerequisiteName = normalizeCourseOptionText(current?.prerequisiteCourseName);
+            const formatItems = entries => entries.map(({ item }) =>
+                `${item.periodLabel || getStudyPlanPeriodLabel(plan.structure, item.period || 1)}: ${cleanStudyPlanCourseName(item.name)}${
+                    prerequisiteName && normalizeCourseOptionText(item.name) === prerequisiteName
+                        ? ' (prerrequisito directo de esta materia)'
+                        : ''
+                }`
+            );
+            const previous = currentIndex >= 0
+                ? formatItems(items.slice(0, currentIndex))
+                : formatItems(items.filter(({ item }) => (Number(item.period) || 1) < currentPeriod));
+            const following = currentIndex >= 0
+                ? formatItems(items.slice(currentIndex + 1))
+                : formatItems(items.filter(({ item }) => (Number(item.period) || 1) > currentPeriod));
+            const structureLabel = STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal';
+            return `PLAN CURRICULAR
+Plan: ${plan.goalTopic || 'Plan de Estudio'} · ${structureLabel} de ${plan.durationLabel || 'duración flexible'}
+Grupo/periodo de esta materia: ${periodLabel}
+Materias previas: ${previous.length ? previous.join('; ') : 'ninguna'}
+Materias posteriores: ${following.length ? following.join('; ') : 'ninguna'}
+Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
+        }
+
         function normalizeCourseHierarchy(course) {
             course.level = typeof course.level === 'string' ? course.level : '';
             course.country = typeof course.country === 'string' ? course.country : '';
             course.curriculum = typeof course.curriculum === 'string' ? course.curriculum : '';
             course.targetLanguage = typeof course.targetLanguage === 'string' ? course.targetLanguage : '';
             course.studyPlanId = typeof course.studyPlanId === 'string' ? course.studyPlanId : '';
+            course.studyPlanPeriodLabel = typeof course.studyPlanPeriodLabel === 'string'
+                ? course.studyPlanPeriodLabel
+                : '';
             course.prerequisiteCourseId = typeof course.prerequisiteCourseId === 'string' ? course.prerequisiteCourseId : '';
             course.sourcesWorkspaceUrl = validateExternalHttpUrl(course.sourcesWorkspaceUrl);
             course.bibliography = (Array.isArray(course.bibliography) ? course.bibliography : [])
@@ -9672,6 +9730,7 @@ ${objectiveHtml}
                     'course-profile-sources-workspace-url',
                     'course-profile-learning-style',
                     'course-profile-target-language',
+                    'course-profile-study-plan-period',
                     'course-bibliography-title',
                     'course-bibliography-author',
                     'course-bibliography-year',
@@ -9680,7 +9739,13 @@ ${objectiveHtml}
                 ].forEach(id => {
                     document.getElementById(id).value = '';
                 });
+                document.getElementById('course-profile-study-plan').replaceChildren(
+                    new Option('Materia independiente', '')
+                );
+                document.getElementById('course-profile-syllabus-prompt').value = '';
+                document.getElementById('course-profile-syllabus-prompt').hidden = true;
                 document.getElementById('course-profile-status').textContent = '';
+                document.getElementById('course-profile-prompt-status').textContent = '';
                 document.getElementById('course-bibliography-status').textContent = '';
                 document.getElementById('course-bibliography-list').replaceChildren();
                 document.getElementById('course-bibliography-summary').textContent = '📚 Literatura recomendada de esta materia (0)';
@@ -9704,7 +9769,15 @@ ${objectiveHtml}
             document.getElementById('course-profile-sources-workspace-url').value = activeCourse.sourcesWorkspaceUrl || '';
             document.getElementById('course-profile-learning-style').value = activeCourse.learningStyle;
             document.getElementById('course-profile-target-language').value = activeCourse.targetLanguage || '';
+            const studyPlanSelect = document.getElementById('course-profile-study-plan');
+            studyPlanSelect.replaceChildren(new Option('Materia independiente', ''));
+            (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).forEach(plan => {
+                studyPlanSelect.add(new Option(plan.goalTopic || 'Plan de Estudio', plan.id));
+            });
+            studyPlanSelect.value = activeCourse.studyPlanId || '';
+            document.getElementById('course-profile-study-plan-period').value = activeCourse.studyPlanPeriodLabel || '';
             document.getElementById('course-profile-status').textContent = '';
+            document.getElementById('course-profile-prompt-status').textContent = '';
             renderCourseBibliography(activeCourse);
             renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), activeCourse.sourcesWorkspaceUrl);
             notebook.courses.forEach(c => {
@@ -10206,16 +10279,39 @@ ${objectiveHtml}
             const status = document.getElementById('course-profile-status');
             if (!course) {
                 status.textContent = 'Crea una materia antes de guardar su perfil.';
-                return;
+                return false;
             }
             const workspaceInput = document.getElementById('course-profile-sources-workspace-url').value.trim();
             if (workspaceInput && !validateExternalHttpUrl(workspaceInput)) {
                 status.textContent = '❌ El enlace debe ser una URL completa que empiece con http:// o https://.';
                 document.getElementById('course-profile-sources-workspace-url').focus();
-                return;
+                return false;
             }
+            const previousCoursePlan = {
+                studyPlanId: course.studyPlanId || '',
+                studyPlanPeriodLabel: course.studyPlanPeriodLabel || ''
+            };
+            const planLinkSnapshot = notebook.studyPlans.flatMap(plan =>
+                (Array.isArray(plan.courses) ? plan.courses : []).map(item => ({
+                    item,
+                    createdCourseId: item.createdCourseId
+                }))
+            );
             course.learningStyle = document.getElementById('course-profile-learning-style').value;
             course.targetLanguage = document.getElementById('course-profile-target-language').value;
+            course.studyPlanId = document.getElementById('course-profile-study-plan').value;
+            course.studyPlanPeriodLabel = document.getElementById('course-profile-study-plan-period').value.trim();
+            notebook.studyPlans.forEach(plan => {
+                (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
+                    if (item.createdCourseId === course.id && plan.id !== course.studyPlanId) {
+                        item.createdCourseId = '';
+                    }
+                    if (plan.id === course.studyPlanId &&
+                        normalizeCourseOptionText(item.name) === normalizeCourseOptionText(course.name)) {
+                        item.createdCourseId = course.id;
+                    }
+                });
+            });
             if (!course.profile || typeof course.profile !== 'object') course.profile = {};
             course.profile.scope = document.getElementById('course-profile-scope').value.trim();
             course.profile.prerequisites = document.getElementById('course-profile-prerequisites').value.trim();
@@ -10226,8 +10322,50 @@ ${objectiveHtml}
                 status.textContent = '✅ Perfil de la materia guardado.';
                 renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), course.sourcesWorkspaceUrl);
                 refreshAllLessonViews();
+                return true;
             } else {
+                course.studyPlanId = previousCoursePlan.studyPlanId;
+                course.studyPlanPeriodLabel = previousCoursePlan.studyPlanPeriodLabel;
+                planLinkSnapshot.forEach(({ item, createdCourseId }) => { item.createdCourseId = createdCourseId; });
                 status.textContent = '❌ No se pudo guardar el perfil en el navegador.';
+                return false;
+            }
+        }
+
+        async function generateCourseSyllabusPrompt() {
+            const course = getActiveCourse();
+            const status = document.getElementById('course-profile-prompt-status');
+            if (!course) {
+                status.textContent = 'Crea o selecciona una materia antes de generar su prompt.';
+                return;
+            }
+            if (!saveCourseProfile()) {
+                status.textContent = 'Guarda el perfil correctamente antes de generar el prompt.';
+                return;
+            }
+            const profile = course.profile || {};
+            const prompt = buildNewCourseSyllabusPrompt(
+                course.name,
+                course.level || 'No indicado',
+                course.country || '',
+                course.curriculum || '',
+                profile,
+                course.learningStyle || '',
+                course.programType || '',
+                course.diagnosticResult || null,
+                course.targetLanguage || '',
+                course
+            );
+            const promptField = document.getElementById('course-profile-syllabus-prompt');
+            promptField.value = prompt;
+            promptField.hidden = false;
+            try {
+                await navigator.clipboard.writeText(prompt);
+                status.textContent = 'Prompt generado y copiado; también está disponible en el campo inferior.';
+            } catch (error) {
+                promptField.focus();
+                promptField.select();
+                status.textContent = `No se pudo copiar automáticamente: ${error.message}. El prompt quedó seleccionado.`;
             }
         }
 
@@ -10861,7 +10999,8 @@ ${objectiveHtml}
             }
         }
 
-        function buildNewCourseSyllabusPrompt(name, level, country, curriculum, profile, learningStyle = '', programType = '', diagnosticResult = null, targetLanguage = '') {
+        function buildNewCourseSyllabusPrompt(name, level, country, curriculum, profile, learningStyle = '', programType = '', diagnosticResult = null, targetLanguage = '', course = null) {
+            const studyPlanContext = buildStudyPlanContextForCourse(course);
             return `Actúa como diseñador curricular experto en ${name}. Diseña un curso integral, gradual y apropiado para el nivel indicado. Consulta fuentes actuales y confiables si tienes acceso a búsqueda web. No inventes datos curriculares, títulos, autores, ediciones ni enlaces; si no puedes verificar algo, indícalo.
 
 DATOS DEL CURSO
@@ -10884,6 +11023,7 @@ Estilo de enseñanza: ${learningStyle || notebook.studentProfile.learningStyle}
 Intereses del estudiante: ${notebook.studentProfile.interests || 'No indicados'}
 Preferencias personales de aprendizaje: ${notebook.studentProfile.learningPreferences || 'No indicadas'}
 Si el perfil ya tiene datos, respétalos y amplíalos. Si faltan datos o son incompletos, completa solamente el perfil sin alterar el temario importable.
+${studyPlanContext ? `${studyPlanContext}\nDiseña un temario progresivo acorde a este plan y periodo, sin repetir temas de materias previas ni invadir temas de materias posteriores.` : ''}
 
 ENTREGA EN ESTE ORDEN
 
@@ -10971,6 +11111,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 level: levelLabel,
                 targetLanguage,
                 studyPlanId: '',
+                studyPlanPeriodLabel: '',
                 prerequisiteCourseId: '',
                 programType,
                 learningStyle,
@@ -11000,7 +11141,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             refreshAllLessonViews();
             renderSyllabusModalList();
             renderSavedStudyPlans();
-            document.getElementById('new-course-prompt').value = buildNewCourseSyllabusPrompt(name, levelLabel, country, curriculum, profile, learningStyle, programType, courseDiagnosticResult, targetLanguage);
+            document.getElementById('new-course-prompt').value = buildNewCourseSyllabusPrompt(name, levelLabel, country, curriculum, profile, learningStyle, programType, courseDiagnosticResult, targetLanguage, course);
             document.getElementById('modal-new-course').classList.add('study-plan-prompt-view');
             document.getElementById('new-course-prompt-result').style.display = 'block';
             document.getElementById('new-course-form-actions').style.display = 'none';
@@ -11030,6 +11171,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
                 targetLanguage: data.targetLanguage || '',
                 studyPlanId: '',
+                studyPlanPeriodLabel: '',
                 prerequisiteCourseId: '',
                 programType: data.programType || 'Curso completo de aprendizaje (10 a 16 clases)',
                 learningStyle: data.learningStyle || '',
@@ -17218,7 +17360,7 @@ REGLAS DE CONTENIDO:
                     ? `\nCLASE ANTERIOR (para dar continuidad sin repetirla): ${getActiveCourse().lessons[getActiveCourse().lessons.findIndex(item => item.id === les.id) - 1].title} -> ${previousDigest}`
                     : '';
                 const parts = [{
-                    text: `Desarrolla ÚNICAMENTE la Fase 1 (Paso 1: Clase Magistral explicada desde cero con ejemplos cotidianos y situaciones reales, rigor científico y fórmulas LaTeX). Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa..."). Explica cada término técnico dentro del desarrollo la primera vez que aparezca, usando una analogía sencilla. No incluyas una sección separada de glosario ni introduzcas conceptos sin explicarlos.\nMateria: ${course.name}${courseProfilePromptContext(course)}${lessonSourceMaterialPromptContext(les)}\nTema: ${topic}${lessonObjectivePromptContext(les)}${continuityBlock}\n${notes ? 'Indicaciones/Notas: ' + notes : ''}\nAl final, antes de cualquier banco dinámico, incluye exactamente un bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas.`
+                    text: `Desarrolla ÚNICAMENTE la Fase 1 (Paso 1: Clase Magistral explicada desde cero con ejemplos cotidianos y situaciones reales, rigor científico y fórmulas LaTeX). Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa..."). Explica cada término técnico dentro del desarrollo la primera vez que aparezca, usando una analogía sencilla. No incluyas una sección separada de glosario ni introduzcas conceptos sin explicarlos.\nMateria: ${course.name}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nTema: ${topic}${lessonObjectivePromptContext(les)}${continuityBlock}\n${notes ? 'Indicaciones/Notas: ' + notes : ''}\nAl final, antes de cualquier banco dinámico, incluye exactamente un bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas.`
                 }];
                 if (imgFile) parts.push(await fileToInlinePart(imgFile));
 
@@ -17252,7 +17394,7 @@ REGLAS DE CONTENIDO:
             try {
                 const res = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
 - ## Paso 2. Síntesis de Puntos Clave: resume los conceptos fundamentales sin crear un glosario separado.
 - ## Paso 3. Escenario Real de Aplicación: desarrolla una situación concreta y verificable relacionada con la materia.
 - ## Paso 4. Reto Autocalificable: propón exactamente 4 preguntas breves de opción múltiple A, B, C basadas solo en la clase. Usa situaciones reales, cálculos o decisiones aplicables; evita preguntas de memoria aislada y no muestres las respuestas correctas fuera de la clave.
@@ -17294,7 +17436,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
                 const summary = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta): un solo párrafo corto en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin títulos), conectando las ideas clave, la síntesis y las dudas de la sesión, conservando fórmulas clave en LaTeX ($...$).${STEP6_OUTPUT_INSTRUCTIONS}`
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta): un solo párrafo corto en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin títulos), conectando las ideas clave, la síntesis y las dudas de la sesión, conservando fórmulas clave en LaTeX ($...$).${STEP6_OUTPUT_INSTRUCTIONS}`
                 );
                 les.phase3 = summary.trim();
                 les.activePhase = 3;
@@ -18224,10 +18366,13 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 previousCourseId: item.createdCourseId,
                 course,
                 previousStudyPlanId: course.studyPlanId || '',
+                previousStudyPlanPeriodLabel: course.studyPlanPeriodLabel || '',
                 previousPrerequisiteCourseId: course.prerequisiteCourseId || ''
             };
             item.createdCourseId = course.id;
             course.studyPlanId = plan?.id || '';
+            course.studyPlanPeriodLabel = item.periodLabel ||
+                getStudyPlanPeriodLabel(plan?.structure || 'estudio_personal', item.period || 1);
             const prerequisite = plan?.courses?.find(candidate =>
                 candidate !== item &&
                 normalizeCourseOptionText(candidate.name) === normalizeCourseOptionText(item.prerequisiteCourseName)
@@ -18240,6 +18385,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (!link) return;
             link.item.createdCourseId = link.previousCourseId;
             link.course.studyPlanId = link.previousStudyPlanId;
+            link.course.studyPlanPeriodLabel = link.previousStudyPlanPeriodLabel;
             link.course.prerequisiteCourseId = link.previousPrerequisiteCourseId;
         }
 
@@ -18265,6 +18411,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                         course,
                         previousCourseId: item.createdCourseId,
                         previousStudyPlanId: course.studyPlanId || '',
+                        previousStudyPlanPeriodLabel: course.studyPlanPeriodLabel || '',
                         previousPrerequisiteCourseId: course.prerequisiteCourseId || ''
                     };
                     let changed = false;
@@ -18274,6 +18421,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     }
                     if (course.studyPlanId !== plan.id) {
                         course.studyPlanId = plan.id;
+                        changed = true;
+                    }
+                    const periodLabel = item.periodLabel ||
+                        getStudyPlanPeriodLabel(plan.structure, item.period || 1);
+                    if (course.studyPlanPeriodLabel !== periodLabel) {
+                        course.studyPlanPeriodLabel = periodLabel;
                         changed = true;
                     }
                     const prerequisite = plan.courses.find(candidate =>
@@ -18292,6 +18445,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 linkedItems.forEach(link => {
                     link.item.createdCourseId = link.previousCourseId;
                     link.course.studyPlanId = link.previousStudyPlanId;
+                    link.course.studyPlanPeriodLabel = link.previousStudyPlanPeriodLabel;
                     link.course.prerequisiteCourseId = link.previousPrerequisiteCourseId;
                 });
                 setStudyPlanStatus('No se pudieron guardar los vínculos automáticos de materias con este Plan de Estudio.', true);
@@ -18551,7 +18705,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 enterCourseClass(existing.id);
                 return;
             }
-            prepareCourseFormFromStudyPlan(planId, courseIndex, true);
+            prepareCourseFormFromStudyPlan(planId, courseIndex);
         }
 
         function renderSavedStudyPlans() {
@@ -18698,7 +18852,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             });
         }
 
-        function prepareCourseFormFromStudyPlan(planId, courseIndex, autoCreateOnDecision = false) {
+        function prepareCourseFormFromStudyPlan(planId, courseIndex) {
             const plan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
                 .find(item => item.id === planId);
             const item = plan?.courses?.[courseIndex];
@@ -18730,6 +18884,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 levelSelect.value = 'Otro';
                 levelDetail.value = proposedLevel;
             }
+            const periodLabel = item.periodLabel ||
+                getStudyPlanPeriodLabel(plan.structure, item.period || 1);
+            levelDetail.value = [levelDetail.value, periodLabel].filter(Boolean).join(' · ');
 
             document.getElementById('new-course-name').value = item.name;
             document.getElementById('new-course-target-language').value = item.targetLanguage || '';
@@ -18762,14 +18919,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 '✨ Datos prellenados desde tu Plan de Estudio. Revisa la materia y su periodo antes de crearla.';
             closeModal('modal-plan-viewer');
             closeModal('modal-study-plans');
-            if (autoCreateOnDecision) {
-                pendingPlanCourseAutoCreate = { planId, courseIndex };
-            }
-            const continuePlanCourse = autoCreateOnDecision
-                ? () => createCourseFromStudyPlanItem(planId, courseIndex)
-                : () => {};
-            if (!requestCourseDiagnostic(continuePlanCourse)) return;
-            if (autoCreateOnDecision) continuePlanCourse();
+            pendingPlanCourseAutoCreate = null;
         }
 
         function createCourseFromStudyPlanItem(planId, courseIndex) {
@@ -18813,6 +18963,8 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     : item.level || plan.targetDepth || '',
                 targetLanguage: formData?.targetLanguage || item.targetLanguage || '',
                 studyPlanId: plan.id,
+                studyPlanPeriodLabel: item.periodLabel ||
+                    getStudyPlanPeriodLabel(plan.structure, item.period || 1),
                 prerequisiteCourseId: '',
                 programType: formData?.programType || fallbackProgramType,
                 learningStyle: formData?.learningStyle || item.learningStyle || '',
@@ -19067,6 +19219,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             return `Actúa como diseñador curricular experto. Diseña únicamente el perfil y temario de la materia indicada; adapta la profundidad y cantidad de clases a su extensión.
 MATERIA: ${data.name}
 NIVEL: ${data.level}
+${data.studyPlanContext ? `${data.studyPlanContext}\nDiseña un temario progresivo acorde a este plan y periodo, sin repetir temas de materias previas ni invadir temas de materias posteriores.\n` : ''}
 ${data.targetLanguage ? `IDIOMA A APRENDER: ${data.targetLanguage}\n${buildTargetLanguagePromptContext({ targetLanguage: data.targetLanguage })}` : ''}
 TIPO Y EXTENSIÓN OBLIGATORIA: ${data.programType}
 PAÍS: ${data.country || 'No especificado'}
@@ -19100,6 +19253,19 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
         }
 
         function readNewCourseFormData() {
+            const pendingPlan = pendingStudyPlanLink
+                ? notebook.studyPlans.find(plan => plan.id === pendingStudyPlanLink.planId)
+                : null;
+            const pendingItem = pendingPlan?.courses?.[pendingStudyPlanLink.courseIndex];
+            const planContextCourse = pendingPlan && pendingItem
+                ? {
+                    id: '',
+                    name: pendingItem.name,
+                    studyPlanId: pendingPlan.id,
+                    studyPlanPeriodLabel: pendingItem.periodLabel ||
+                        getStudyPlanPeriodLabel(pendingPlan.structure, pendingItem.period || 1)
+                }
+                : null;
             return {
                 name: document.getElementById('new-course-name').value.trim(),
                 level: document.getElementById('new-course-level').value.trim(),
@@ -19114,7 +19280,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 diagnosticResult: courseDiagnosticResult ? JSON.parse(JSON.stringify(courseDiagnosticResult)) : null,
                 programType: document.getElementById('new-course-program-type').value,
                 learningStyle: document.getElementById('new-course-learning-style').value,
-                sourcesWorkspaceUrl: document.getElementById('new-course-sources-workspace-url').value.trim()
+                sourcesWorkspaceUrl: document.getElementById('new-course-sources-workspace-url').value.trim(),
+                studyPlanContext: buildStudyPlanContextForCourse(planContextCourse)
             };
         }
 
@@ -19323,8 +19490,10 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             const teacher = TEACHERS[course.teacherKey] || TEACHERS.mateo;
             const student = notebook.studentProfile;
             const bibliography = Array.isArray(course.bibliography) ? course.bibliography : [];
+            const studyPlanContext = buildStudyPlanContextForCourse(course);
             const context = `ESTUDIANTE: usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante; redacta naturalmente sin marcas de género (por ejemplo, "imagina que..." u "observa..."). Nivel: ${student.educationLevel}; estilo personal: ${student.learningStyle}; estilo efectivo para esta materia: ${getEffectiveLearningStyle(course)}; intereses: ${student.interests || 'no indicados'}; preferencias personales de aprendizaje: ${student.learningPreferences || 'no indicadas'}.
 MATERIA: ${course.name}; nivel: ${course.level || 'no indicado'}; extensión: ${course.programType || 'no indicada'}.
+${studyPlanContext}
 ${buildTargetLanguagePromptContext(course)}
 PERFIL DE MATERIA: alcance ${course.profile?.scope || 'no indicado'}; prerrequisitos ${course.profile?.prerequisites || 'no indicados'}; resultados ${course.profile?.outcomes || 'no indicados'}; progresión ${course.profile?.progression || 'no indicada'}.
 ${lessonSourceMaterialPromptContext(lesson)}
