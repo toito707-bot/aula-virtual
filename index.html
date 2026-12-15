@@ -2196,6 +2196,39 @@
             flex-wrap: wrap;
         }
 
+        #modal-paste .modal-card {
+            height: min(88vh, 760px);
+            max-height: 91vh;
+        }
+
+        #modal-paste .modal-header,
+        #modal-paste .modal-footer {
+            flex-shrink: 0;
+        }
+
+        #modal-paste .modal-body {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        #modal-paste .v5-prompt-tools,
+        #modal-paste #paste-textarea,
+        #modal-paste #phase-prompt-preview {
+            flex-shrink: 0;
+        }
+
+        #modal-paste #paste-textarea {
+            flex: 0 0 auto;
+            min-height: 220px;
+            resize: vertical;
+        }
+
+        #modal-paste #phase-prompt-preview {
+            min-height: 150px;
+        }
+
         textarea,
         input[type="text"],
         input[type="password"],
@@ -5145,26 +5178,63 @@
         }
 
         .lobby-plans-corkboard {
-            width: min(100%, 1120px);
-            padding: 12px 14px;
-            border: 8px solid #81583a;
-            border-radius: 8px;
-            background:
-                repeating-linear-gradient(45deg, rgba(122, 82, 55, 0.07) 0 2px, transparent 2px 7px),
-                #d7b98a;
-            box-shadow: inset 0 0 12px rgba(94, 61, 38, 0.2), 0 7px 14px rgba(57, 47, 38, 0.14);
+            width: min(100%, 300px);
+            margin: 12px auto;
         }
 
-        .lobby-plans-corkboard h2 {
-            margin: 0 0 8px;
-            color: #5b4634;
-            font-size: 0.96rem;
+        .lobby-plans-launcher {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border: 2px solid #81583a;
+            border-radius: 10px;
+            background: linear-gradient(145deg, #fffaf0, #ead3ae);
+            color: #4a3524;
+            box-shadow: 0 4px 10px rgba(57, 47, 38, 0.2);
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .lobby-plans-launcher:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 7px 14px rgba(57, 47, 38, 0.24);
+        }
+
+        .lobby-plans-launcher-icon {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            place-items: center;
+            border: 1px solid #c5a77c;
+            border-radius: 8px;
+            background: #fffdf8;
+            font-size: 1.35rem;
+        }
+
+        .lobby-plans-launcher-copy {
+            display: flex;
+            min-width: 0;
+            flex: 1;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .lobby-plans-launcher-copy strong {
+            font-size: .86rem;
+        }
+
+        .lobby-plans-launcher-copy small {
+            color: #6b5744;
+            font-size: .7rem;
         }
 
         .lobby-plan-cards {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+            gap: 12px;
         }
 
         .lobby-plan-empty {
@@ -5174,16 +5244,26 @@
         }
 
         .lobby-plan-card {
-            min-width: min(220px, 100%);
-            flex: 1 1 220px;
             position: relative;
-            padding: 10px 12px;
-            border: 1px solid #c5a77c;
-            border-radius: 5px;
-            background: #fffaf0;
+            min-height: 142px;
+            padding: 14px 13px 12px;
+            border: 1px solid #d3c09d;
+            border-radius: 4px 9px 5px 5px;
+            background:
+                linear-gradient(90deg, transparent 0 22px, rgba(202, 97, 82, .24) 22px 23px, transparent 23px),
+                repeating-linear-gradient(to bottom, #fffdf7 0 25px, #e8dfce 26px, #fffdf7 27px);
             color: #3f4b5a;
-            box-shadow: 0 4px 8px rgba(91, 67, 43, 0.16);
+            box-shadow: 0 4px 9px rgba(91, 67, 43, 0.17);
             cursor: pointer;
+            transition: transform .16s ease, box-shadow .16s ease;
+        }
+
+        .lobby-plan-card:hover,
+        .lobby-plan-card:focus-visible {
+            transform: translateY(-3px) rotate(-.5deg);
+            box-shadow: 0 8px 16px rgba(91, 67, 43, 0.22);
+            outline: 2px solid #a56a35;
+            outline-offset: 2px;
         }
 
         .lobby-plan-card::before {
@@ -5197,6 +5277,24 @@
         .lobby-plan-card h3 {
             margin: 2px 0 5px;
             font-size: 0.85rem;
+            line-height: 1.35;
+        }
+
+        #modal-lobby-plans .modal-card {
+            width: min(920px, 100%);
+            max-height: 88vh;
+        }
+
+        #modal-lobby-plans .modal-body {
+            min-height: 0;
+            overflow-y: auto;
+        }
+
+        #modal-lobby-plans .lobby-plan-empty {
+            grid-column: 1 / -1;
+            padding: 18px;
+            border-radius: 8px;
+            background: #fffaf0;
         }
 
         .lobby-plan-meta {
@@ -5616,10 +5714,15 @@
         <div class="lobby-hint">Cada salón conserva su profesor y su número. Dentro puedes organizar unidades,
             subunidades y clases.</div>
         <section id="lobby-plans-corkboard" class="lobby-plans-corkboard" aria-label="Planes de Estudio guardados">
-            <details id="lobby-plans-details">
-                <summary>📌 Planes de Estudio (<span id="lobby-plans-count">0</span>) · clic para ver</summary>
-                <div class="lobby-plan-cards" id="lobby-study-plans-list"></div>
-            </details>
+            <button class="lobby-plans-launcher" type="button" onclick="openLobbyPlansModal()"
+                aria-label="Abrir Planes de Estudio guardados">
+                <span class="lobby-plans-launcher-icon" aria-hidden="true">📚</span>
+                <span class="lobby-plans-launcher-copy">
+                    <strong>Planes de Estudio</strong>
+                    <small><span id="lobby-plans-count">0</span> planes · Toca para abrir</small>
+                </span>
+                <span aria-hidden="true">↗</span>
+            </button>
         </section>
     </main>
 
@@ -7733,6 +7836,25 @@
             <div class="modal-body" id="plan-viewer-content"></div>
             <div class="modal-footer">
                 <button class="btn" type="button" onclick="closeModal('modal-plan-viewer')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-lobby-plans">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>📚 Planes de Estudio guardados</h3>
+                <button class="btn" type="button" onclick="closeModal('modal-lobby-plans')"
+                    aria-label="Cerrar">✕</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin:0;color:#cbd5e1;font-size:.82rem;">
+                    Elige una hoja para abrir sus semestres, materias y avance.
+                </p>
+                <div class="lobby-plan-cards" id="lobby-study-plans-list"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" type="button" onclick="closeModal('modal-lobby-plans')">Cerrar</button>
             </div>
         </div>
     </div>
@@ -18677,7 +18799,13 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             });
         }
 
+        function openLobbyPlansModal() {
+            renderStudyPlanCorkboard();
+            openModal('modal-lobby-plans');
+        }
+
         function openStudyPlanViewer(planId) {
+            closeModal('modal-lobby-plans');
             renderStudyPlanViewer(planId);
             openModal('modal-plan-viewer');
         }
@@ -19748,12 +19876,21 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             preview.value = prompt;
             try {
                 await navigator.clipboard.writeText(prompt);
-                document.getElementById('phase-prompt-status').textContent = 'Prompt copiado. Pégalo en tu IA externa; no consume créditos de esta aplicación.';
+                revealExternalResponseContainer(
+                    'paste-textarea',
+                    'phase-prompt-status',
+                    'Prompt copiado. Pega la respuesta de tu IA externa en este cuadro para la fase seleccionada.'
+                );
             } catch (error) {
                 preview.style.display = '';
                 preview.focus();
                 preview.select();
-                document.getElementById('phase-prompt-status').textContent = 'No se pudo copiar automáticamente. El prompt quedó seleccionado para Ctrl+C.';
+                revealExternalResponseContainer(
+                    'paste-textarea',
+                    'phase-prompt-status',
+                    'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
+                    ['phase-prompt-preview']
+                );
             }
         }
 
