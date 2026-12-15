@@ -10369,14 +10369,22 @@ ${objectiveHtml}
             const promptField = document.getElementById('course-profile-syllabus-prompt');
             promptField.value = prompt;
             promptField.hidden = false;
+            let copied = true;
             try {
                 await navigator.clipboard.writeText(prompt);
-                status.textContent = 'Prompt generado y copiado; también está disponible en el campo inferior.';
             } catch (error) {
                 promptField.focus();
                 promptField.select();
-                status.textContent = `No se pudo copiar automáticamente: ${error.message}. El prompt quedó seleccionado.`;
+                copied = false;
             }
+            revealExternalResponseContainer(
+                'course-profile-v5-response',
+                'course-profile-prompt-status',
+                copied
+                    ? 'Prompt copiado. Pega la respuesta v5 aquí y pulsa «Aplicar respuesta a esta materia».'
+                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta v5 cuando la tengas.',
+                ['course-profile-syllabus-prompt']
+            );
         }
 
         function renderCourseBibliography(course = getActiveCourse()) {
@@ -10741,18 +10749,27 @@ ${objectiveHtml}
 
         async function copyCourseDiagnosticPrompt() {
             const prompt = buildCourseDiagnosticPrompt();
+            const preview = document.getElementById('diagnostic-prompt-preview');
+            preview.value = prompt;
+            preview.style.display = '';
+            toggleCourseDiagnosticPanel(true);
+            let copied = true;
             try {
                 if (!navigator.clipboard?.writeText) throw new Error('El navegador no permite copiar automáticamente.');
                 await navigator.clipboard.writeText(prompt);
-                document.getElementById('diagnostic-status').textContent = 'Prompt copiado. Pégalo en Gemini o ChatGPT y carga el JSON que te devuelva.';
             } catch (error) {
-                const preview = document.getElementById('diagnostic-prompt-preview');
-                preview.value = prompt;
-                preview.style.display = '';
                 preview.focus();
                 preview.select();
-                document.getElementById('diagnostic-status').textContent = `${error.message} El prompt quedó en el cuadro para copiarlo manualmente.`;
+                copied = false;
             }
+            revealExternalResponseContainer(
+                'diagnostic-json-input',
+                'diagnostic-status',
+                copied
+                    ? 'Prompt copiado. Pega el JSON en este cuadro y después carga las preguntas.'
+                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí el JSON cuando tengas la respuesta.',
+                ['diagnostic-prompt-preview']
+            );
         }
 
         async function generateCourseDiagnosticWithAI() {
@@ -15106,18 +15123,25 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                 finalInstruction = `MENSAJE DEL ESTUDIANTE: "${msg}"\nExplica claramente cómo se conecta con el punto actual.`;
             }
             const prompt = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Dirígete usando literalmente {Nombre} cada vez que hables a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\n\n${sections.join('\n\n')}\n\n${finalInstruction}`;
+            let copied = true;
             try {
                 await navigator.clipboard.writeText(prompt);
-                status.textContent = 'Prompt copiado. Pégalo en tu IA externa; no consume créditos de esta aplicación.';
             } catch (error) {
                 const preview = document.getElementById('doubt-external-prompt');
                 preview.hidden = false;
                 preview.value = prompt;
-                document.querySelector('.doubt-external-details').open = true;
                 preview.focus();
                 preview.select();
-                status.textContent = 'No se pudo copiar automáticamente. El prompt quedó seleccionado para Ctrl+C.';
+                copied = false;
             }
+            revealExternalResponseContainer(
+                'doubt-external-response',
+                'doubt-external-prompt-status',
+                copied
+                    ? 'Prompt copiado. Pega aquí la respuesta externa y pulsa «Guardar y Escuchar al Profesor».'
+                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta externa cuando la tengas.',
+                ['doubt-external-prompt']
+            );
         }
 
         function persistDoubtParticipation(submission, answer) {
@@ -15342,7 +15366,18 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Redacta el resumen en prosa breve y continua, sin listas ni viñetas, e integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${STEP6_OUTPUT_INSTRUCTIONS}`;
 
             navigator.clipboard.writeText(promptToCopy).then(() => {
-                alert('✅ ¡Mensaje copiado al portapapeles!\n\nPégalo en tu chat de Gemini para que te redacte tu resumen del Paso 6 incluyendo lo que preguntaste en tus dudas, y luego pega ese resumen en la Fase 3.');
+                document.getElementById('paste-lesson-title').textContent = les.title;
+                document.getElementById('paste-file-status').textContent = '';
+                document.getElementById('paste-file-input').value = '';
+                const phaseRadio = document.querySelector('input[name="paste-phase"][value="3"]');
+                if (phaseRadio) phaseRadio.checked = true;
+                document.getElementById('paste-textarea').value = les.phase3 || '';
+                openModal('modal-paste');
+                revealExternalResponseContainer(
+                    'paste-textarea',
+                    'paste-file-status',
+                    'Prompt copiado. Pega la respuesta de Gemini aquí y reemplaza el resumen actual si corresponde.'
+                );
             });
         }
 
@@ -15664,7 +15699,12 @@ Reglas estrictas:
                 }
             }
             promptField.value = buildExternalVisualResourcePrompt();
-            status.textContent = 'Prompt preparado. Revísalo o edítalo; después cópialo y pégalo en tu Gemini.';
+            revealExternalResponseContainer(
+                'visual-resource-response',
+                'visual-resource-status',
+                'Prompt preparado. Revísalo o edítalo; después cópialo y pega aquí la respuesta de Gemini.',
+                ['visual-resource-prompt']
+            );
         }
 
         async function copyVisualResourcePrompt() {
@@ -15674,17 +15714,25 @@ Reglas estrictas:
                 status.textContent = 'Prepara el prompt primero.';
                 return;
             }
+            let copied = true;
             try {
                 if (!navigator.clipboard || !navigator.clipboard.writeText) {
                     throw new Error('El navegador no permite copiar automáticamente desde esta página.');
                 }
                 await navigator.clipboard.writeText(promptField.value);
-                status.textContent = 'Prompt copiado. Pégalo en tu Gemini; esta aplicación no hará una llamada de IA.';
             } catch (error) {
                 promptField.focus();
                 promptField.select();
-                status.textContent = `${error.message} El prompt quedó seleccionado para copiarlo con Ctrl+C.`;
+                copied = false;
             }
+            revealExternalResponseContainer(
+                'visual-resource-response',
+                'visual-resource-status',
+                copied
+                    ? 'Prompt copiado. Pega aquí la respuesta de Gemini para guardarla en la clase.'
+                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
+                ['visual-resource-prompt']
+            );
         }
 
         function parseExerciseSetResponse(response, count) {
@@ -15868,6 +15916,27 @@ Reglas estrictas:
             } finally {
                 button.disabled = false;
             }
+        }
+
+        function revealExternalResponseContainer(responseTargetId, statusId, message, promptTargetIds = []) {
+            const responseTarget = document.getElementById(responseTargetId);
+            if (!responseTarget) return;
+            const targets = [
+                ...promptTargetIds.map(id => document.getElementById(id)).filter(Boolean),
+                responseTarget
+            ];
+            targets.forEach(target => {
+                let element = target;
+                while (element && element !== document.body) {
+                    if (element.tagName === 'DETAILS') element.open = true;
+                    if (element.hidden) element.hidden = false;
+                    if (element.style?.display === 'none') element.style.display = '';
+                    element = element.parentElement;
+                }
+            });
+            const status = document.getElementById(statusId);
+            if (status) status.textContent = message;
+            responseTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
         function openModal(id) {
@@ -18332,19 +18401,27 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             }
             const preview = document.getElementById('plan-prompt-preview');
             preview.value = prompt;
+            let copied = true;
             try {
                 if (!navigator.clipboard || !navigator.clipboard.writeText) {
                     throw new Error('El navegador no permite copiar automáticamente desde esta página.');
                 }
                 await navigator.clipboard.writeText(prompt);
-                setStudyPlanStatus('Prompt copiado. Pégalo en Gemini y después trae la respuesta para guardar tu Plan de Estudio.');
             } catch (error) {
-                const details = preview.closest('details');
-                if (details) details.open = true;
                 preview.focus();
                 preview.select();
-                setStudyPlanStatus(`${error.message} El prompt quedó seleccionado para copiarlo con Ctrl+C.`, true);
+                copied = false;
             }
+            const message = copied
+                ? 'Prompt copiado. Pega aquí la respuesta externa y pulsa «Guardar Plan Pegado».'
+                : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta externa cuando la tengas.';
+            revealExternalResponseContainer(
+                'plan-external-response',
+                'plan-status',
+                message,
+                ['plan-prompt-preview']
+            );
+            setStudyPlanStatus(message, !copied);
         }
 
         function applyExternalStudyPlanResponse() {
@@ -19587,16 +19664,27 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             }
             if (!validateNewCourseWorkspaceUrl(data)) return;
             const prompt = buildStrictCoursePrompt(data);
-            document.getElementById('new-course-v5-prompt').value = prompt;
-            document.getElementById('new-course-v5-prompt').style.display = '';
+            const promptField = document.getElementById('new-course-v5-prompt');
+            promptField.value = prompt;
+            promptField.style.display = '';
+            let copied = true;
             try {
                 await navigator.clipboard.writeText(prompt);
-                courseFormStatus('Prompt estricto copiado. Pega la respuesta de tu IA en el campo inferior.');
             } catch (error) {
-                courseFormStatus('No se pudo copiar automáticamente. Selecciona el prompt y usa Ctrl+C.', true);
-                document.getElementById('new-course-v5-prompt').focus();
-                document.getElementById('new-course-v5-prompt').select();
+                promptField.focus();
+                promptField.select();
+                copied = false;
             }
+            revealExternalResponseContainer(
+                'new-course-ai-response',
+                'new-course-v5-status',
+                copied
+                    ? 'Prompt copiado. Pega aquí la respuesta de IA y después aplícala a la materia.'
+                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
+                ['new-course-v5-prompt']
+            );
+            const status = document.getElementById('new-course-v5-status');
+            if (status) status.style.color = copied ? '#6ee7b7' : '#fda4af';
         }
 
         function buildStrictPhasePrompt(phase) {
@@ -21049,13 +21137,23 @@ Respeta el modo elegido y distingue hechos del texto de interpretaciones.`;
                 return;
             }
             const prompt = buildGuidedReadingPrompt();
+            let copied = true;
             try {
                 await navigator.clipboard.writeText(prompt);
-                setLibraryReaderStatus('Prompt guiado copiado. Pega la respuesta externa y guárdala para escucharla.');
             } catch (error) {
                 document.getElementById('library-reading-response').value = prompt;
-                setLibraryReaderStatus('No se pudo copiar automáticamente; el prompt quedó en el campo inferior.', true);
+                copied = false;
             }
+            const message = copied
+                ? 'Prompt copiado. Pega aquí la respuesta externa y pulsa «Guardar Explicación y Escuchar».'
+                : 'No se pudo copiar. El prompt quedó en el campo inferior; cópialo y luego pega aquí la respuesta.';
+            revealExternalResponseContainer(
+                'library-reading-response',
+                'library-reader-status',
+                message,
+                copied ? [] : ['library-reading-response']
+            );
+            setLibraryReaderStatus(message, !copied);
         }
 
         function displayLibraryResponse(targetId, text) {
@@ -21154,13 +21252,22 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
         }
 
         async function copyStudyRoutePrompt() {
+            let copied = true;
             try {
                 await navigator.clipboard.writeText(buildStudyRoutePrompt());
-                setLibraryReaderStatus('Prompt de Plan de Estudio copiado. Pega la recomendación y muéstrala para decidir qué hacer.');
             } catch (error) {
                 document.getElementById('library-route-response').value = buildStudyRoutePrompt();
-                setLibraryReaderStatus('No se pudo copiar automáticamente; el prompt quedó en el campo inferior.', true);
+                copied = false;
             }
+            const message = copied
+                ? 'Prompt copiado. Pega aquí la orientación y pulsa «Mostrar orientación pegada».'
+                : 'No se pudo copiar. El prompt quedó en el campo inferior; cópialo y luego pega aquí la orientación.';
+            revealExternalResponseContainer(
+                'library-route-response',
+                'library-reader-status',
+                message
+            );
+            setLibraryReaderStatus(message, !copied);
         }
 
         function parseStudyRouteResponse(text) {
