@@ -5616,8 +5616,10 @@
         <div class="lobby-hint">Cada salón conserva su profesor y su número. Dentro puedes organizar unidades,
             subunidades y clases.</div>
         <section id="lobby-plans-corkboard" class="lobby-plans-corkboard" aria-label="Planes de Estudio guardados">
-            <h2>🗺️ Planes de Estudio</h2>
-            <div class="lobby-plan-cards" id="lobby-study-plans-list"></div>
+            <details id="lobby-plans-details">
+                <summary>📌 Planes de Estudio (<span id="lobby-plans-count">0</span>) · clic para ver</summary>
+                <div class="lobby-plan-cards" id="lobby-study-plans-list"></div>
+            </details>
         </section>
     </main>
 
@@ -8471,6 +8473,10 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             return `${getStudyPlanPeriodUnit(structure)} ${period}`;
         }
 
+        function cleanStudyPlanCourseName(value) {
+            return String(value || '').trim().replace(/^(?:Semestre|M[oó]dulo|Etapa)\s+\d+\s*[-–—:·]\s*/i, '').trim();
+        }
+
         function getStudyPlanDurationLabel(structure, periodCount) {
             const config = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
             if (structure === 'estudio_personal') {
@@ -8684,7 +8690,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                                     ? normalizedPeriod
                                     : 1;
                                 return {
-                                    name: typeof course.name === 'string' ? course.name : '',
+                                    name: typeof course.name === 'string' ? cleanStudyPlanCourseName(course.name) : '',
                                     level: typeof course.level === 'string' ? course.level : '',
                                     targetLanguage: typeof course.targetLanguage === 'string' ? course.targetLanguage : '',
                                     learningStyle: typeof course.learningStyle === 'string' ? course.learningStyle : '',
@@ -17924,9 +17930,17 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             const student = notebook.studentProfile;
             const structureConfig = STUDY_PLAN_STRUCTURES[interview.structure];
             const serializationInstruction = interview.serialized
-                ? `ORGANIZACIÓN SERIADA OBLIGATORIA: organiza las materias por ${getStudyPlanPeriodUnit(interview.structure).toLowerCase()} en orden, usando periodos numéricos consecutivos desde 1 hasta ${interview.duration}. Cada materia debe incluir "period" (número), "periodLabel" (por ejemplo, "${getStudyPlanPeriodLabel(interview.structure, 1)}") y "prerequisiteCourseName" con el nombre exacto de la materia previa requerida dentro de este mismo plan, o "" si no requiere una. No declares prerrequisitos que estén en el mismo periodo o en uno posterior.`
+                ? `ORGANIZACIÓN SERIADA OBLIGATORIA: organiza las materias por ${getStudyPlanPeriodUnit(interview.structure).toLowerCase()} en orden, usando periodos numéricos consecutivos desde 1 hasta ${interview.duration}. Para cada materia, decide individualmente si necesita una previa específica: incluye "prerequisiteCourseName" con el nombre exacto de esa materia o "" cuando sea libre. No asignes automáticamente una previa a todas las materias; deja libres las demás del mismo semestre/periodo. Una previa debe aparecer antes que la materia dependiente en el orden de "courses" y no puede estar en un periodo posterior. Cada materia debe incluir "period" (número), "periodLabel" (por ejemplo, "${getStudyPlanPeriodLabel(interview.structure, 1)}") y "prerequisiteCourseName".`
                 : 'MATERIAS LIBRES: las materias no dependen unas de otras. Incluye period y periodLabel para ordenarlas visualmente y asigna siempre "prerequisiteCourseName": "".';
-            return `Diseña un Plan de Estudio gradual y realista para que el estudiante domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, escribe literalmente {Nombre} y usa redacción natural y neutra.
+            const loadInstruction = {
+                carrera: '5–6 materias por semestre',
+                carrera_tecnica: '5–6 materias por semestre',
+                maestria: '3–4 materias por semestre',
+                diplomado: '4–8 módulos en total',
+                curso: '3–6 módulos en total',
+                estudio_personal: '1–3 materias por etapa'
+            }[interview.structure];
+            return `Diseña un Plan de Estudio gradual y realista para que ${student.firstName || 'estudiante'} domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, usa su nombre ${student.firstName || 'estudiante'} y redacción natural y neutra.
 
 ENTREVISTA
 Tema o proyecto: ${interview.goalTopic}
@@ -17937,16 +17951,17 @@ Estructura: ${structureConfig.label}
 Duración / periodos: ${interview.durationLabel}
 Materias seriadas: ${interview.serialized ? 'Sí' : 'No'}
 ${serializationInstruction}
+CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.
 
 PERFIL DEL ESTUDIANTE
-Nombre: ${student.firstName || 'No indicado'}
+Nombre: ${student.firstName || 'estudiante'}
 Nivel educativo: ${student.educationLevel || 'No indicado'}
 Estilo de aprendizaje: ${student.learningStyle || 'No indicado'}
 Intereses: ${student.interests || 'No indicados'}
 Preferencias para aprender: ${student.learningPreferences || 'No indicadas'}
 
 REGLAS ESTRICTAS DE GRANULARIDAD CURRICULAR
-Cada elemento de "courses" debe ser una ASIGNATURA / MATERIA ACADÉMICA COMPLETA, reconocible como materia formal de un plan de estudios escolar o universitario. Ejemplos: "Álgebra Lineal", "Cálculo Diferencial e Integral", "Mecánica Clásica", "Biología Celular", "Taxonomía y Biodiversidad" y "Biología Marina". Nunca uses unidades, capítulos, lecciones o subtemas como materias separadas; integra esos contenidos en "scope" y "progression".
+Cada elemento de "courses" debe ser una ASIGNATURA / MATERIA ACADÉMICA COMPLETA, reconocible como materia formal de un plan de estudios escolar o universitario. Ejemplos: "Álgebra Lineal", "Cálculo Diferencial e Integral", "Mecánica Clásica", "Biología Celular", "Taxonomía y Biodiversidad" y "Biología Marina". Nunca uses unidades, capítulos, lecciones o subtemas como materias separadas; integra esos contenidos en "scope" y "progression". El campo "name" debe contener únicamente el nombre limpio de la materia, nunca prefijos como "Semestre X -", "Módulo X -" o similares; el periodo va solo en "period" y "periodLabel".
 
 Primero clasifica el alcance de "Tema o proyecto" de la entrevista:
 - CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone entre 4 y 7 asignaturas troncales y especializadas, ordenadas desde los fundamentos hasta las aplicaciones. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
@@ -18054,7 +18069,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 if (!course || typeof course !== 'object' || Array.isArray(course)) {
                     throw new Error(`La materia ${index + 1} del Plan de Estudio no tiene un formato válido.`);
                 }
-                const name = String(course.name || '').trim();
+                const name = cleanStudyPlanCourseName(course.name);
                 if (!name) throw new Error(`A la materia ${index + 1} le falta el campo name.`);
                 const rawPeriod = Number(course.period);
                 const maxPeriod = interview?.duration || 1;
@@ -18086,7 +18101,8 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const prerequisiteName = normalizeCourseOptionText(course.prerequisiteCourseName);
                     const hasPriorCourse = courses.some(candidate =>
                         candidate !== course &&
-                        candidate.period < course.period &&
+                        courses.indexOf(candidate) < courses.indexOf(course) &&
+                        candidate.period <= course.period &&
                         normalizeCourseOptionText(candidate.name) === prerequisiteName
                     );
                     if (!hasPriorCourse) course.prerequisiteCourseName = '';
@@ -18361,6 +18377,8 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (!list) return;
             list.replaceChildren();
             const plans = Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [];
+            const count = document.getElementById('lobby-plans-count');
+            if (count) count.textContent = String(plans.length);
             if (!plans.length) {
                 const empty = document.createElement('p');
                 empty.className = 'lobby-plan-empty';
@@ -18460,7 +18478,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const details = document.createElement('div');
                     details.className = 'plan-viewer-course-details';
                     const title = document.createElement('strong');
-                    title.textContent = item.name;
+                    title.textContent = cleanStudyPlanCourseName(item.name);
                     details.appendChild(title);
                     const meta = document.createElement('div');
                     meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
@@ -18605,10 +18623,17 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
 
                 const courseList = document.createElement('div');
                 courseList.className = 'study-plan-courses';
-                (Array.isArray(plan.courses) ? plan.courses : [])
-                    .map((item, index) => ({ item, index }))
-                    .sort((a, b) => (a.item.period || 1) - (b.item.period || 1))
-                    .forEach(({ item, index }) => {
+                const periodCount = getStudyPlanPeriodCount(plan);
+                for (let period = 1; period <= periodCount; period++) {
+                    const periodSection = document.createElement('section');
+                    periodSection.className = 'plan-viewer-period';
+                    const periodHeading = document.createElement('h5');
+                    periodHeading.textContent = getStudyPlanPeriodLabel(plan.structure, period);
+                    periodSection.appendChild(periodHeading);
+                    (Array.isArray(plan.courses) ? plan.courses : [])
+                        .map((item, index) => ({ item, index }))
+                        .filter(entry => (Number(entry.item.period) || 1) === period)
+                        .forEach(({ item, index }) => {
                     const courseCard = document.createElement('div');
                     courseCard.className = 'study-plan-course';
                     const course = getStudyPlanItemCourse(plan, item);
@@ -18617,7 +18642,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     head.className = 'study-plan-course-head';
                     const name = document.createElement('span');
                     name.className = 'study-plan-course-name';
-                    name.textContent = `${item.periodLabel || getStudyPlanPeriodLabel(plan.structure, item.period || 1)} · ${item.name}`;
+                    name.textContent = cleanStudyPlanCourseName(item.name);
                     head.appendChild(name);
                     if (course) {
                         const badge = document.createElement('span');
@@ -18629,7 +18654,6 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const meta = document.createElement('div');
                     meta.className = 'study-plan-course-meta';
                     meta.textContent = [
-                        item.periodLabel || getStudyPlanPeriodLabel(plan.structure, item.period || 1),
                         item.level,
                         item.rationale,
                         prerequisiteState.blocked ? `🔒 Requiere: ${item.prerequisiteCourseName}` : ''
@@ -18664,8 +18688,10 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     action.addEventListener('click', () => openStudyPlanCourse(plan.id, index));
                     actions.appendChild(action);
                     courseCard.appendChild(actions);
-                    courseList.appendChild(courseCard);
-                });
+                    periodSection.appendChild(courseCard);
+                        });
+                    courseList.appendChild(periodSection);
+                }
                 card.appendChild(courseList);
                 list.appendChild(card);
             });
