@@ -17533,7 +17533,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             if (!voices.length) loadVoices();
             cancelCurrentSpeech();
             clearInterval(brunoMouthTimer);
-            brunoLastSpokenText = String(text);
+            const studentName = notebook.studentProfile.firstName || 'estudiante';
+            brunoLastSpokenText = String(text).replace(/\{\{?Nombre\}?\}|\[Nombre\]|\bNombre\b/g, studentName);
             const utterance = new SpeechSynthesisUtterance(brunoLastSpokenText);
             const voice = pickBrunoVoice();
             const naturalVoice = voice && (isNaturalVoice(voice) || voice.localService === false);
@@ -17940,7 +17941,7 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 curso: '3–6 módulos en total',
                 estudio_personal: '1–3 materias por etapa'
             }[interview.structure];
-            return `Diseña un Plan de Estudio gradual y realista para que ${student.firstName || 'estudiante'} domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, usa su nombre ${student.firstName || 'estudiante'} y redacción natural y neutra.
+            return `Diseña un Plan de Estudio gradual y realista para que el estudiante domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, escribe literalmente {Nombre} y usa redacción natural y neutra.
 
 ENTREVISTA
 Tema o proyecto: ${interview.goalTopic}
@@ -17954,7 +17955,7 @@ ${serializationInstruction}
 CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.
 
 PERFIL DEL ESTUDIANTE
-Nombre: ${student.firstName || 'estudiante'}
+Nombre: ${student.firstName || 'No indicado'}
 Nivel educativo: ${student.educationLevel || 'No indicado'}
 Estilo de aprendizaje: ${student.learningStyle || 'No indicado'}
 Intereses: ${student.interests || 'No indicados'}
