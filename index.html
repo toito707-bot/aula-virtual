@@ -5963,7 +5963,7 @@
                 <div class="library-back-shelf library-back-shelf-right" aria-hidden="true"></div>
                 <div class="library-furniture">
                     <button class="library-furniture-button library-reception" type="button"
-                        onclick="openModal('modal-lib-register')" aria-label="Abrir registro de libros y artículos">
+                        onclick="openLibraryRegister()" aria-label="Abrir registro de libros y artículos">
                         <svg class="prof-svg library-clara-svg clara-avatar-svg" id="clara-svg" viewBox="0 0 240 380"
                             xmlns="http://www.w3.org/2000/svg" aria-label="Bibliotecaria Clara">
                             <path d="M75 230h38v123H77zm44 0h38v123h-38z" fill="#334155" />
@@ -6186,8 +6186,19 @@
                             class="btn btn-amber-outline" type="button" onclick="copyLibraryMetadataPrompt()">📋 Copiar
                             Prompt de Ficha</button><button class="btn btn-ai" id="btn-library-ai-metadata"
                             type="button" onclick="generateLibraryMetadata()">✨ Autocompletar Ficha con IA
-                            Interna</button><button class="btn btn-cyan" type="button" onclick="saveLibraryItem()">💾
-                            Guardar en estantería</button></div>
+                            Interna</button><button class="btn btn-cyan" id="btn-save-library-item" type="button"
+                            onclick="saveLibraryItem()">💾 Guardar en estantería</button><button
+                            class="btn btn-amber-outline" id="btn-delete-library-item" type="button"
+                            onclick="requestLibraryItemDeletion()" hidden>🗑 Eliminar ficha</button></div>
+                    <div class="info-box" id="library-delete-confirmation" role="alertdialog" hidden
+                        style="border-color:rgba(248,113,113,.65);">
+                        <span id="library-delete-confirmation-message"></span>
+                        <div class="advisor-actions library-actions" style="margin-top:8px;">
+                            <button class="btn btn-amber-outline" type="button" onclick="deleteLibraryItem()">🗑 Sí,
+                                eliminar ficha</button>
+                            <button class="btn" type="button" onclick="cancelLibraryItemDeletion()">Cancelar</button>
+                        </div>
+                    </div>
                     <label class="library-full">Pega respuesta de ficha externa<textarea id="library-metadata-response"
                             rows="5" placeholder="[TITULO]...[/TITULO]"></textarea></label>
                     <div class="advisor-actions"><button class="btn" type="button"
@@ -8907,6 +8918,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
         let courseDiagnosticLevelChoice = '';
         let courseDiagnosticSubject = '';
         let selectedLibraryItemId = '';
+        let editingLibraryItemId = '';
         let libraryPdfObjectUrl = '';
         let libraryPdfObjectBookId = '';
         let libraryLastRoute = null;
@@ -20296,9 +20308,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
         }
 
         function setLibraryStatus(message, isError = false) {
-            const targetId = document.getElementById('modal-lib-shelf').classList.contains('open')
-                ? 'library-shelf-status'
-                : document.getElementById('modal-lib-study').classList.contains('open')
+            const targetId = document.getElementById('modal-lib-register').classList.contains('open')
+                ? 'library-form-status'
+                : document.getElementById('modal-lib-shelf').classList.contains('open')
+                    ? 'library-shelf-status'
+                    : document.getElementById('modal-lib-study').classList.contains('open')
                     ? 'library-reader-status'
                     : 'library-form-status';
             const status = document.getElementById(targetId);
@@ -20823,6 +20837,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             detail.innerHTML = `<h4>${escapeHtml(item.title)}</h4>
                 <p><strong>Tipo:</strong> ${escapeHtml(getLibraryPublicationLabel(item.type))} · <strong>Autoría:</strong> ${escapeHtml(item.author || 'No indicada')} · <strong>Año:</strong> ${escapeHtml(item.year || 'No indicado')}</p>
                 <p><strong>Área / nivel:</strong> ${escapeHtml(item.area || '—')} / ${escapeHtml(item.level || '—')}</p>
+                <button class="btn btn-cyan" id="btn-library-edit-item" type="button">✏️ Editar ficha en Registro</button>
                 ${item.doiOrUrl ? '<p><strong>DOI/URL:</strong> <span id="library-doi-value"></span></p>' : ''}
                 ${item.summary ? `<div><strong>Resumen o texto:</strong><div class="library-math-content">${safeLibraryHtml(item.summary)}</div></div>` : ''}
                 ${item.pdfBookId ? '<button class="btn btn-cyan" id="btn-library-open-pdf" type="button">📖 Abrir visor PDF integrado</button>' : '<p>Este documento no tiene PDF adjunto.</p>'}
@@ -20839,6 +20854,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             renderLibraryResearchHistory(item, 'library-detail-history');
             const pdfButton = document.getElementById('btn-library-open-pdf');
             if (pdfButton) pdfButton.addEventListener('click', () => openLibraryPdf(item.pdfBookId));
+            document.getElementById('btn-library-edit-item')
+                .addEventListener('click', () => openLibraryRegister(item.id));
             document.getElementById('btn-library-take-study').addEventListener('click', openLibraryFromShelf);
             const doiValue = document.getElementById('library-doi-value');
             if (doiValue) {
@@ -21124,6 +21141,108 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             setLibraryStatus(`✅ PDF adjuntado correctamente a «${item.title}».`);
         }
 
+        function resetLibraryRegistrationForm() {
+            [
+                'library-title',
+                'library-author',
+                'library-year',
+                'library-area',
+                'library-level',
+                'library-doi-url',
+                'library-summary',
+                'library-personal-notes',
+                'library-metadata-response'
+            ].forEach(id => { document.getElementById(id).value = ''; });
+            document.getElementById('library-type').value = 'libro';
+            document.getElementById('library-pdf').value = '';
+            document.getElementById('modal-lib-register-title').textContent = '💻 Registrar libro o artículo';
+            document.getElementById('btn-save-library-item').textContent = '💾 Guardar en estantería';
+            document.getElementById('btn-delete-library-item').hidden = true;
+            document.getElementById('library-delete-confirmation').hidden = true;
+            document.getElementById('library-form-status').textContent = '';
+            editingLibraryItemId = '';
+        }
+
+        function openLibraryRegister(itemId = '') {
+            resetLibraryRegistrationForm();
+            if (itemId) {
+                const item = notebook.libraryItems.find(entry => entry.id === itemId);
+                if (!item) {
+                    document.getElementById('library-form-status').textContent =
+                        'La ficha ya no está en la estantería. Puedes registrar una nueva.';
+                    openModal('modal-lib-register');
+                    return;
+                }
+                editingLibraryItemId = item.id;
+                selectedLibraryItemId = item.id;
+                document.getElementById('library-title').value = item.title || '';
+                document.getElementById('library-type').value = item.type || 'libro';
+                document.getElementById('library-author').value = item.author || '';
+                document.getElementById('library-year').value = item.year || '';
+                document.getElementById('library-area').value = item.area || '';
+                document.getElementById('library-level').value = item.level || '';
+                document.getElementById('library-doi-url').value = item.doiOrUrl || '';
+                document.getElementById('library-summary').value = item.summary || '';
+                document.getElementById('library-personal-notes').value = item.personalNotes || '';
+                document.getElementById('modal-lib-register-title').textContent = '✏️ Editar ficha del libro o artículo';
+                document.getElementById('btn-save-library-item').textContent = '💾 Actualizar ficha';
+                document.getElementById('btn-delete-library-item').hidden = false;
+            }
+            openModal('modal-lib-register');
+        }
+
+        function requestLibraryItemDeletion() {
+            const item = notebook.libraryItems.find(entry => entry.id === editingLibraryItemId);
+            if (!item) {
+                setLibraryStatus('Selecciona una ficha existente para eliminarla.', true);
+                return;
+            }
+            document.getElementById('library-delete-confirmation-message').textContent =
+                `¿Eliminar la ficha «${item.title}» de la estantería? Esta acción no se puede deshacer.`;
+            const confirmation = document.getElementById('library-delete-confirmation');
+            confirmation.hidden = false;
+            confirmation.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function cancelLibraryItemDeletion() {
+            document.getElementById('library-delete-confirmation').hidden = true;
+        }
+
+        async function deleteLibraryItem() {
+            const index = notebook.libraryItems.findIndex(item => item.id === editingLibraryItemId);
+            if (index < 0) {
+                setLibraryStatus('Selecciona una ficha existente para eliminarla.', true);
+                return;
+            }
+            const item = notebook.libraryItems[index];
+            const previousSelectedLibraryItemId = selectedLibraryItemId;
+            notebook.libraryItems.splice(index, 1);
+            if (selectedLibraryItemId === item.id) {
+                selectedLibraryItemId = notebook.libraryItems[0]?.id || '';
+            }
+            if (!saveNotebookToBrowser(true)) {
+                notebook.libraryItems.splice(index, 0, item);
+                selectedLibraryItemId = previousSelectedLibraryItemId;
+                setLibraryStatus('No se pudo guardar la eliminación; la ficha se conservó.', true);
+                return;
+            }
+
+            invalidateLibraryPdfUrl(item.pdfBookId);
+            let cleanupError = null;
+            if (item.pdfBookId) {
+                try {
+                    await removeUnusedLibraryPdf(item.pdfBookId, item.id);
+                } catch (error) {
+                    cleanupError = error;
+                }
+            }
+            renderLibraryShelf();
+            resetLibraryRegistrationForm();
+            setLibraryStatus(cleanupError
+                ? `Ficha eliminada, pero no se pudo retirar su PDF: ${cleanupError.message}`
+                : 'Ficha eliminada de la estantería.');
+        }
+
         async function saveLibraryItem() {
             const title = document.getElementById('library-title').value.trim();
             const pdfInput = document.getElementById('library-pdf');
@@ -21148,15 +21267,24 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 level: document.getElementById('library-level').value.trim(),
                 doiOrUrl: document.getElementById('library-doi-url').value.trim(),
                 summary: document.getElementById('library-summary').value.trim(),
-                personalNotes: document.getElementById('library-personal-notes').value.trim()
+                personalNotes: document.getElementById('library-personal-notes').value.trim(),
+                type: document.getElementById('library-type').value
             };
             const normalizeMatchText = value => normalizeLibrarySearchText(value).trim().replace(/\s+/g, ' ');
             const normalizedTitle = normalizeMatchText(title);
             const normalizedAuthor = normalizeMatchText(values.author);
-            const existing = notebook.libraryItems.find(item =>
+            const editedItem = editingLibraryItemId
+                ? notebook.libraryItems.find(item => item.id === editingLibraryItemId)
+                : null;
+            if (editingLibraryItemId && !editedItem) {
+                setLibraryStatus('La ficha que intentas editar ya no está en la estantería.', true);
+                return;
+            }
+            const existing = editedItem || notebook.libraryItems.find(item =>
                 normalizeMatchText(item.title) === normalizedTitle &&
                 (!normalizedAuthor || normalizeMatchText(item.author) === normalizedAuthor)
             );
+            const isEditing = Boolean(editedItem);
             let newPdfBookId = '';
             let committed = false;
             let createdItem = null;
@@ -21169,9 +21297,13 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     Object.keys(values).forEach(key => { previousValues[key] = existing[key]; });
                     previousValues.pdfBookId = existing.pdfBookId;
                     existing.title = values.title;
-                    ['author', 'year', 'area', 'level', 'doiOrUrl', 'summary', 'personalNotes'].forEach(key => {
-                        if (values[key]) existing[key] = values[key];
-                    });
+                    if (isEditing) {
+                        Object.keys(values).forEach(key => { existing[key] = values[key]; });
+                    } else {
+                        ['author', 'year', 'area', 'level', 'doiOrUrl', 'summary', 'personalNotes'].forEach(key => {
+                            if (values[key]) existing[key] = values[key];
+                        });
+                    }
                     if (newPdfBookId) existing.pdfBookId = newPdfBookId;
                     if (!saveNotebookToBrowser(true)) {
                         throw new Error('No se pudo guardar la ficha en el cuaderno.');
@@ -21182,7 +21314,6 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     createdItem = {
                         id: createUniqueId('library'),
                         ...values,
-                        type: document.getElementById('library-type').value,
                         pdfBookId: newPdfBookId,
                         borrowedCourses: [],
                         researchLog: [],
@@ -21233,9 +21364,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 setLibraryStatus(`Ficha guardada, pero no se pudo retirar el PDF anterior: ${cleanupError.message}`, true);
                 return;
             }
-            setLibraryStatus(existing
-                ? '✅ Ficha existente actualizada en tu estantería.'
-                : 'Ficha guardada en la estantería.');
+            setLibraryStatus(isEditing
+                ? '✅ Ficha actualizada. Se conservaron sus notas, investigaciones y PDF adjunto.'
+                : existing
+                    ? '✅ Ficha existente actualizada en tu estantería.'
+                    : 'Ficha guardada en la estantería.');
         }
 
         function buildLibraryMetadataPrompt() {
