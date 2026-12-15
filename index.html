@@ -6182,7 +6182,9 @@
                                 accept="application/pdf,.pdf"></label>
                     </div>
                     <div class="advisor-actions library-actions"><button class="btn" type="button"
-                            onclick="lookupLibraryMetadata()">🔎 Buscar ficha en línea</button><button
+                            onclick="lookupLibraryMetadata()">🔎 Buscar metadatos</button><button
+                            class="btn btn-amber-outline" type="button" onclick="searchLibraryPdfOnline()">📄 Buscar
+                            libro en línea (PDF)</button><button
                             class="btn btn-amber-outline" type="button" onclick="copyLibraryMetadataPrompt()">📋 Copiar
                             Prompt de Ficha</button><button class="btn btn-ai" id="btn-library-ai-metadata"
                             type="button" onclick="generateLibraryMetadata()">✨ Autocompletar Ficha con IA
@@ -20838,6 +20840,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 <p><strong>Tipo:</strong> ${escapeHtml(getLibraryPublicationLabel(item.type))} · <strong>Autoría:</strong> ${escapeHtml(item.author || 'No indicada')} · <strong>Año:</strong> ${escapeHtml(item.year || 'No indicado')}</p>
                 <p><strong>Área / nivel:</strong> ${escapeHtml(item.area || '—')} / ${escapeHtml(item.level || '—')}</p>
                 <button class="btn btn-cyan" id="btn-library-edit-item" type="button">✏️ Editar ficha en Registro</button>
+                <button class="btn btn-amber-outline" id="btn-library-search-pdf" type="button">📄 Buscar libro en línea (PDF)</button>
                 ${item.doiOrUrl ? '<p><strong>DOI/URL:</strong> <span id="library-doi-value"></span></p>' : ''}
                 ${item.summary ? `<div><strong>Resumen o texto:</strong><div class="library-math-content">${safeLibraryHtml(item.summary)}</div></div>` : ''}
                 ${item.pdfBookId ? '<button class="btn btn-cyan" id="btn-library-open-pdf" type="button">📖 Abrir visor PDF integrado</button>' : '<p>Este documento no tiene PDF adjunto.</p>'}
@@ -20856,6 +20859,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             if (pdfButton) pdfButton.addEventListener('click', () => openLibraryPdf(item.pdfBookId));
             document.getElementById('btn-library-edit-item')
                 .addEventListener('click', () => openLibraryRegister(item.id));
+            document.getElementById('btn-library-search-pdf')
+                .addEventListener('click', () => searchLibraryPdfOnline(item));
             document.getElementById('btn-library-take-study').addEventListener('click', openLibraryFromShelf);
             const doiValue = document.getElementById('library-doi-value');
             if (doiValue) {
@@ -21422,6 +21427,36 @@ Estudiante: ${student.educationLevel}; intereses: ${student.interests || 'no ind
                 setLibraryStatus('Ficha aplicada. Revísala y guarda el documento.');
             } catch (error) {
                 setLibraryStatus(error.message, true);
+            }
+        }
+
+        function searchLibraryPdfOnline(item = null) {
+            const title = String(item?.title || document.getElementById('library-title').value || '').trim();
+            if (!title) {
+                setLibraryStatus('Escribe o selecciona un título antes de buscar el PDF.', true);
+                return;
+            }
+            const type = item?.type || document.getElementById('library-type').value;
+            const author = String(item?.author || document.getElementById('library-author').value || '').trim();
+            const year = String(item?.year || document.getElementById('library-year').value || '').trim();
+            const area = String(item?.area || document.getElementById('library-area').value || '').trim();
+            const query = [
+                title,
+                getLibraryPublicationLabel(type),
+                author,
+                year,
+                area,
+                'pdf'
+            ].filter(Boolean).join(' ');
+            const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+            try {
+                window.open(searchUrl, '_blank', 'noopener,noreferrer');
+                setLibraryStatus(
+                    `Búsqueda abierta: ${query}. Descarga un PDF con acceso permitido y adjúntalo desde el Registro.`,
+                    false
+                );
+            } catch (error) {
+                setLibraryStatus(`No se pudo abrir la búsqueda: ${error.message}`, true);
             }
         }
 
