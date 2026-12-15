@@ -8406,10 +8406,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
 
         function saveNotebookToBrowser(markFileDirty = true) {
             if (isAdminInspecting) return true;
-            notebook.apiKeys = {
-                gemini: localStorage.getItem('aula_gemini_api_key') || '',
-                groq: localStorage.getItem('aula_groq_api_key') || ''
-            };
+            delete notebook.apiKeys;
             try {
                 localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
             } catch (e) {
@@ -8607,15 +8604,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             }
             notebook = content ? normalizeNotebookData(JSON.parse(content)) : createDefaultNotebook();
             if (!inspecting) localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
-            const apiKeys = notebook.apiKeys || {};
-            if (!inspecting) {
-                if (apiKeys.gemini) localStorage.setItem('aula_gemini_api_key', apiKeys.gemini);
-                else localStorage.removeItem('aula_gemini_api_key');
-                if (apiKeys.groq) localStorage.setItem('aula_groq_api_key', apiKeys.groq);
-                else localStorage.removeItem('aula_groq_api_key');
-                savedApiKey = apiKeys.gemini || '';
-                savedGroqApiKey = apiKeys.groq || '';
-            }
+           
             refreshAllLessonViews();
             renderSyllabusModalList();
             renderSubjectLobby();
