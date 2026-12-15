@@ -8880,6 +8880,73 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
         }
 
+        function createCourseSkeleton(overrides = {}) {
+            const values = overrides && typeof overrides === 'object' && !Array.isArray(overrides)
+                ? overrides
+                : {};
+            const course = {
+                id: createUniqueId('course'),
+                name: '',
+                teacherKey: 'mateo',
+                roomNumber: Math.floor(Math.random() * 900) + 100,
+                courseMode: 'standard',
+                level: '',
+                country: '',
+                curriculum: '',
+                targetLanguage: '',
+                studyPlanId: '',
+                studyPlanPeriodLabel: '',
+                prerequisiteCourseId: '',
+                sourcesWorkspaceUrl: '',
+                profile: { scope: '', prerequisites: '', outcomes: '', progression: '' },
+                units: [],
+                lessons: [],
+                bibliography: [],
+                evaluationPlan: [],
+                academicStatus: { evaluations: [], finalGrade: null, completed: false, passed: false },
+                exams: [],
+                ...values
+            };
+            course.profile = {
+                scope: '',
+                prerequisites: '',
+                outcomes: '',
+                progression: '',
+                ...(values.profile && typeof values.profile === 'object' ? values.profile : {})
+            };
+            course.academicStatus = {
+                evaluations: [],
+                finalGrade: null,
+                completed: false,
+                passed: false,
+                ...(values.academicStatus && typeof values.academicStatus === 'object' ? values.academicStatus : {})
+            };
+            if (typeof course.id !== 'string' || !course.id) course.id = createUniqueId('course');
+            if (typeof course.name !== 'string') course.name = '';
+            if (typeof course.teacherKey !== 'string' || !course.teacherKey) course.teacherKey = 'mateo';
+            if (!Number.isInteger(course.roomNumber) || course.roomNumber < 100 || course.roomNumber > 999) {
+                course.roomNumber = Math.floor(Math.random() * 900) + 100;
+            }
+            course.courseMode = course.courseMode === 'research' ? 'research' : 'standard';
+            ['level', 'country', 'curriculum', 'targetLanguage', 'studyPlanId', 'studyPlanPeriodLabel',
+                'prerequisiteCourseId', 'sourcesWorkspaceUrl'].forEach(key => {
+                if (typeof course[key] !== 'string') course[key] = '';
+            });
+            ['units', 'lessons', 'bibliography', 'evaluationPlan', 'exams'].forEach(key => {
+                if (!Array.isArray(course[key])) course[key] = [];
+            });
+            if (!Array.isArray(course.academicStatus.evaluations)) course.academicStatus.evaluations = [];
+            if (typeof course.academicStatus.finalGrade !== 'number' || !Number.isFinite(course.academicStatus.finalGrade)) {
+                course.academicStatus.finalGrade = null;
+            }
+            course.academicStatus.completed = course.academicStatus.completed === true;
+            course.academicStatus.passed = course.academicStatus.passed === true;
+            ['scope', 'prerequisites', 'outcomes', 'progression'].forEach(key => {
+                if (typeof course.profile[key] !== 'string') course.profile[key] = '';
+            });
+            return course;
+        }
+
         function findOrCreateUnit(course, code, name) {
             const cleanCode = String(code || '').trim();
             const cleanName = String(name || '').trim();
@@ -9151,6 +9218,12 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             if (typeof course.name !== 'string' || !course.name.trim()) course.name = 'Materia sin nombre';
             course.units = Array.isArray(course.units) ? course.units.filter(unit => unit && typeof unit === 'object' && !Array.isArray(unit)) : [];
             course.lessons = Array.isArray(course.lessons) ? course.lessons.filter(lesson => lesson && typeof lesson === 'object' && !Array.isArray(lesson)) : [];
+            course.teacherKey = typeof course.teacherKey === 'string' && course.teacherKey ? course.teacherKey : 'mateo';
+            if (!Number.isInteger(course.roomNumber) || course.roomNumber < 100 || course.roomNumber > 999) {
+                course.roomNumber = Math.floor(Math.random() * 900) + 100;
+            }
+            course.bibliography = Array.isArray(course.bibliography) ? course.bibliography : [];
+            course.exams = Array.isArray(course.exams) ? course.exams : [];
             course.courseMode = course.courseMode === 'research' ? 'research' : 'standard';
             course.level = typeof course.level === 'string' ? course.level : '';
             course.country = typeof course.country === 'string' ? course.country : '';
@@ -9236,6 +9309,17 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             });
 
             course.lessons.forEach(lesson => {
+                lesson.phases = lesson.phases && typeof lesson.phases === 'object' && !Array.isArray(lesson.phases)
+                    ? lesson.phases
+                    : {};
+                [1, 2, 3].forEach(phase => {
+                    const key = `phase${phase}`;
+                    lesson.phases[phase] = typeof lesson.phases[phase] === 'string'
+                        ? lesson.phases[phase]
+                        : typeof lesson[key] === 'string' ? lesson[key] : '';
+                });
+                if (!Array.isArray(lesson.doubts)) lesson.doubts = [];
+                if (!Array.isArray(lesson.visualResources)) lesson.visualResources = [];
                 if (!Object.prototype.hasOwnProperty.call(lesson, 'unitId')) {
                     assignLegacyLessonHierarchy(course, lesson);
                 } else {
@@ -9492,7 +9576,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                 (Array.isArray(data.introducedTeacherKeys) ? data.introducedTeacherKeys : [])
                     .filter(key => Boolean(TEACHERS[key]))
             );
-            data.courses = data.courses
+            data.courses = (Array.isArray(data.courses) ? data.courses : [])
                 .filter(course => course && typeof course === 'object' && !Array.isArray(course))
                 .map(course => {
                     if (typeof course.id !== 'string' || !course.id) course.id = createUniqueId('course');
@@ -9946,6 +10030,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                     subunitId: '',
                     completed: false,
                     activePhase: 1,
+                    phases: { 1: '', 2: '', 3: '' },
                     phase1: '',
                     phase2: '',
                     keyIdeas: '',
@@ -10243,8 +10328,24 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
            5. GESTIÓN DEL TEMARIO, MATERIAS Y CLASES
            ========================================================================= */
         function openSyllabusModal() {
-            renderSyllabusModalList();
-            openModal('modal-syllabus');
+            try {
+                notebook.courses = Array.isArray(notebook.courses) ? notebook.courses : [];
+                notebook.courses = notebook.courses.filter(course => course && typeof course === 'object' && !Array.isArray(course));
+                notebook.courses.forEach(course => normalizeCourseHierarchy(course));
+                const activeCourse = getActiveCourse();
+                if (activeCourse) {
+                    activeCourse.lessons = Array.isArray(activeCourse.lessons) ? activeCourse.lessons : [];
+                    activeCourse.units = Array.isArray(activeCourse.units) ? activeCourse.units : [];
+                    activeCourse.bibliography = Array.isArray(activeCourse.bibliography) ? activeCourse.bibliography : [];
+                    activeCourse.evaluationPlan = Array.isArray(activeCourse.evaluationPlan) ? activeCourse.evaluationPlan : [];
+                    normalizeCourseHierarchy(activeCourse);
+                }
+                renderSyllabusModalList();
+            } catch (err) {
+                console.error(err);
+            } finally {
+                openModal('modal-syllabus');
+            }
         }
 
         function getCourseEvaluationPlan(course) {
@@ -10657,6 +10758,10 @@ ${objectiveHtml}
         }
 
         function renderSyllabusModalList() {
+            notebook.courses = Array.isArray(notebook.courses)
+                ? notebook.courses.filter(course => course && typeof course === 'object' && !Array.isArray(course))
+                : [];
+            notebook.courses.forEach(course => normalizeCourseHierarchy(course));
             const courseSel = document.getElementById('course-select');
             const managerRow = document.getElementById('course-manager-row');
             const profilePanel = document.getElementById('course-profile-panel');
@@ -11482,7 +11587,7 @@ ${objectiveHtml}
         function renderCourseBibliography(course = getActiveCourse()) {
             const list = document.getElementById('course-bibliography-list');
             const summary = document.getElementById('course-bibliography-summary');
-            if (!list || !summary) return;
+            if (!list || !summary || !course || typeof course !== 'object') return;
             course.bibliography = Array.isArray(course.bibliography) ? course.bibliography : [];
             summary.textContent = `📚 Literatura recomendada de esta materia (${course.bibliography.length})`;
             list.replaceChildren();
@@ -12363,7 +12468,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const newLessonId = 'l_' + Date.now();
             const initialLesson = createBlankLesson(newLessonId, 'Temario pendiente de importar');
             initialLesson.pendingSyllabusImport = true;
-            const course = {
+            const course = createCourseSkeleton({
                 id: newCourseId,
                 name,
                 activeLessonId: newLessonId,
@@ -12385,7 +12490,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 units: [],
                 exams: [],
                 lessons: [initialLesson]
-            };
+            });
             assignNumberedClassToHierarchy(course, course.lessons[0]);
             const previousCourseId = notebook.activeCourseId;
             const studyPlanLink = applyPendingStudyPlanLink(course);
@@ -12423,7 +12528,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const data = readNewCourseFormData();
             const lessonId = createUniqueId('lesson');
             const initialLesson = createBlankLesson(lessonId, 'Clase 1');
-            const course = {
+            const course = createCourseSkeleton({
                 id: createUniqueId('course'),
                 name,
                 activeLessonId: lessonId,
@@ -12454,7 +12559,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 units: [],
                 exams: [],
                 lessons: [initialLesson]
-            };
+            });
             const previousCourseId = notebook.activeCourseId;
             const studyPlanLink = applyPendingStudyPlanLink(course);
             notebook.courses.push(course);
@@ -12509,6 +12614,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 subunitId: '',
                 completed: false,
                 activePhase: 1,
+                phases: { 1: '', 2: '', 3: '' },
                 phase1: '',
                 phase2: '',
                 keyIdeas: '',
@@ -20804,7 +20910,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     : plan.structure === 'diplomado' || plan.structure === 'maestria'
                         ? 'Diplomado / Especialización profesional (18 a 28 clases)'
                         : 'Curso completo de aprendizaje (10 a 16 clases)';
-            const course = {
+            const course = createCourseSkeleton({
                 id: createUniqueId('course'),
                 name: item.name,
                 courseMode: item.courseMode === 'research' ? 'research' : 'standard',
@@ -20840,7 +20946,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 units: [],
                 exams: [],
                 lessons: [initialLesson]
-            };
+            });
             const previousCourseId = notebook.activeCourseId;
             pendingStudyPlanLink = { planId, courseIndex };
             const planLink = applyPendingStudyPlanLink(course);
@@ -21234,7 +21340,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 ? requestedTeacherKey
                 : recommendTeacherForCourse(data.name, profile.scope);
             const id = createUniqueId('course');
-            const course = {
+            const course = createCourseSkeleton({
                 id,
                 name: data.name,
                 level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
@@ -21255,7 +21361,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 units: [],
                 lessons: [],
                 exams: []
-            };
+            });
             if (bibliography.invalidUrlCount) {
                 Object.defineProperty(course, 'bibliographyImportWarning', {
                     value: ` Se omitieron ${bibliography.invalidUrlCount} URL${bibliography.invalidUrlCount === 1 ? '' : 's'} no válida${bibliography.invalidUrlCount === 1 ? '' : 's'} de la bibliografía.`,
