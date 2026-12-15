@@ -342,13 +342,20 @@
             min-width: 0;
         }
 
-        body.classroom-mode .bh-left>button:not(#board-lesson-btn),
-        body.classroom-mode .lesson-phases-strip>div:last-child {
+        body.classroom-mode .bh-left>button:not(#board-lesson-btn) {
             display: none;
         }
 
         body.classroom-mode .room-action-buttons {
             display: flex;
+        }
+
+        body:not(.classroom-mode) .room-action-buttons>button:not(.phase-tab) {
+            display: none;
+        }
+
+        body.classroom-mode .lesson-phases-strip {
+            display: none;
         }
 
         body.expanded-cinema.classroom-mode .workspace {
@@ -1130,6 +1137,49 @@
             flex-shrink: 0;
         }
 
+        .lesson-context-summary {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            list-style: none;
+            cursor: pointer;
+        }
+
+        .lesson-context-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .lesson-context-summary::marker {
+            content: '';
+        }
+
+        .lesson-context-summary .lesson-context-hierarchy {
+            flex: 1;
+            min-width: 0;
+            flex-wrap: nowrap;
+            overflow: hidden;
+        }
+
+        .lesson-context-summary .lesson-context-unit,
+        .lesson-context-summary .lesson-context-subunit {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .lesson-context-toggle-label {
+            flex: 0 0 auto;
+            color: #facc15;
+            font-size: 0.72rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .lesson-context-body {
+            padding-top: 4px;
+        }
+
         .lesson-context-hierarchy {
             display: flex;
             align-items: center;
@@ -1374,6 +1424,29 @@
             border-left: 4px solid transparent;
             transition: background 0.2s, border-color 0.2s;
             cursor: pointer;
+        }
+
+        .lang-audio-chip {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: baseline;
+            margin: 0 2px;
+            padding: 2px 8px;
+            border: 1px solid rgba(56, 189, 248, 0.72);
+            border-radius: 999px;
+            background: rgba(14, 165, 233, 0.14);
+            color: inherit;
+            font: inherit;
+            line-height: 1.35;
+            white-space: normal;
+            cursor: pointer;
+        }
+
+        .lang-audio-chip:hover,
+        .lang-audio-chip:focus-visible {
+            border-color: #fbbf24;
+            background: rgba(245, 158, 11, 0.18);
+            outline: 2px solid rgba(251, 191, 36, 0.45);
         }
 
         .class-table-wrap {
@@ -2465,6 +2538,38 @@
             .course-bibliography-form .bibliography-notes-field {
                 grid-column: 1 / -1;
             }
+
+            #modal-syllabus .lesson-row {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+
+            #modal-syllabus .lesson-row-actions {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                width: 100%;
+            }
+
+            #modal-syllabus .lesson-row-actions button {
+                height: auto;
+                min-height: 36px;
+                flex: 1 1 auto;
+                justify-content: center;
+            }
+
+            #modal-syllabus .lesson-row-phase-upload {
+                display: flex;
+                flex: 1 1 100%;
+                flex-wrap: wrap;
+                gap: 6px;
+                width: 100%;
+            }
+
+            #modal-syllabus .syllabus-subunit-group {
+                margin-left: 4px;
+            }
         }
 
         .syllabus-paper-note {
@@ -2524,6 +2629,18 @@
             color: #52657a;
             font-size: 0.78rem;
             line-height: 1.4;
+        }
+
+        .lesson-row-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .lesson-row-phase-upload {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
         }
 
         .syllabus-unit-group {
@@ -4365,17 +4482,18 @@
 
         .lobby-wall-decor {
             width: min(100%, 1120px);
-            height: 58px;
+            height: auto;
             position: relative;
-            z-index: 2;
+            z-index: 4;
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: center;
+            margin-bottom: 6px;
             pointer-events: none;
         }
 
         .lobby-wall-plaque {
-            position: absolute;
+            position: static;
         }
 
         .lobby-wall-plant {
@@ -4404,9 +4522,8 @@
         }
 
         .lobby-wall-plaque {
-            left: 50%;
-            top: 6px;
-            transform: translateX(-50%);
+            position: static;
+            transform: none;
             min-width: 210px;
             padding: 8px 14px;
             border: 3px solid #8a694a;
@@ -4430,7 +4547,7 @@
         }
 
         .room-action-buttons {
-            display: none;
+            display: flex;
             align-items: center;
             gap: 7px;
             flex-wrap: wrap;
@@ -4438,6 +4555,12 @@
 
         .room-action-buttons .b-btn {
             white-space: nowrap;
+        }
+
+        .room-action-buttons .phase-tab {
+            min-height: 30px;
+            padding: 3px 8px;
+            font-size: 0.72rem;
         }
 
         @media (max-width: 880px) {
@@ -5394,6 +5517,7 @@
                     <button class="btn" id="btn-admin-director" type="button" onclick="openAdminUsers()" hidden>👥 Gestionar alumnos</button>
                     <button class="btn" type="button" onclick="logoutUser()">🚪 Cerrar sesión</button>
                     <button class="btn" type="button" onclick="openBrunoHelp()">❓ Ayuda (Bruno)</button>
+                    <button class="btn" type="button" onclick="openModal('modal-api')">⚙️ IA</button>
                     <button class="btn" type="button" onclick="exitDirectorRoom()">↩ Volver al pasillo</button>
                 </div>
             </header>
@@ -6305,7 +6429,7 @@
                         <button class="b-btn" onclick="navigateLesson(-1)" title="Clase anterior del temario">◀ Clase
                             anterior</button>
                         <button class="b-btn" onclick="openSyllabusModal()" id="board-lesson-btn"
-                            style="max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                            style="white-space:normal; text-align:left; line-height:1.25;">
                             📖 Clase actual
                         </button>
                         <button class="b-btn" onclick="navigateLesson(1)" title="Siguiente clase del temario">Siguiente
@@ -6317,6 +6441,17 @@
                     </div>
 
                     <div class="room-action-buttons">
+                        <button class="phase-tab active" id="ptab-1" title="Fase 1: Clase Magistral"
+                            onclick="switchLessonPhase(1)">F1 <span class="dot-filled" id="pdot-1"
+                                style="display:none;"></span></button>
+                        <button class="phase-tab" id="ptab-2" title="Fase 2: Síntesis y Reto"
+                            onclick="switchLessonPhase(2)">F2 <span class="dot-filled" id="pdot-2"
+                                style="display:none;"></span></button>
+                        <button class="phase-tab" id="ptab-3" title="Fase 3: Resumen / Dictado"
+                            onclick="switchLessonPhase(3)">F3 <span class="dot-filled" id="pdot-3"
+                                style="display:none;"></span></button>
+                        <button class="phase-tab" id="ptab-doubts" title="Mis Dudas de esta clase"
+                            onclick="openDoubtsLogDrawer()">💡 (<span id="doubts-count-chip">0</span>)</button>
                         <button class="b-btn" id="btn-room-bruno-help" onclick="openBrunoHelp()"
                             title="Consultar la ayuda de la escuela con Bruno">❓ Ayuda</button>
                         <button class="b-btn" id="btn-room-expand" onclick="toggleExpandCinema()">⛶ Expandir</button>
@@ -6328,6 +6463,14 @@
                     </div>
 
                     <div class="bh-right">
+                        <span class="key-status-chip" id="hidden-key-chip"
+                            title="Esta clase tiene respuestas ocultas guardadas para calificarte incluso sin internet">
+                            🔐 Clave lista (Califica Offline/Online)
+                        </span>
+                        <button class="b-btn" onclick="toggleLessonCompleted()" id="btn-mark-done"
+                            title="Marcar esta clase como completada">
+                            ⬜ Marcar vista
+                        </button>
                         <button class="b-btn" onclick="adjustBoardFont(-0.08)" title="Letra más pequeña">A-</button>
                         <button class="b-btn" onclick="adjustBoardFont(0.08)" title="Letra más grande">A+</button>
 
@@ -6363,47 +6506,20 @@
                     </div>
                 </div>
 
-                <div class="lesson-context" id="lesson-context" aria-live="polite">
-                    <div class="lesson-context-hierarchy">
-                        <span class="lesson-context-unit" id="board-unit-label">Unidad por nombrar</span>
-                        <span class="lesson-context-separator">›</span>
-                        <span class="lesson-context-subunit" id="board-subunit-label">Subunidad por nombrar</span>
-                    </div>
-                    <p class="lesson-context-introduction" id="board-lesson-introduction" hidden></p>
-                    <p class="lesson-context-objective" id="board-lesson-objective" hidden></p>
-                </div>
-
-                <!-- PESTAÑAS DE LAS 3 FASES GUARDADAS DE ESTA CLASE -->
-                <div class="lesson-phases-strip">
-                    <div class="phase-tab-group">
-                        <button class="phase-tab active" id="ptab-1" onclick="switchLessonPhase(1)">
-                            1️⃣ Fase 1: Clase Magistral <span class="dot-filled" id="pdot-1"
-                                style="display:none;"></span>
-                        </button>
-                        <button class="phase-tab" id="ptab-2" onclick="switchLessonPhase(2)">
-                            2️⃣ Fase 2: Síntesis y Reto <span class="dot-filled" id="pdot-2"
-                                style="display:none;"></span>
-                        </button>
-                        <button class="phase-tab" id="ptab-3" onclick="switchLessonPhase(3)">
-                            3️⃣ Fase 3: Resumen / Dictado <span class="dot-filled" id="pdot-3"
-                                style="display:none;"></span>
-                        </button>
-                        <button class="phase-tab" id="ptab-doubts" onclick="openDoubtsLogDrawer()">
-                            💡 Mis Dudas (<span id="doubts-count-chip">0</span>)
-                        </button>
-                    </div>
-
-                    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                        <span class="key-status-chip" id="hidden-key-chip"
-                            title="Esta clase tiene respuestas ocultas guardadas para calificarte incluso sin internet">
-                            🔐 Clave lista (Califica Offline/Online)
+                <details class="lesson-context" id="lesson-context" open>
+                    <summary class="lesson-context-summary">
+                        <span class="lesson-context-hierarchy">
+                            <span class="lesson-context-unit" id="board-unit-label">Unidad por nombrar</span>
+                            <span class="lesson-context-separator">›</span>
+                            <span class="lesson-context-subunit" id="board-subunit-label">Subunidad por nombrar</span>
                         </span>
-                        <button class="b-btn" onclick="toggleLessonCompleted()" id="btn-mark-done"
-                            title="Marcar esta clase como completada">
-                            ⬜ Marcar vista
-                        </button>
+                        <span class="lesson-context-toggle-label" id="lesson-context-toggle-label">▾ Info de clase</span>
+                    </summary>
+                    <div class="lesson-context-body" aria-live="polite">
+                        <p class="lesson-context-introduction" id="board-lesson-introduction" hidden></p>
+                        <p class="lesson-context-objective" id="board-lesson-objective" hidden></p>
                     </div>
-                </div>
+                </details>
 
                 <!-- BANNER INTERACTIVO CUANDO TUVISTE DUDAS Y ESTÁS EN EL RESUMEN (FASE 3) -->
                 <div class="doubts-summary-banner" id="doubts-summary-banner">
@@ -6888,6 +7004,19 @@
                                 <option>Teórico extensivo y profundo</option>
                             </select>
                         </label>
+                        <label>Idioma a aprender (opcional)
+                            <select id="course-profile-target-language" class="std-select">
+                                <option value="">No es una materia de idioma</option>
+                                <option value="ja-JP">Japonés (ja-JP)</option>
+                                <option value="en-US">Inglés (en-US)</option>
+                                <option value="fr-FR">Francés (fr-FR)</option>
+                                <option value="de-DE">Alemán (de-DE)</option>
+                                <option value="it-IT">Italiano (it-IT)</option>
+                                <option value="pt-BR">Portugués (pt-BR)</option>
+                                <option value="ko-KR">Coreano (ko-KR)</option>
+                                <option value="zh-CN">Chino mandarín (zh-CN)</option>
+                            </select>
+                        </label>
                         <label>Alcance de la materia
                             <textarea id="course-profile-scope" rows="3"
                                 placeholder="Qué temas y profundidad abarca"></textarea>
@@ -7243,6 +7372,19 @@
                         especifica):
                         <input type="text" id="new-course-level-detail" placeholder="Ej. segundo semestre, 3.er año">
                     </label>
+                    <label style="font-size:0.83rem; font-weight:600;">Idioma a aprender (opcional):
+                        <select id="new-course-target-language" class="std-select">
+                            <option value="">No es una materia de idioma</option>
+                            <option value="ja-JP">Japonés (ja-JP)</option>
+                            <option value="en-US">Inglés (en-US)</option>
+                            <option value="fr-FR">Francés (fr-FR)</option>
+                            <option value="de-DE">Alemán (de-DE)</option>
+                            <option value="it-IT">Italiano (it-IT)</option>
+                            <option value="pt-BR">Portugués (pt-BR)</option>
+                            <option value="ko-KR">Coreano (ko-KR)</option>
+                            <option value="zh-CN">Chino mandarín (zh-CN)</option>
+                        </select>
+                    </label>
                     <button class="btn btn-amber-outline" type="button" onclick="toggleCourseDiagnosticPanel()">🎯 Evaluar mi nivel educativo antes de crear</button>
                     <section id="course-diagnostic-panel" class="info-box" hidden>
                         <h4>🎯 Evaluación diagnóstica previa</h4>
@@ -7392,12 +7534,15 @@
                     solicitudes de texto; si falla, la app usa Gemini y después Groq solo si configuraste sus llaves.
                     Las llaves se guardan en este navegador; no las compartas ni uses una llave ajena.
                 </div>
-                <div>
+                <div class="info-box" style="border-color:rgba(56, 189, 248, 0.4);">
+                    <strong>✨ Gemini (IA principal)</strong>
+                    <p style="font-size:0.78rem; margin:4px 0;">
+                        Crea tu llave gratis en <a href="https://aistudio.google.com/apikey" target="_blank"
+                            rel="noopener noreferrer">Google AI Studio</a> (pulsa 'Create API key', cópiala y pégala aquí; solo se guarda en este dispositivo).
+                    </p>
                     <label style="font-size:0.83rem; font-weight:600;">Tu Gemini API Key:</label>
                     <input type="password" id="api-key-input" placeholder="AIzaSy...">
-                </div>
-                <div>
-                    <label style="font-size:0.83rem; font-weight:600;">Modelo:</label>
+                    <label style="display:block; margin-top:8px; font-size:0.83rem; font-weight:600;">Modelo:</label>
                     <select id="api-model-select" class="std-select" onchange="toggleCustomModelBox()"
                         style="margin-top:4px;">
                         <option value="auto">🔄 Automático (gemini-3.8-flash o superior)</option>
@@ -7405,11 +7550,16 @@
                         <option value="gemini-flash-latest">gemini-flash-latest</option>
                         <option value="custom">✏️ Escribir modelo manualmente...</option>
                     </select>
-                </div>
-                <div id="custom-model-wrap" style="display:none;">
-                    <input type="text" id="custom-model-input" placeholder="Ej. gemini-3.8-flash">
-                </div>
-                <div id="api-test-result" style="font-size:0.83rem; padding:8px 10px; border-radius:8px; display:none;">
+                    <div id="custom-model-wrap" style="display:none;">
+                        <input type="text" id="custom-model-input" placeholder="Ej. gemini-3.8-flash">
+                    </div>
+                    <div id="api-test-result" style="font-size:0.83rem; padding:8px 10px; border-radius:8px; display:none;">
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+                        <button class="btn" type="button" onclick="clearApiKey()">🗑️ Borrar llave</button>
+                        <button class="btn btn-cyan" type="button" id="btn-save-key"
+                            onclick="testAndSaveApiKey()">🔍 Probar conexión y Guardar</button>
+                    </div>
                 </div>
                 <div class="info-box" style="border-color: rgba(56, 189, 248, 0.4);">
                     <strong>🔄 Llave de respaldo Groq</strong>
@@ -7466,9 +7616,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button class="btn" onclick="clearApiKey()">🗑️ Borrar llave</button>
-                <button class="btn btn-cyan" id="btn-save-key" onclick="testAndSaveApiKey()">🔍 Probar conexión y
-                    Guardar</button>
+                <button class="btn" type="button" onclick="closeModal('modal-api')">Cerrar</button>
             </div>
         </div>
     </div>
@@ -7870,7 +8018,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 .replace(/[\u0300-\u036f]/g, '')
                 .toLocaleLowerCase();
             const specialties = [
-                { key: 'claudia', terms: ['historia del arte', 'literatura', 'idiomas', 'ingles', 'frances', 'redaccion', 'gramatica', 'musica', 'cine', 'diseno', 'artes'] },
+                { key: 'claudia', terms: ['historia del arte', 'literatura', 'idiomas', 'ingles', 'frances', 'japones', 'aleman', 'italiano', 'portugues', 'coreano', 'chino', 'redaccion', 'gramatica', 'musica', 'cine', 'diseno', 'artes'] },
                 { key: 'valeria', terms: ['historia', 'geografia', 'antropologia', 'civismo', 'ciencias sociales'] },
                 { key: 'gabriel', terms: ['filosofia', 'etica', 'teologia', 'religion', 'biblia', 'logica argumentativa', 'humanidades clasicas'] },
                 { key: 'camila', terms: ['psicologia', 'mente', 'sociologia', 'terapia', 'salud mental', 'comunicacion', 'neuroeducacion', 'desarrollo humano'] },
@@ -8062,6 +8210,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             course.level = typeof course.level === 'string' ? course.level : '';
             course.country = typeof course.country === 'string' ? course.country : '';
             course.curriculum = typeof course.curriculum === 'string' ? course.curriculum : '';
+            course.targetLanguage = typeof course.targetLanguage === 'string' ? course.targetLanguage : '';
             course.sourcesWorkspaceUrl = validateExternalHttpUrl(course.sourcesWorkspaceUrl);
             course.bibliography = (Array.isArray(course.bibliography) ? course.bibliography : [])
                 .filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry))
@@ -8573,6 +8722,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             if (!currentUser) return;
             if (!navigator.onLine) {
                 document.getElementById('auth-overlay').hidden = true;
+                enforceRequiredStudentProfile();
                 return;
             }
             try {
@@ -8610,6 +8760,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             renderSubjectLobby();
             if (getActiveCourse()) renderClassBoard(false);
             setCloudSyncStatus('☁️ Sincronizado');
+            if (!inspecting) enforceRequiredStudentProfile();
         }
 
         async function syncCurrentNotebook() {
@@ -9209,6 +9360,7 @@ ${objectiveHtml}
                     'course-profile-progression',
                     'course-profile-sources-workspace-url',
                     'course-profile-learning-style',
+                    'course-profile-target-language',
                     'course-bibliography-title',
                     'course-bibliography-author',
                     'course-bibliography-year',
@@ -9240,6 +9392,7 @@ ${objectiveHtml}
             document.getElementById('course-profile-progression').value = activeCourse.profile.progression;
             document.getElementById('course-profile-sources-workspace-url').value = activeCourse.sourcesWorkspaceUrl || '';
             document.getElementById('course-profile-learning-style').value = activeCourse.learningStyle;
+            document.getElementById('course-profile-target-language').value = activeCourse.targetLanguage || '';
             document.getElementById('course-profile-status').textContent = '';
             renderCourseBibliography(activeCourse);
             renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), activeCourse.sourcesWorkspaceUrl);
@@ -9295,9 +9448,9 @@ ${objectiveHtml}
                 main.appendChild(badges);
 
                 const actions = document.createElement('div');
-                actions.style.cssText = 'display:flex; gap:5px;';
+                actions.className = 'lesson-row-actions';
                 const phaseUpload = document.createElement('div');
-                phaseUpload.style.cssText = 'display:flex; gap:4px; flex-wrap:wrap; justify-content:flex-end;';
+                phaseUpload.className = 'lesson-row-phase-upload';
                 [
                     { phase: 1, ok: p1Ok, label: p1Ok ? 'Editar 1' : 'Subir 1' },
                     { phase: 2, ok: p2Ok, label: p2Ok ? 'Editar 2' : 'Subir 2' },
@@ -9747,6 +9900,7 @@ ${objectiveHtml}
                 return;
             }
             course.learningStyle = document.getElementById('course-profile-learning-style').value;
+            course.targetLanguage = document.getElementById('course-profile-target-language').value;
             if (!course.profile || typeof course.profile !== 'object') course.profile = {};
             course.profile.scope = document.getElementById('course-profile-scope').value.trim();
             course.profile.prerequisites = document.getElementById('course-profile-prerequisites').value.trim();
@@ -9995,6 +10149,7 @@ ${objectiveHtml}
             document.getElementById('new-course-name').value = '';
             document.getElementById('new-course-level').value = '';
             document.getElementById('new-course-level-detail').value = '';
+            document.getElementById('new-course-target-language').value = '';
             document.getElementById('new-course-country').value = '';
             document.getElementById('new-course-curriculum').value = '';
             document.getElementById('new-course-profile-scope').value = '';
@@ -10384,12 +10539,13 @@ ${objectiveHtml}
             document.getElementById('btn-apply-course-diagnostic').hidden = true;
         }
 
-        function buildNewCourseSyllabusPrompt(name, level, country, curriculum, profile, learningStyle = '', programType = '', diagnosticResult = null) {
+        function buildNewCourseSyllabusPrompt(name, level, country, curriculum, profile, learningStyle = '', programType = '', diagnosticResult = null, targetLanguage = '') {
             return `Actúa como diseñador curricular experto en ${name}. Diseña un curso integral, gradual y apropiado para el nivel indicado. Consulta fuentes actuales y confiables si tienes acceso a búsqueda web. No inventes datos curriculares, títulos, autores, ediciones ni enlaces; si no puedes verificar algo, indícalo.
 
 DATOS DEL CURSO
 Materia: ${name}
 Nivel: ${level}
+${targetLanguage ? `Idioma a aprender: ${targetLanguage}` : ''}
 Tipo y extensión del programa: ${programType || 'Curso completo de aprendizaje (10 a 16 clases)'}
 País: ${country || 'No especificado'}
 Plan curricular o institución: ${curriculum || 'No especificado; usa un currículo general y aclara las variaciones relevantes.'}
@@ -10398,6 +10554,7 @@ Idioma: español
 PERFIL YA INDICADO POR EL DOCENTE
 Alcance de la materia: ${profile.scope || 'No indicado; proponlo.'}
 Conocimientos previos: ${profile.prerequisites || 'No indicados; proponlos.'}
+${targetLanguage ? buildTargetLanguagePromptContext({ targetLanguage }) : ''}
 ${diagnosticResult?.completed ? `Evaluación diagnóstica: ${diagnosticResult.correct}/${diagnosticResult.total} (${diagnosticResult.percent}%). El nivel aceptado es ${diagnosticResult.selectedLevel || level}. Integra únicamente estas recomendaciones no descartadas al inicio del temario como Unidad 0 aplicada a ${name}: ${diagnosticResult.recommendations.length ? diagnosticResult.recommendations.join('; ') : 'ninguna'}.` : ''}
 Resultados de aprendizaje generales: ${profile.outcomes || 'No indicados; propónlos.'}
 Progresión didáctica: ${profile.progression || 'No indicada; propónla.'}
@@ -10462,6 +10619,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             const sourcesWorkspaceUrl = document.getElementById('new-course-sources-workspace-url').value.trim();
             const learningStyle = document.getElementById('new-course-learning-style')?.value || '';
             const programType = document.getElementById('new-course-program-type')?.value || 'Curso completo de aprendizaje (10 a 16 clases)';
+            const targetLanguage = document.getElementById('new-course-target-language').value;
             const formStatus = document.getElementById('new-course-form-status');
             if (!name || !level || (level === 'Otro' && !levelDetail)) {
                 formStatus.textContent = level === 'Otro' && !levelDetail
@@ -10489,6 +10647,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 teacherKey: recommendTeacherForCourse(name, profile.scope),
                 introductionShown: false,
                 level: levelLabel,
+                targetLanguage,
                 programType,
                 learningStyle,
                 bibliography: [],
@@ -10517,7 +10676,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             refreshAllLessonViews();
             renderSyllabusModalList();
             renderSavedStudyPlans();
-            document.getElementById('new-course-prompt').value = buildNewCourseSyllabusPrompt(name, levelLabel, country, curriculum, profile, learningStyle, programType, courseDiagnosticResult);
+            document.getElementById('new-course-prompt').value = buildNewCourseSyllabusPrompt(name, levelLabel, country, curriculum, profile, learningStyle, programType, courseDiagnosticResult, targetLanguage);
             document.getElementById('modal-new-course').classList.add('study-plan-prompt-view');
             document.getElementById('new-course-prompt-result').style.display = 'block';
             document.getElementById('new-course-form-actions').style.display = 'none';
@@ -11601,8 +11760,22 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
         let brunoLastSpokenText = '';
         let brunoSpeechUtterance = null;
         let brunoResumeClassOnClose = false;
+        let isStudentProfileRequired = false;
         let mouthInterval = null;
         let gazeInterval = null;
+
+        function initializeLessonContextDisclosure() {
+            const details = document.getElementById('lesson-context');
+            const toggleLabel = document.getElementById('lesson-context-toggle-label');
+            if (!details || !toggleLabel) return;
+            details.open = localStorage.getItem('aula_lesson_context_collapsed') !== 'true';
+            const updateToggleLabel = () => {
+                toggleLabel.textContent = details.open ? '▾ Info de clase' : '▸ Info de clase';
+                localStorage.setItem('aula_lesson_context_collapsed', String(!details.open));
+            };
+            updateToggleLabel();
+            details.addEventListener('toggle', updateToggleLabel);
+        }
 
         function updateLessonChromeUI() {
             const c = getActiveCourse();
@@ -11962,7 +12135,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
         }
 
         function isKnownMaleVoice(nameLower) {
-            return /jorge|alonso|alvaro|álvaro|tomas|tomás|juan|raul|raúl|pablo|gonzalo|rodrigo|emilio|male|hombre/i.test(nameLower);
+            return /es-(?:mx-x-sfd|us-x-esd|es-x-eef|us-x-esf)|male|hombre|jorge|alonso|alvaro|álvaro|tomas|tomás|diego|carlos|juan|raul|raúl|pablo|gonzalo|rodrigo|emilio/i.test(nameLower);
         }
 
         function loadVoices() {
@@ -11999,6 +12172,10 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
 
         function chooseVoiceForProfile(prof, candidates) {
             if (!candidates.length) return null;
+            if (prof.gender === 'male') {
+                const maleVoice = candidates.find(v => isKnownMaleVoice(`${v.name} ${v.voiceURI || ''}`.toLowerCase()));
+                if (maleVoice) return maleVoice;
+            }
             for (const hint of prof.voicePriority) {
                 const match = candidates.find(v => v.name.toLowerCase().includes(hint));
                 if (match) return match;
@@ -12030,7 +12207,9 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             if (!esVoices.length) return;
 
             const naturalEs = esVoices.filter(isNaturalVoice).sort((a, b) => a.name.localeCompare(b.name));
-            let chosen = getDistinctNaturalVoice(teacherKey, naturalEs);
+            let chosen = prof.gender === 'male'
+                ? chooseVoiceForProfile(prof, naturalEs)
+                : getDistinctNaturalVoice(teacherKey, naturalEs);
 
             if (!chosen) {
                 chosen = chooseVoiceForProfile(prof, esVoices);
@@ -12293,6 +12472,12 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             stopTalkingAnimation();
         }
 
+        function stripForeignVoiceTags(text) {
+            return String(text || '')
+                .replace(/\[VOZ:[a-z]{2}-[a-z]{2}\]/gi, '')
+                .replace(/\[\/VOZ\]/gi, '');
+        }
+
         function resolveStudentName(text) {
             const studentName = notebook.studentProfile.firstName.trim() || 'estudiante';
             return String(text || '').replace(/\{\{NOMBRE\}\}|\{NOMBRE\}/gi, studentName);
@@ -12357,7 +12542,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
         function speakWithTeacher(textToSpeak, options = {}) {
             cancelCurrentSpeech();
             const speechGeneration = teacherSpeechGeneration;
-            textToSpeak = resolveStudentName(textToSpeak);
+            textToSpeak = stripForeignVoiceTags(resolveStudentName(textToSpeak));
             if (!textToSpeak || !textToSpeak.trim()) {
                 if (options.onEnd) options.onEnd();
                 return;
@@ -12366,10 +12551,24 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             utter.rate = parseFloat(document.getElementById('speed-range').value) || 1.0;
 
             const vIdx = document.getElementById('voice-select').value;
-            const chosenVoice = voices[vIdx];
+            const teacher = TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+            const spanishVoices = voices.filter(voice => /^es(?:-|$)/i.test(voice.lang || ''));
+            const maleSpanishVoices = spanishVoices.filter(voice =>
+                isKnownMaleVoice(`${voice.name} ${voice.voiceURI || ''}`.toLowerCase())
+            );
+            let chosenVoice = voices[vIdx];
+            if (teacher.gender === 'male' && maleSpanishVoices.length &&
+                (!chosenVoice || !isKnownMaleVoice(`${chosenVoice.name} ${chosenVoice.voiceURI || ''}`.toLowerCase()))) {
+                chosenVoice = chooseVoiceForProfile(teacher, maleSpanishVoices);
+            }
+            const useLowerMalePitch = teacher.gender === 'male' && maleSpanishVoices.length === 0;
+            utter.lang = chosenVoice?.lang || 'es-MX';
+            if (useLowerMalePitch) utter.pitch = 0.78;
             if (chosenVoice) {
                 utter.voice = chosenVoice;
-                utter.pitch = isNaturalVoice(chosenVoice) ? 1.0 : (TEACHERS[currentTeacherKey].pitch || 1.0);
+                if (!useLowerMalePitch) {
+                    utter.pitch = isNaturalVoice(chosenVoice) ? 1.0 : (teacher.pitch || 1.0);
+                }
             }
 
             utter.onstart = () => {
@@ -12386,6 +12585,28 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             utter.onend = finishSpeech;
             utter.onerror = finishSpeech;
             synth.speak(utter);
+        }
+
+        function speakForeignPhrase(langCode, text) {
+            if (!window.speechSynthesis || !String(text || '').trim()) return;
+            const language = String(langCode || '').trim();
+            if (!/^[a-z]{2}-[a-z]{2}$/i.test(language)) return;
+            const baseLanguage = language.split('-')[0].toLowerCase();
+            const availableVoices = window.speechSynthesis.getVoices();
+            const matchingVoices = availableVoices
+                .filter(voice => String(voice.lang || '').toLowerCase().startsWith(baseLanguage))
+                .sort((a, b) => {
+                    const exactA = a.lang.toLowerCase() === language.toLowerCase() ? 1 : 0;
+                    const exactB = b.lang.toLowerCase() === language.toLowerCase() ? 1 : 0;
+                    if (exactA !== exactB) return exactB - exactA;
+                    const naturalA = isNaturalVoice(a) ? 1 : 0;
+                    const naturalB = isNaturalVoice(b) ? 1 : 0;
+                    return naturalB - naturalA;
+                });
+            const utterance = new SpeechSynthesisUtterance(String(text));
+            utterance.lang = language;
+            if (matchingVoices[0]) utterance.voice = matchingVoices[0];
+            window.speechSynthesis.speak(utterance);
         }
 
         document.getElementById('speed-range').addEventListener('input', (e) => {
@@ -12533,6 +12754,48 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 .replace(/\\\]/g, '$$');
         }
 
+        function extractForeignVoiceTokens(text) {
+            const tokens = [];
+            const cleanText = String(text || '').replace(
+                /\[VOZ:([a-z]{2}-[a-z]{2})\]([\s\S]*?)\[\/VOZ\]/gi,
+                (_, langCode, phrase) => {
+                    tokens.push({ langCode, phrase });
+                    return `@@VOICE_${tokens.length - 1}@@`;
+                }
+            );
+            return { text: cleanText, tokens };
+        }
+
+        function createLanguageAudioChipHtml(langCode, phrase) {
+            const code = /^[a-z]{2}-[A-Z]{2}$/i.test(langCode)
+                ? `${langCode.slice(0, 2).toLowerCase()}-${langCode.slice(3, 5).toUpperCase()}`
+                : '';
+            if (!code) return escapeHtml(phrase);
+            const jsPhrase = String(phrase)
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/\r/g, '\\r')
+                .replace(/\n/g, '\\n')
+                .replace(/\u2028/g, '\\u2028')
+                .replace(/\u2029/g, '\\u2029');
+            const onclick = `event.stopPropagation(); speakForeignPhrase('${code}', '${jsPhrase}')`
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+            const visiblePhrase = escapeHtml(phrase);
+            const ariaPhrase = visiblePhrase.replace(/"/g, '&quot;');
+            return `<button type="button" class="lang-audio-chip" aria-label="Escuchar ${ariaPhrase}" onclick="${onclick}">🔊 ${visiblePhrase}</button>`;
+        }
+
+        function renderForeignVoiceTokens(html, tokens, enabled = true) {
+            return String(html || '').replace(/@@VOICE_(\d+)@@/g, (_, tokenIndex) => {
+                const token = tokens[Number(tokenIndex)];
+                if (!token) return '';
+                return enabled ? createLanguageAudioChipHtml(token.langCode, token.phrase) : escapeHtml(token.phrase);
+            });
+        }
+
         function formatMarkdownLine(line, linksAsActions = false) {
             if (/^<table\b/i.test(String(line || '').trim())) {
                 return htmlTableToSafeHtml(line);
@@ -12544,6 +12807,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
 
             const mathTokens = [];
             const linkTokens = [];
+            const extractedVoice = extractForeignVoiceTokens(line);
             const makeLinkToken = (rawUrl) => {
                 const safeUrl = normalizeVisualResourceUrl(rawUrl);
                 if (!safeUrl) return '';
@@ -12551,7 +12815,8 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 const index = linkTokens.push(`<a class="class-resource-link" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Abrir recurso">Ir</a>`) - 1;
                 return `@@LINK_${index}@@`;
             };
-            let temp = line.replace(/\$\$[\s\S]+?\$\$|\$[^\$]+?\$/g, (m) => {
+            let temp = extractedVoice.text;
+            temp = temp.replace(/\$\$[\s\S]+?\$\$|\$[^\$]+?\$/g, (m) => {
                 mathTokens.push(m);
                 return `@@MATH_${mathTokens.length - 1}@@`;
             });
@@ -12584,9 +12849,8 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 .replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.25);padding:1px 5px;border-radius:4px;">$1</code>');
 
             temp = temp.replace(/@@MATH_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)]);
-            return linksAsActions
-                ? temp.replace(/@@LINK_(\d+)@@/g, (_, idx) => linkTokens[Number(idx)])
-                : temp;
+            if (linksAsActions) temp = temp.replace(/@@LINK_(\d+)@@/g, (_, idx) => linkTokens[Number(idx)]);
+            return renderForeignVoiceTokens(temp, extractedVoice.tokens, linksAsActions);
         }
 
         function animateChalkWriting(blockEl) {
@@ -12823,7 +13087,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
         }
 
         function textToClassSpeech(rawBlock) {
-            let clean = removeLatexTextCommands(normalizeExternalMathMarkup(rawBlock))
+            let clean = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(rawBlock)))
                 .replace(/^#+\s*/gm, '')
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1')
@@ -12856,7 +13120,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
         }
 
         function textToDictationSpeech(rawChunk, speakPunctuation) {
-            let speech = removeLatexTextCommands(normalizeExternalMathMarkup(rawChunk))
+            let speech = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(rawChunk)))
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1');
             const mathSpoken = [];
@@ -12999,7 +13263,7 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 div.className = 'chalk-block' + (isCurrent ? ' active-idea' : '');
                 div.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(resolveStudentName(classBlocks[i])), true);
                 div.onclick = (event) => {
-                    if (event.target instanceof Element && event.target.closest('a')) return;
+                    if (event.target instanceof Element && event.target.closest('a, .lang-audio-chip')) return;
                     jumpToClassBlock(i);
                 };
                 board.appendChild(div);
@@ -13538,8 +13802,13 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
                 for (let i = 0; i < countToShow; i++) {
                     const isAct = (dictStarted && i === dictIndex);
                     const cls = 'dict-chunk-span' + (isAct ? ' active-chunk' : '') + (isImportantChunk(dictChunks[i]) ? ' key-point' : '');
-                    const formatted = escapeHtml(normalizeExternalMathMarkup(resolveStudentName(dictChunks[i])))
-                        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+                    const extractedVoice = extractForeignVoiceTokens(
+                        normalizeExternalMathMarkup(resolveStudentName(dictChunks[i]))
+                    );
+                    const formatted = renderForeignVoiceTokens(
+                        escapeHtml(extractedVoice.text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'),
+                        extractedVoice.tokens
+                    );
                     const cursorHtml = isAct ? '<span class="chalk-cursor"></span>' : '';
                     htmlParts.push(`<span class="${cls}" onclick="dictationJump(${i})">${formatted}${cursorHtml}</span>`);
                 }
@@ -13576,8 +13845,13 @@ No escribas ahora el desarrollo completo de todas las clases. Primero entrega pe
             const processed = textToDictationSpeech(chunk, speakPunct);
             const important = isImportantChunk(chunk);
 
-            focusEl.innerHTML = escapeHtml(normalizeExternalMathMarkup(resolveStudentName(chunk)))
-                .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+            const extractedVoice = extractForeignVoiceTokens(
+                normalizeExternalMathMarkup(resolveStudentName(chunk))
+            );
+            focusEl.innerHTML = renderForeignVoiceTokens(
+                escapeHtml(extractedVoice.text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'),
+                extractedVoice.tokens
+            );
             renderMathSmart(focusEl);
 
             document.getElementById('dict-block-counter').textContent = `Bloque ${dictIndex + 1} de ${dictChunks.length}`;
@@ -15021,6 +15295,10 @@ Reglas estrictas:
         }
 
         function closeModal(id) {
+            if (id === 'modal-advisor' && (isStudentProfileRequired || isStudentProfileIncomplete())) {
+                isStudentProfileRequired = true;
+                return;
+            }
             if (id === 'modal-lib-study') silenceClara();
             if (id === 'modal-visual-resources') clearPastedVisualResource();
             if (id === 'modal-new-course') pendingStudyPlanLink = null;
@@ -16435,7 +16713,27 @@ REGLAS DE CONTENIDO:
                 profile.progression ? `Progresión didáctica: ${profile.progression}` : '',
                 learningStyle ? `Estilo de enseñanza de la materia: ${learningStyle}` : ''
             ].filter(Boolean);
-            return lines.length ? `\nPerfil curricular de la materia:\n${lines.join('\n')}` : '';
+            const languageContext = buildTargetLanguagePromptContext(course);
+            return `${lines.length ? `\nPerfil curricular de la materia:\n${lines.join('\n')}` : ''}${languageContext}`;
+        }
+
+        function buildTargetLanguagePromptContext(course) {
+            const code = String(course?.targetLanguage || '').trim();
+            if (!code) return '';
+            const languageLabels = {
+                'ja-JP': 'japonés',
+                'en-US': 'inglés',
+                'fr-FR': 'francés',
+                'de-DE': 'alemán',
+                'it-IT': 'italiano',
+                'pt-BR': 'portugués',
+                'ko-KR': 'coreano',
+                'zh-CN': 'chino mandarín'
+            };
+            const japaneseSpecific = code === 'ja-JP'
+                ? ' En japonés, incluye también Romaji y las formas escritas pertinentes en Hiragana, Katakana o Kanji.'
+                : '';
+            return `\nIDIOMA A APRENDER: ${languageLabels[code] || code} (${code}). Para cada palabra o frase nueva, incluye su pronunciación aproximada en español junto a ella. Envuelve exactamente cada palabra o frase en el idioma objetivo con [VOZ:${code}]texto en idioma objetivo[/VOZ]; no alteres el código ni traduzcas el contenido dentro de la etiqueta.${japaneseSpecific}`;
         }
 
         function getEffectiveLearningStyle(course) {
@@ -16847,6 +17145,22 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
         const BRUNO_GUIDE_TOPICS = [
             {
+                keywords: ['cuenta', 'cuentas', 'solicitar cuenta', 'aprobacion', 'aprobación', 'administrador', 'gist', 'sincronizar', 'sincronizacion', 'nube'],
+                answer: 'En la pantalla inicial, inicia sesión o elige «Solicitar cuenta nueva». La primera cuenta registrada es administradora; las cuentas nuevas posteriores esperan su aprobación. El administrador puede autorizarlas desde «👥 Gestionar alumnos». Con conexión, el cuaderno de la cuenta se carga y sincroniza automáticamente en su archivo de GitHub Gist; sin conexión, la copia local del navegador sigue disponible.'
+            },
+            {
+                keywords: ['gemini', 'google ai studio', 'groq', 'api key', 'api keys', 'llave api', 'llaves', 'clave'],
+                answer: 'Abre ⚙️ IA. Crea una llave Gemini en https://aistudio.google.com/apikey y pégala en el campo Gemini; si quieres, configura también una llave Groq como respaldo. Ambas se guardan en el almacenamiento local de este dispositivo; el guardado del cuaderno las excluye y no las sube a GitHub Gist.'
+            },
+            {
+                keywords: ['diagnostico', 'diagnóstico', 'unidad 0', 'bases previas', 'nivel educativo'],
+                answer: 'Al intentar crear una materia puedes elegir crearla directamente o evaluar tu nivel. El diagnóstico opcional contiene seis preguntas y propone ajustes del nivel y conocimientos previos que podrían formar una Unidad 0 aplicada a esa materia. Puedes borrar individualmente o quitar todas las recomendaciones antes de aplicar el resultado.'
+            },
+            {
+                keywords: ['modo idiomas', 'idioma a aprender', 'japones', 'japonés', 'pronunciacion', 'pronunciación', 'voz nativa', 'aleman', 'alemán', 'frances', 'francés', 'coreano', 'chino'],
+                answer: 'Al crear una materia o editar su perfil, elige un valor en «Idioma a aprender (opcional)». En ese modo, las clases pueden mostrar cada expresión nueva con pronunciación aproximada escrita; las etiquetas de audio aparecen como botones 🔊 en el pizarrón para escuchar la frase con una voz disponible del idioma objetivo. Para japonés también se incluye Romaji y escritura japonesa.'
+            },
+            {
                 keywords: ['materia', 'temario', 'curso', 'profesor', 'curriculum'],
                 answer: 'Para crear una materia: 1) Entra a Dirección y pulsa «Proponer nueva materia». 2) Indica nombre, nivel y extensión; puedes añadir alcance, estilo y enlace al cuaderno. 3) Elige «Crear Materia con IA Interna» (usa tu IA configurada) o copia el prompt a una IA externa y pega su respuesta. 4) Pulsa «Armar Materia Automáticamente». 5) En «Administrar temarios» revisa el perfil, bibliografía y clases. El profesor sugerido queda asignado en la puerta, pero puedes cambiarlo ahí.'
             },
@@ -16868,7 +17182,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             },
             {
                 keywords: ['configurar ia', 'configuracion de ia', 'llave api', 'api key', 'groq', 'modelo gemini', 'ia interna'],
-                answer: 'Para habilitar la IA interna, pulsa ⚙️ IA en el salón o la configuración disponible en la aplicación. Guarda una llave compatible de Gemini o Groq y el modelo que deseas usar. Las claves quedan en el almacenamiento local de este navegador; no las pegues en preguntas para Bruno ni las incluyas en respaldos compartidos. Si no configuras una llave, puedes usar los prompts externos sin consumir créditos de esta app.'
+                answer: 'Abre ⚙️ IA. Crea tu llave Gemini gratis en Google AI Studio (https://aistudio.google.com/apikey) y pégala en el campo Gemini; puedes añadir una llave de Groq como respaldo. Las llaves se guardan en localStorage de este dispositivo y el guardado del cuaderno las excluye, así que no se suben al Gist ni a las copias del cuaderno. Si no configuras una llave, puedes copiar prompts y usar una IA externa.'
             },
             {
                 keywords: ['mi perfil', 'perfil personal', 'estilo de aprendizaje', 'nivel educativo', 'intereses', 'nombre del estudiante'],
@@ -16906,7 +17220,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 .map(topic => ({ topic, score: topic.keywords.reduce((score, keyword) => score + (normalized.includes(normalizeBrunoQuestion(keyword)) ? 1 : 0), 0) }))
                 .sort((a, b) => b.score - a.score)[0];
             if (best?.score) return best.topic.answer;
-            return 'Puedo orientarte sobre materias y temarios, generación de clases, Biblioteca y PDFs, dinamismo y dudas, exámenes o copias .txt. Dime cuál de esas funciones quieres usar y te doy los pasos desde el menú correspondiente.';
+            return 'Puedo orientarte sobre cuentas y sincronización del cuaderno, llaves de IA, diagnóstico y Unidad 0, Modo Idiomas, materias y temarios, clases, Biblioteca, exámenes o copias .txt. Dime cuál función quieres usar y te doy los pasos desde el menú correspondiente.';
         }
 
         function answerBrunoOffline(question) {
@@ -16960,7 +17274,22 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             button.disabled = true;
             status.textContent = 'Bruno está consultando el manual de la aplicación...';
             try {
-                const manual = `MANUAL OPERATIVO REAL DEL AULA VIRTUAL\n- Pasillo: cada puerta representa una materia; allí se elige o cambia su profesor. Dirección permite crear materias y administrar temarios.\n- Materias: el formulario acepta nivel, extensión, perfil, estilo y un enlace de cuaderno. El prompt estricto solicita temario y bibliografía; el importador arma las clases automáticamente y sugiere profesor por disciplina.\n- Salón: conserva fases 1 (clase), 2 (reto) y 3 (resumen/dictado), con reproducción, pausa, edición, preguntas sorpresa de un banco local y examen. Copiar prompts a una IA externa no usa créditos de esta app; la opción IA interna usa Gemini o Groq configurados desde ⚙️ IA.\n- Levantar la Mano: registra dudas, opiniones, referencias de Mochila/Biblioteca y clases anteriores; ofrece respuesta interna, prompt externo o nota sin respuesta. Se incluye en Mis Dudas y el resumen.\n- Biblioteca: registra libros, artículos, revistas y apuntes; admite PDF local, búsqueda, lectura, notas e investigación. La ficha puede prestarse a una clase. Los PDF permanecen en el navegador; un PDF escaneado requiere OCR para extraer texto.\n- Mochila: guarda apuntes y referencias a clases.\n- Exámenes: se crean por alcance; importar desde IA externa y calificar preguntas con clave se hace localmente.\n- Perfil: Mi Perfil permite editar nombre, apellidos, género para la conjugación, nivel, estilo de aprendizaje, intereses y dinamismo.\n- Respaldo: autoguardado del cuaderno en el navegador; Administrar temarios permite vincular, descargar y volver a abrir un .txt. El .txt contiene JSON estructurado; no incluye los PDF.\n- Asesor Bruno: perfil, tour y guía local funcionan sin conexión; la consulta con IA solo se habilita con una llave configurada.\nResponde en español, paso a paso, con el nombre del estudiante (${getStudentName()}). No inventes botones ni capacidades; si la pregunta sale del manual, dilo con claridad y orienta a la sección más cercana.`;
+                const manual = `MANUAL OPERATIVO REAL DEL AULA VIRTUAL
+- Pasillo: cada puerta representa una materia; allí se elige o cambia su profesor. Dirección permite crear materias y administrar temarios.
+- Materias: el formulario acepta nivel, extensión, perfil, estilo y un enlace de cuaderno. El prompt estricto solicita temario y bibliografía; el importador arma las clases automáticamente y sugiere profesor por disciplina.
+- Diagnóstico previo: antes de crear una materia puedes crearla directamente o evaluar tu nivel con seis preguntas. Puedes ajustar el nivel y seleccionar las recomendaciones que formarán la Unidad 0 aplicada a la materia.
+- Modo Idiomas: en el perfil de cada materia selecciona japonés, inglés, francés, alemán u otro idioma disponible. Las clases pueden incluir pronunciación escrita y botones 🔊 en el pizarrón para escuchar las frases con voz del idioma objetivo.
+- Cuentas y nube: solicita una cuenta nueva desde la pantalla inicial; las cuentas de estudiantes requieren aprobación del administrador. Con internet, cada cuenta carga y sincroniza automáticamente su cuaderno en su archivo de GitHub Gist. Sin conexión sigue disponible la copia local del navegador.
+- Llaves de IA: configura Gemini en Google AI Studio (https://aistudio.google.com/apikey) y, opcionalmente, Groq como respaldo en ⚙️ IA. Las llaves se guardan en localStorage de este dispositivo y el guardado del cuaderno las excluye; no se suben al Gist.
+- Salón: conserva fases 1 (clase), 2 (reto) y 3 (resumen/dictado), con reproducción, pausa, edición, preguntas sorpresa de un banco local y examen. Copiar prompts a una IA externa no usa créditos de esta app; la opción IA interna usa Gemini o Groq configurados desde ⚙️ IA.
+- Levantar la Mano: registra dudas, opiniones, referencias de Mochila/Biblioteca y clases anteriores; ofrece respuesta interna, prompt externo o nota sin respuesta. Se incluye en Mis Dudas y el resumen.
+- Biblioteca: registra libros, artículos, revistas y apuntes; admite PDF local, búsqueda, lectura, notas e investigación. La ficha puede prestarse a una clase. Los PDF permanecen en el navegador; un PDF escaneado requiere OCR para extraer texto.
+- Mochila: guarda apuntes y referencias a clases.
+- Exámenes: se crean por alcance; importar desde IA externa y calificar preguntas con clave se hace localmente.
+- Perfil: Mi Perfil permite editar nombre, apellidos, género para la conjugación, nivel, estilo de aprendizaje, intereses y dinamismo.
+- Respaldo: autoguardado del cuaderno en el navegador; Administrar temarios permite vincular, descargar y volver a abrir un .txt. El .txt contiene JSON estructurado; no incluye los PDF.
+- Asesor Bruno: perfil, tour y guía local funcionan sin conexión; la consulta con IA solo se habilita con una llave configurada.
+Responde en español, paso a paso, con el nombre del estudiante (${getStudentName()}). No inventes botones ni capacidades; si la pregunta sale del manual, dilo con claridad y orienta a la sección más cercana.`;
                 let answer;
                 if (localAiEnabled) {
                     const course = getActiveCourse();
@@ -16991,6 +17320,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
         }
 
         function selectAdvisorTab(tab) {
+            if (isStudentProfileIncomplete()) {
+                isStudentProfileRequired = true;
+                tab = 'profile';
+                document.getElementById('btn-advisor-finish').style.display = 'none';
+            }
             document.querySelectorAll('[data-advisor-tab]').forEach(button => {
                 const active = button.dataset.advisorTab === tab;
                 button.classList.toggle('active', active);
@@ -17012,8 +17346,37 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             selectAdvisorTab('profile');
         }
 
+        function isStudentProfileIncomplete() {
+            const profile = notebook?.studentProfile || {};
+            return !String(profile.firstName || '').trim() || !String(profile.lastName || '').trim();
+        }
+
+        function enforceRequiredStudentProfile() {
+            const wasRequired = isStudentProfileRequired ||
+                Boolean(document.getElementById('btn-advisor-close')?.hidden);
+            isStudentProfileRequired = isStudentProfileIncomplete();
+            if (isStudentProfileRequired) {
+                if (document.getElementById('modal-advisor')) openAdvisorModal(true, 'profile');
+                return true;
+            }
+            const closeButton = document.getElementById('btn-advisor-close');
+            if (closeButton) closeButton.hidden = false;
+            const notice = document.getElementById('student-profile-required-notice');
+            if (notice) notice.hidden = true;
+            const modal = document.getElementById('modal-advisor');
+            if (wasRequired && modal?.classList.contains('open')) {
+                if (notebook.studentProfile.onboardingCompleted) closeModal('modal-advisor');
+                else openAdvisorModal(true, 'profile');
+            }
+            return false;
+        }
+
         function openAdvisorModal(firstEntry = false, initialTab = 'help') {
             const profile = notebook.studentProfile;
+            const requiredProfile = isStudentProfileIncomplete();
+            isStudentProfileRequired = requiredProfile;
+            firstEntry = firstEntry || requiredProfile;
+            if (requiredProfile) initialTab = 'profile';
             document.getElementById('stu-first-name').value = profile.firstName || '';
             document.getElementById('stu-last-name').value = profile.lastName || '';
             document.getElementById('stu-gender').value = profile.gender || 'neutral';
@@ -17023,9 +17386,13 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             document.getElementById('stu-learning-preferences').value = profile.learningPreferences || '';
             document.getElementById('stu-dynamism-level').value = profile.dynamismLevel || 'normal';
             document.getElementById('btn-advisor-save').style.display = firstEntry ? '' : (profile.onboardingCompleted ? 'none' : '');
-            document.getElementById('btn-advisor-finish').style.display = firstEntry ? '' : 'none';
+            document.getElementById('btn-advisor-finish').style.display = requiredProfile ? 'none' : (firstEntry ? '' : 'none');
             document.getElementById('btn-advisor-guide').style.display = profile.onboardingCompleted ? '' : 'none';
             document.getElementById('btn-advisor-edit').style.display = profile.onboardingCompleted ? '' : 'none';
+            const closeButton = document.getElementById('btn-advisor-close');
+            if (closeButton) closeButton.hidden = requiredProfile;
+            const notice = document.getElementById('student-profile-required-notice');
+            if (notice) notice.hidden = !requiredProfile;
             selectAdvisorTab(firstEntry ? 'profile' : initialTab);
             updateBrunoAiAvailability();
             openModal('modal-advisor');
@@ -17688,8 +18055,14 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const firstNameChanged = firstName !== notebook.studentProfile.firstName;
             if (!firstName || !lastName) {
                 document.getElementById('advisor-profile-status').textContent = 'Escribe tu nombre y apellidos para continuar.';
+                isStudentProfileRequired = isStudentProfileIncomplete();
+                if (isStudentProfileRequired) {
+                    document.getElementById('btn-advisor-close').hidden = true;
+                    document.getElementById('student-profile-required-notice').hidden = false;
+                }
                 return;
             }
+            const previousStudentProfile = { ...notebook.studentProfile };
             Object.assign(notebook.studentProfile, {
                 firstName,
                 lastName,
@@ -17698,12 +18071,17 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 learningStyle: document.getElementById('stu-learning-style').value,
                 interests: document.getElementById('stu-interests').value.trim(),
                 learningPreferences: document.getElementById('stu-learning-preferences').value.trim(),
-                dynamismLevel: document.getElementById('stu-dynamism-level').value
+                dynamismLevel: document.getElementById('stu-dynamism-level').value,
+                onboardingCompleted: true
             });
             if (!saveNotebookToBrowser(true)) {
+                Object.assign(notebook.studentProfile, previousStudentProfile);
                 document.getElementById('advisor-profile-status').textContent = 'No se pudo guardar el perfil en este navegador.';
                 return;
             }
+            isStudentProfileRequired = false;
+            document.getElementById('btn-advisor-close').hidden = false;
+            document.getElementById('student-profile-required-notice').hidden = true;
             document.getElementById('advisor-profile-status').textContent = '✅ Perfil guardado.';
             if (typeof syncDynamicControls === 'function') syncDynamicControls();
             if (firstNameChanged) refreshAllLessonViews();
@@ -17712,6 +18090,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         }
 
         function finishAdvisorOnboarding() {
+            if (isStudentProfileIncomplete()) {
+                isStudentProfileRequired = true;
+                document.getElementById('advisor-profile-status').textContent = 'Escribe tu nombre y apellidos para comenzar.';
+                selectAdvisorTab('profile');
+                return;
+            }
             notebook.studentProfile.onboardingCompleted = true;
             if (!saveNotebookToBrowser(true)) {
                 notebook.studentProfile.onboardingCompleted = false;
@@ -17726,6 +18110,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             return `Actúa como diseñador curricular experto. Diseña únicamente el perfil y temario de la materia indicada; adapta la profundidad y cantidad de clases a su extensión.
 MATERIA: ${data.name}
 NIVEL: ${data.level}
+${data.targetLanguage ? `IDIOMA A APRENDER: ${data.targetLanguage}\n${buildTargetLanguagePromptContext({ targetLanguage: data.targetLanguage })}` : ''}
 TIPO Y EXTENSIÓN OBLIGATORIA: ${data.programType}
 PAÍS: ${data.country || 'No especificado'}
 PLAN CURRICULAR: ${data.curriculum || 'General'}
@@ -17762,6 +18147,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 name: document.getElementById('new-course-name').value.trim(),
                 level: document.getElementById('new-course-level').value.trim(),
                 levelDetail: document.getElementById('new-course-level-detail').value.trim(),
+                targetLanguage: document.getElementById('new-course-target-language').value,
                 country: document.getElementById('new-course-country').value.trim(),
                 curriculum: document.getElementById('new-course-curriculum').value.trim(),
                 scope: document.getElementById('new-course-profile-scope').value.trim(),
@@ -17837,6 +18223,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 id,
                 name: data.name,
                 level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
+                targetLanguage: data.targetLanguage || '',
                 country: data.country,
                 curriculum: data.curriculum,
                 programType: data.programType,
@@ -17979,6 +18366,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             const bibliography = Array.isArray(course.bibliography) ? course.bibliography : [];
             const context = `ESTUDIANTE: usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante; redacta naturalmente sin marcas de género (por ejemplo, "imagina que..." u "observa..."). Nivel: ${student.educationLevel}; estilo personal: ${student.learningStyle}; estilo efectivo para esta materia: ${getEffectiveLearningStyle(course)}; intereses: ${student.interests || 'no indicados'}; preferencias personales de aprendizaje: ${student.learningPreferences || 'no indicadas'}.
 MATERIA: ${course.name}; nivel: ${course.level || 'no indicado'}; extensión: ${course.programType || 'no indicada'}.
+${buildTargetLanguagePromptContext(course)}
 PERFIL DE MATERIA: alcance ${course.profile?.scope || 'no indicado'}; prerrequisitos ${course.profile?.prerequisites || 'no indicados'}; resultados ${course.profile?.outcomes || 'no indicados'}; progresión ${course.profile?.progression || 'no indicada'}.
 ${bibliography.length ? `BIBLIOGRAFÍA GUARDADA (recomienda solo estas obras, no inventes páginas ni enlaces):\n${bibliography.map(item => `- ${item.title}; ${item.author}; ${item.year || 'año no indicado'}; ${item.type}; temas: ${item.notes || 'no indicados'}`).join('\n')}` : 'No hay bibliografía guardada para esta materia.'}
 UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title}; objetivo: ${lesson.objective || 'no especificado'}.
@@ -19655,6 +20043,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             }
             courseModal.classList.remove('study-plan-prompt-view');
             document.getElementById('new-course-name').value = route.title || '';
+            document.getElementById('new-course-target-language').value = '';
             const level = document.getElementById('new-course-level');
             const matchingLevel = findClosestCourseOption(level, route.level);
             if (matchingLevel) {
@@ -19766,7 +20155,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                         <button class="btn" type="button" data-bruno-control="pause" onclick="pauseBrunoSpeech()" hidden>⏸ Pausar</button>
                         <button class="btn" type="button" data-bruno-control="resume" onclick="resumeBrunoSpeech()" hidden>▶ Reanudar</button>
                         <button class="btn" type="button" data-bruno-control="stop" onclick="silenceAdvisor()">⏹ Detener</button>
-                        <button class="btn" type="button" onclick="closeModal('modal-advisor')">✕</button></div></div>
+                        <button class="btn" id="btn-advisor-close" type="button" onclick="closeModal('modal-advisor')">✕</button></div></div>
                     <div class="modal-body"><div class="advisor-voice-status" id="bruno-voice-status" aria-live="polite">Bruno está listo</div><div class="advisor-layout">
                         <aside class="advisor-stage"><svg class="prof-svg" id="bruno-svg" viewBox="0 0 240 380" xmlns="http://www.w3.org/2000/svg" aria-label="Asesor Bruno">
                             <path d="M81 226h36v126H82zm43 0h36v126h-36z" fill="#1e293b"/><path d="M82 347h34v15q-20 12-44 3l4-11zm42 0h34l9 18q-25 8-43-3z" fill="#0f172a"/>
@@ -19795,6 +20184,10 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo funcionan el dinamismo, levantar la mano y conectar clases?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo funcionan el dinamismo, levantar la mano y conectar clases?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo funcionan los exámenes y calificar offline?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo funcionan los exámenes y calificar offline?</button>
                                     <button class="advisor-faq-button" type="button" data-question="¿Cómo guardo y respaldo mi cuaderno .txt?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo guardo y respaldo mi cuaderno (.txt)?</button>
+                                    <button class="advisor-faq-button" type="button" data-question="¿Cómo solicito una cuenta y sincronizo mi cuaderno?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo solicito una cuenta y sincronizo mi cuaderno?</button>
+                                    <button class="advisor-faq-button" type="button" data-question="¿Cómo configuro Gemini y Groq sin subir mis llaves?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo configuro Gemini y Groq sin subir mis llaves?</button>
+                                    <button class="advisor-faq-button" type="button" data-question="¿Qué hace el diagnóstico previo y la Unidad 0?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Qué hace el diagnóstico previo y la Unidad 0?</button>
+                                    <button class="advisor-faq-button" type="button" data-question="¿Cómo uso el Modo Idiomas y escucho la pronunciación?" onclick="answerBrunoQuickQuestion(this.dataset.question)">¿Cómo uso el Modo Idiomas y escucho la pronunciación?</button>
                                 </div>
                                 <label class="advisor-question-label" for="bruno-help-question">Escríbele tu duda a Bruno sobre cómo usar la escuela
                                     <textarea id="bruno-help-question" rows="3" placeholder="Por ejemplo: ¿cómo relaciono una pregunta con una clase anterior?"></textarea>
@@ -19810,6 +20203,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                 <div class="advisor-profile-card">
                                     <h4>📋 Solicitud / Ficha de Inscripción Estudiantil</h4>
                                     <p>Estos datos personalizan tus clases y el trato de tu profesor.</p>
+                                    <p id="student-profile-required-notice" class="info-box" role="status" hidden>Para comenzar, Nombre y Apellidos son obligatorios. Completa ambos campos y pulsa «Guardar perfil».</p>
                                 </div>
                                 <div class="advisor-form advisor-profile-form">
                                     <label>Nombre o cómo te llamamos *<input id="stu-first-name" autocomplete="given-name"></label>
@@ -19874,6 +20268,10 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                 <div class="advisor-step-card"><strong>Paso 2 · Materia:</strong> Elige la extensión. Usa IA interna o copia el prompt estricto a tu IA favorita y pega la respuesta para armarla.</div>
                                 <div class="advisor-step-card"><strong>Paso 3 · Fases:</strong> En Administrar temarios o en el salón usa Fase 1, Fase 2 y Fase 3 para copiar prompts o generarlos con IA interna.</div>
                                 <div class="advisor-step-card"><strong>Paso 4 · Clase:</strong> Regresa al pasillo, elige a tu profesor en la puerta del salón y entra a tu clase dinámica.</div>
+                                <div class="advisor-step-card"><strong>Cuentas y nube:</strong> Solicita una cuenta desde el inicio; espera la aprobación del administrador. Con internet, el cuaderno se carga y sincroniza automáticamente en tu cuenta.</div>
+                                <div class="advisor-step-card"><strong>Llaves de IA:</strong> Configura Gemini desde Google AI Studio y Groq como respaldo en ⚙️ IA. Las llaves se guardan en este dispositivo y se excluyen del cuaderno sincronizado.</div>
+                                <div class="advisor-step-card"><strong>Diagnóstico:</strong> Antes de crear una materia puedes evaluar tu nivel. Revisa las bases recomendadas y decide cuáles incluir como Unidad 0 aplicada a la materia.</div>
+                                <div class="advisor-step-card"><strong>Modo Idiomas:</strong> Selecciona japonés, inglés, francés, alemán u otro idioma en el perfil de la materia. El pizarrón puede mostrar pronunciación escrita y botones 🔊 para escuchar con voz nativa.</div>
                                 </div><button class="btn btn-cyan" type="button" onclick="showAdvisorGuide()">🔊 Volver a escuchar el tour</button>
                             </section>
                         </div>
@@ -19881,6 +20279,25 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                     <div class="modal-footer advisor-actions"><button class="btn" id="btn-advisor-guide" type="button" onclick="showAdvisorGuide()">📖 Ver tour</button><button class="btn" id="btn-advisor-edit" type="button" onclick="showAdvisorForm()">✏️ Editar perfil</button><button class="btn btn-cyan" id="btn-advisor-save" type="button" onclick="saveAdvisorProfile()">💾 Guardar perfil</button><button class="btn btn-cyan" id="btn-advisor-finish" type="button" onclick="finishAdvisorOnboarding()">🏫 Cerrar tour</button></div>
                 </div>`;
             document.body.appendChild(modal);
+            modal.addEventListener('click', event => {
+                if (event.target !== modal) return;
+                if (isStudentProfileIncomplete()) {
+                    event.preventDefault();
+                    isStudentProfileRequired = true;
+                    return;
+                }
+                closeBrunoModal();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key !== 'Escape' || !modal.classList.contains('open')) return;
+                if (isStudentProfileIncomplete()) {
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    isStudentProfileRequired = true;
+                    return;
+                }
+                closeBrunoModal();
+            });
 
             const lobbyButton = document.getElementById('btn-lobby-advisor');
             if (lobbyButton) lobbyButton.addEventListener('click', () => openAdvisorModal(false, 'profile'));
@@ -19956,7 +20373,8 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 if (radio.checked) updateV5PastePhase(parseInt(radio.value, 10));
             });
             renderSavedStudyPlans();
-            if (!notebook.studentProfile.onboardingCompleted) openAdvisorModal(true);
+            if (currentUser && isStudentProfileIncomplete()) enforceRequiredStudentProfile();
+            else if (currentUser && !notebook.studentProfile.onboardingCompleted) openAdvisorModal(true);
         }
 
         async function copyDynamicBankPrompt() {
@@ -20144,6 +20562,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             loadVoices();
             const activeCourse = getActiveCourse();
             selectTeacher(activeCourse && TEACHERS[activeCourse.teacherKey] ? activeCourse.teacherKey : 'mateo');
+            initializeLessonContextDisclosure();
             scheduleNaturalBlink();
             updateNetworkStatus();
             updateSaveButtonState();
@@ -20159,7 +20578,17 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             });
         });
     </script>
-    <script>if ('serviceWorker' in navigator) { navigator.serviceWorker.register('./sw.js').catch(() => {}); }</script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            let reloadedForControllerChange = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (reloadedForControllerChange) return;
+                reloadedForControllerChange = true;
+                window.location.reload();
+            });
+            navigator.serviceWorker.register('./sw.js').catch(() => { });
+        }
+    </script>
 </body>
 
 </html>
