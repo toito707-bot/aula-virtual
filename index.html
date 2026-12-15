@@ -3657,7 +3657,7 @@
 
         .library-shelf {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            grid-template-columns: 1fr;
             align-content: start;
             gap: 7px;
             flex: 0 0 auto;
@@ -21064,6 +21064,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
         function openLibraryShelf() {
             expandSelectedLibraryDetail = false;
             selectedLibraryItemId = '';
+            document.getElementById('library-search').value = '';
+            document.getElementById('library-filter').value = 'all';
             const readerSelect = document.getElementById('library-reader-item');
             if (readerSelect) readerSelect.value = '';
             openModal('modal-lib-shelf');
