@@ -3754,6 +3754,12 @@
             font-weight: 700;
         }
 
+        .library-shelf-meta {
+            color: #4b3320;
+            font-size: .73rem;
+            line-height: 1.3;
+        }
+
         .library-shelf-author {
             color: #4b3320;
             font-size: .78rem;
@@ -3781,6 +3787,30 @@
             white-space: normal;
             overflow-wrap: anywhere;
             background: #fffdf7;
+        }
+
+        #modal-lib-shelf .library-detail > summary {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            cursor: pointer;
+            color: #2e1f14;
+            list-style-position: inside;
+        }
+
+        #modal-lib-shelf .library-detail > summary strong {
+            font-size: .95rem;
+        }
+
+        #modal-lib-shelf .library-detail > summary span {
+            color: #4b3320;
+            font-size: .76rem;
+        }
+
+        #modal-lib-shelf .library-detail-expanded {
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px solid #d5bd98;
         }
 
         #modal-lib-shelf .library-detail {
@@ -6118,7 +6148,7 @@
                         </svg>
                         <span class="library-plaque">💻 Registrar libro o artículo</span>
                     </button>
-                    <button class="library-furniture-button" type="button" onclick="openModal('modal-lib-shelf')"
+                    <button class="library-furniture-button" type="button" onclick="openLibraryShelf()"
                         aria-label="Abrir la estantería">
                         <span class="library-item-count" id="library-scene-count">0</span>
                         <svg viewBox="0 0 360 310" role="img" aria-label="Librero de madera lleno de libros">
@@ -6303,9 +6333,9 @@
                         </select></div>
                     <div id="library-shelf-count" class="library-shelf-count" aria-live="polite"></div>
                     <div id="library-shelf" class="library-shelf" aria-live="polite"></div>
-                    <div id="library-detail" class="library-detail">
-                        <p>Selecciona un documento para ver su ficha.</p>
-                    </div>
+                    <details id="library-detail" class="library-detail">
+                        <summary><strong>Selecciona un documento</strong><span>Ver ficha completa</span></summary>
+                    </details>
                     <div class="library-loan">
                         <label>Prestar a materia<select id="library-loan-course" class="std-select"
                                 onchange="updateLibraryLoanLessons()"></select></label>
@@ -8997,6 +9027,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
         let editingLibraryItemId = '';
         let selectedPendingLibraryReference = null;
         let pendingLibraryRegistrationReference = null;
+        let expandSelectedLibraryDetail = false;
         let libraryPdfObjectUrl = '';
         let libraryPdfObjectBookId = '';
         let libraryLastRoute = null;
@@ -10958,7 +10989,9 @@ ${objectiveHtml}
             selectedPendingLibraryReference = null;
             selectedLibraryItemId = item.id;
             closeModal('modal-syllabus');
+            expandSelectedLibraryDetail = true;
             renderLibraryShelf();
+            expandSelectedLibraryDetail = false;
             openModal('modal-lib-shelf');
             setLibraryStatus(`Ficha de Biblioteca abierta · Folio ${getLibraryItemFolio(item)}.`);
         }
@@ -11011,6 +11044,7 @@ ${objectiveHtml}
             selectedPendingLibraryReference = null;
             renderCourseBibliography(course);
             openCourseBibliographyLibraryItem(libraryItem.id);
+            setLibraryStatus(`✅ Referencia enlazada con la ficha «${libraryItem.title}» · Folio ${getLibraryItemFolio(libraryItem)}.`);
         }
 
         function queueCourseBibliographyForLibrary(entryId) {
@@ -20918,6 +20952,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 return;
             }
             selectedPendingLibraryReference = { courseId, entryId };
+            expandSelectedLibraryDetail = false;
+            const detail = document.getElementById('library-detail');
+            if (detail) detail.open = false;
             const query = [
                 pending.entry.title,
                 pending.entry.author,
@@ -20995,13 +21032,14 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 const folio = document.createElement('span');
                 folio.className = 'library-shelf-folio';
                 folio.textContent = `Folio ${getLibraryItemFolio(item)}`;
-                const author = document.createElement('span');
-                author.className = 'library-shelf-author';
-                author.textContent = item.author ? `✍️ ${item.author}` : 'Autoría no indicada';
-                const snippet = document.createElement('span');
-                snippet.className = 'library-shelf-snippet';
-                snippet.textContent = getLibraryItemSnippet(item) || 'Sin resumen disponible.';
-                button.append(typeLabel, title, folio, author, snippet);
+                const meta = document.createElement('span');
+                meta.className = 'library-shelf-meta';
+                meta.textContent = [
+                    item.author || 'Autoría no indicada',
+                    item.year || '',
+                    item.area || ''
+                ].filter(Boolean).join(' · ');
+                button.append(typeLabel, title, folio, meta);
                 button.addEventListener('click', () => selectLibraryItem(item.id));
                 shelf.appendChild(button);
             });
@@ -21013,6 +21051,14 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             renderLibraryItemOptions();
             renderLibraryDetail();
             renderLibraryStudyInfo();
+        }
+
+        function openLibraryShelf() {
+            expandSelectedLibraryDetail = false;
+            const detail = document.getElementById('library-detail');
+            if (detail) detail.open = false;
+            renderLibraryShelf();
+            openModal('modal-lib-shelf');
         }
 
         function safeLibraryHtml(text) {
@@ -21200,8 +21246,10 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             const detail = document.getElementById('library-detail');
             const item = getSelectedLibraryItem();
             if (!detail) return;
+            const shouldOpen = detail.open || expandSelectedLibraryDetail;
             if (!item) {
-                detail.innerHTML = '<p>Selecciona un documento para ver su ficha e historial.</p>';
+                detail.open = false;
+                detail.innerHTML = '<summary><strong>Selecciona un documento</strong><span>Ver ficha completa</span></summary>';
                 return;
             }
             const pending = selectedPendingLibraryReference
@@ -21210,7 +21258,12 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     selectedPendingLibraryReference.entryId
                 )
                 : null;
-            detail.innerHTML = `<h4>${escapeHtml(item.title)}</h4>
+            detail.innerHTML = `<summary>
+                    <strong>${escapeHtml(item.title)}</strong>
+                    <span>${escapeHtml(getLibraryPublicationLabel(item.type))} · ${escapeHtml(item.author || 'Autoría no indicada')}${item.year ? ` · ${escapeHtml(item.year)}` : ''}</span>
+                    <span>Área: ${escapeHtml(item.area || '—')}</span>
+                </summary>
+                <div class="library-detail-expanded">
                 <p><strong>Folio:</strong> ${escapeHtml(getLibraryItemFolio(item))}</p>
                 <p><strong>Tipo:</strong> ${escapeHtml(getLibraryPublicationLabel(item.type))} · <strong>Autoría:</strong> ${escapeHtml(item.author || 'No indicada')} · <strong>Año:</strong> ${escapeHtml(item.year || 'No indicado')}</p>
                 <p><strong>Área / nivel:</strong> ${escapeHtml(item.area || '—')} / ${escapeHtml(item.level || '—')}</p>
@@ -21242,7 +21295,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 <button class="btn" id="btn-library-save-notes" type="button">Guardar notas</button>
                 <button class="btn" id="btn-library-take-study" type="button">🪑 Llevar a la mesa de estudio</button>
                 <h4 style="margin-top:12px">Historial de investigación</h4>
-                <div id="library-detail-history" class="library-research-history-list"></div>`;
+                <div id="library-detail-history" class="library-research-history-list"></div>
+                </div>`;
+            detail.open = shouldOpen;
             renderMathSmart(detail.querySelector('.library-math-content'));
             renderLibraryResearchHistory(item, 'library-detail-history');
             const pdfButton = document.getElementById('btn-library-open-pdf');
@@ -21405,7 +21460,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             selectedLibraryItemId = itemId;
             const select = document.getElementById('library-reader-item');
             if (select && select.value !== itemId) select.value = itemId;
+            expandSelectedLibraryDetail = true;
             renderLibraryShelf();
+            expandSelectedLibraryDetail = false;
             if (document.getElementById('modal-lib-study').classList.contains('open')) {
                 const item = getSelectedLibraryItem();
                 if (item && item.pdfBookId) {
