@@ -7171,6 +7171,9 @@
                         <button class="btn btn-cyan" type="button" onclick="generateCourseSyllabusPrompt()">📋 Generar / Copiar prompt de temario</button>
                     </div>
                     <textarea id="course-profile-syllabus-prompt" rows="8" hidden aria-label="Prompt de temario generado"></textarea>
+                    <textarea id="course-profile-v5-response" rows="5"
+                        placeholder="Pega aquí la respuesta con etiquetas [PROFESOR]... [TEMARIO]... [/BIBLIOGRAFIA]"></textarea>
+                    <button class="btn btn-cyan" type="button" onclick="applyStrictResponseToActiveCourse()">📥 Aplicar respuesta a esta materia</button>
                     <span id="course-profile-prompt-status" class="backpack-status" aria-live="polite"></span>
                     <details class="course-bibliography-details">
                         <summary id="course-bibliography-summary">📚 Literatura recomendada de esta materia (0)
@@ -9731,6 +9734,7 @@ ${objectiveHtml}
                     'course-profile-learning-style',
                     'course-profile-target-language',
                     'course-profile-study-plan-period',
+                    'course-profile-v5-response',
                     'course-bibliography-title',
                     'course-bibliography-author',
                     'course-bibliography-year',
@@ -10258,6 +10262,7 @@ ${objectiveHtml}
 
         function changeActiveCourse(courseId) {
             notebook.activeCourseId = courseId;
+            document.getElementById('course-profile-v5-response').value = '';
             const course = getActiveCourse();
             if (!course) {
                 refreshAllLessonViews();
@@ -10344,18 +10349,23 @@ ${objectiveHtml}
                 return;
             }
             const profile = course.profile || {};
-            const prompt = buildNewCourseSyllabusPrompt(
-                course.name,
-                course.level || 'No indicado',
-                course.country || '',
-                course.curriculum || '',
-                profile,
-                course.learningStyle || '',
-                course.programType || '',
-                course.diagnosticResult || null,
-                course.targetLanguage || '',
-                course
-            );
+            const prompt = buildStrictCoursePrompt({
+                name: course.name,
+                level: course.level || 'No indicado',
+                levelDetail: '',
+                targetLanguage: course.targetLanguage || '',
+                country: course.country || '',
+                curriculum: course.curriculum || '',
+                scope: profile.scope || '',
+                prerequisites: profile.prerequisites || '',
+                outcomes: profile.outcomes || '',
+                progression: profile.progression || '',
+                diagnosticResult: course.diagnosticResult || null,
+                programType: course.programType || 'Curso completo de aprendizaje (10 a 16 clases)',
+                learningStyle: course.learningStyle || notebook.studentProfile.learningStyle,
+                sourcesWorkspaceUrl: course.sourcesWorkspaceUrl || '',
+                studyPlanContext: buildStudyPlanContextForCourse(course)
+            });
             const promptField = document.getElementById('course-profile-syllabus-prompt');
             promptField.value = prompt;
             promptField.hidden = false;
@@ -19319,6 +19329,39 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             return { entries, invalidUrlCount };
         }
 
+        function parseStrictCourseSyllabus(syllabus) {
+            const course = { units: [], lessons: [] };
+            const lines = String(syllabus || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            lines.forEach(line => {
+                const parsed = parseNumberedSyllabusLine(line);
+                if (!parsed) throw new Error(`Línea de temario no reconocida: "${line}"`);
+                if (parsed.parts.length === 1) {
+                    findOrCreateUnit(course, parsed.parts[0], parsed.title);
+                    return;
+                }
+                const unit = findOrCreateUnit(course, parsed.parts[0], '');
+                const subunit = findOrCreateSubunit(
+                    unit,
+                    parsed.parts.slice(0, 2).join('.'),
+                    parsed.parts.length === 2 ? parsed.title : '',
+                    parsed.introduction
+                );
+                if (parsed.parts.length === 2) {
+                    if (parsed.introduction) subunit.introduction = parsed.introduction;
+                    return;
+                }
+                const lesson = createBlankLesson(createUniqueId('lesson'), parsed.title);
+                lesson.objective = parsed.objective;
+                lesson.unitId = unit.id;
+                lesson.subunitId = subunit.id;
+                course.lessons.push(lesson);
+            });
+            if (!course.lessons.length) {
+                throw new Error('El temario no contiene clases con código de tres niveles (por ejemplo, 0.1.1).');
+            }
+            return course;
+        }
+
         function createCourseFromStrictResponse(data, rawText) {
             const cleaned = String(rawText || '').replace(/^```[a-z]*\s*|\s*```$/gi, '').trim();
             const syllabus = strictTag(cleaned, 'TEMARIO');
@@ -19371,27 +19414,9 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                     configurable: true
                 });
             }
-            const lines = syllabus.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-            lines.forEach((line, index) => {
-                const parsed = parseNumberedSyllabusLine(line);
-                if (!parsed) throw new Error(`Línea de temario no reconocida: "${line}"`);
-                if (parsed.parts.length === 1) {
-                    findOrCreateUnit(course, parsed.parts[0], parsed.title);
-                    return;
-                }
-                const unit = findOrCreateUnit(course, parsed.parts[0], '');
-                const subunit = findOrCreateSubunit(unit, parsed.parts.slice(0, 2).join('.'), parsed.parts.length === 2 ? parsed.title : '', parsed.introduction);
-                if (parsed.parts.length === 2) {
-                    if (parsed.introduction) subunit.introduction = parsed.introduction;
-                    return;
-                }
-                const lesson = createBlankLesson(createUniqueId('lesson'), parsed.title);
-                lesson.objective = parsed.objective;
-                lesson.unitId = unit.id;
-                lesson.subunitId = subunit.id;
-                course.lessons.push(lesson);
-            });
-            if (!course.lessons.length) throw new Error('El temario no contiene clases con código de tres niveles (por ejemplo, 0.1.1).');
+            const hierarchy = parseStrictCourseSyllabus(syllabus);
+            course.units = hierarchy.units;
+            course.lessons = hierarchy.lessons;
             course.activeLessonId = course.lessons[0].id;
             const previousCourseId = notebook.activeCourseId;
             const studyPlanLink = applyPendingStudyPlanLink(course);
@@ -19409,6 +19434,100 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             renderSubjectLobby();
             renderSavedStudyPlans();
             return course;
+        }
+
+        function applyStrictResponseToActiveCourse() {
+            const course = getActiveCourse();
+            const status = document.getElementById('course-profile-prompt-status');
+            if (!course) {
+                status.textContent = 'Selecciona una materia antes de aplicar la respuesta.';
+                return;
+            }
+            const cleaned = String(document.getElementById('course-profile-v5-response').value || '')
+                .replace(/^```[a-z]*\s*|\s*```$/gi, '')
+                .trim();
+            const syllabus = strictTag(cleaned, 'TEMARIO');
+            if (!syllabus) {
+                status.textContent = 'La respuesta no contiene el bloque [TEMARIO]...[/TEMARIO].';
+                return;
+            }
+
+            try {
+                const hierarchy = parseStrictCourseSyllabus(syllabus);
+                const currentProfile = course.profile || {};
+                const profile = {
+                    scope: strictTag(cleaned, 'ALCANCE') || currentProfile.scope || '',
+                    prerequisites: strictTag(cleaned, 'PRERREQUISITOS') || currentProfile.prerequisites || '',
+                    outcomes: strictTag(cleaned, 'RESULTADOS') || currentProfile.outcomes || '',
+                    progression: strictTag(cleaned, 'PROGRESION') || currentProfile.progression || ''
+                };
+                const recommendations = course.diagnosticResult?.completed
+                    ? course.diagnosticResult.recommendations.map(item => `Unidad 0 aplicada a la materia: ${item}`)
+                    : [];
+                recommendations.forEach(recommendation => {
+                    if (!profile.prerequisites.includes(recommendation)) {
+                        profile.prerequisites = [profile.prerequisites, recommendation].filter(Boolean).join('\n');
+                    }
+                });
+                const requestedTeacherKey = normalizeTeacherKey(strictTag(cleaned, 'PROFESOR'));
+                const teacherKey = TEACHERS[requestedTeacherKey]
+                    ? requestedTeacherKey
+                    : recommendTeacherForCourse(course.name, profile.scope);
+                const hasBibliographyBlock = /\[BIBLIOGRAFIA\][\s\S]*?\[\/BIBLIOGRAFIA\]/i.test(cleaned);
+                const bibliography = hasBibliographyBlock
+                    ? parseCourseBibliographyBlock(strictTag(cleaned, 'BIBLIOGRAFIA'))
+                    : null;
+                const previousLessons = Array.isArray(course.lessons) ? course.lessons : [];
+                const matchedLessons = new Set();
+                const lessons = hierarchy.lessons.map(incoming => {
+                    const existing = previousLessons.find(candidate =>
+                        !matchedLessons.has(candidate) &&
+                        normalizeCourseOptionText(candidate.title) === normalizeCourseOptionText(incoming.title)
+                    );
+                    if (!existing) return incoming;
+                    matchedLessons.add(existing);
+                    return {
+                        ...existing,
+                        title: incoming.title,
+                        objective: incoming.objective,
+                        unitId: incoming.unitId,
+                        subunitId: incoming.subunitId
+                    };
+                });
+                const previous = {
+                    teacherKey: course.teacherKey,
+                    profile: course.profile,
+                    units: course.units,
+                    lessons: course.lessons,
+                    activeLessonId: course.activeLessonId,
+                    bibliography: course.bibliography
+                };
+                course.teacherKey = teacherKey;
+                course.profile = profile;
+                course.units = hierarchy.units;
+                course.lessons = lessons;
+                course.activeLessonId = lessons.some(lesson => lesson.id === previous.activeLessonId)
+                    ? previous.activeLessonId
+                    : lessons[0].id;
+                if (bibliography) course.bibliography = bibliography.entries;
+
+                if (!saveNotebookToBrowser(true)) {
+                    Object.assign(course, previous);
+                    status.textContent = 'No se pudo guardar la materia; se conservaron sus datos anteriores.';
+                    return;
+                }
+                selectTeacher(course.teacherKey);
+                refreshAllLessonViews();
+                renderSyllabusModalList();
+                renderSubjectLobby();
+                renderSavedStudyPlans();
+                const bibliographyNotice = bibliography?.invalidUrlCount
+                    ? ` Se omitieron ${bibliography.invalidUrlCount} URL no válidas de la bibliografía.`
+                    : '';
+                status.textContent = `✅ Materia actualizada: ${lessons.length} clases aplicadas.${bibliographyNotice}`;
+            } catch (error) {
+                status.textContent = `No se pudo aplicar la respuesta: ${error.message}`;
+            }
         }
 
         function courseFormStatus(text, isError = false) {
