@@ -8705,7 +8705,7 @@
                 <button class="btn" type="button" onclick="closeModal('modal-study-plans')" aria-label="Cerrar">✕</button>
             </div>
             <div class="modal-body">
-                <div class="info-box">Diseña un plan de estudio por etapas, módulos o semestres. Puedes generar las materias con IA interna o con una IA externa.</div>
+                <div class="info-box">Diseña un plan de estudio por etapas, módulos o semestres. Las materias research pueden aparecer hasta dos veces y únicamente en el último periodo de cierre; en Cursos o Estudio personal, solo bajo solicitud expresa.</div>
                 <div class="advisor-plan-form">
                     <div class="full">
                         <label for="plan-topic">¿Qué tema o proyecto quieres dominar? *</label>
@@ -21519,10 +21519,10 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 ? `ORGANIZACIÓN SERIADA OBLIGATORIA: organiza las materias por ${getStudyPlanPeriodUnit(interview.structure).toLowerCase()} en orden, usando periodos numéricos consecutivos desde 1 hasta ${interview.duration}. Para cada materia, decide individualmente si necesita una previa específica: incluye "prerequisiteCourseName" con el nombre exacto de esa materia o "" cuando sea libre. No asignes automáticamente una previa a todas las materias; deja libres las demás del mismo semestre/periodo. Una previa debe aparecer antes que la materia dependiente en el orden de "courses" y no puede estar en un periodo posterior. Cada materia debe incluir "period" (número), "periodLabel" (por ejemplo, "${getStudyPlanPeriodLabel(interview.structure, 1)}") y "prerequisiteCourseName".`
                 : 'MATERIAS LIBRES: las materias no dependen unas de otras. Incluye period y periodLabel para ordenarlas visualmente y asigna siempre "prerequisiteCourseName": "".';
             const researchInstruction = ({
-                maestria: 'En Maestría / Posgrado y Doctorado incluye Seminario de Investigación / Tesis en los últimos semestres.',
-                carrera: 'En Licenciatura incluye Seminario de Investigación / Proyecto de Titulación en los últimos semestres.',
-                carrera_tecnica: 'En TSU incluye Proyecto Integrador / Memoria Técnica en el último semestre.',
-                diplomado: 'En Diplomado incluye Tesina / Proyecto Final Aplicado en el último módulo.',
+                maestria: 'En Maestría / Posgrado y Doctorado puedes incluir Seminario de Investigación / Tesis únicamente en el último semestre.',
+                carrera: 'En Licenciatura puedes incluir Seminario de Investigación / Proyecto de Titulación únicamente en el último semestre.',
+                carrera_tecnica: 'En TSU puedes incluir Proyecto Integrador / Memoria Técnica únicamente en el último semestre.',
+                diplomado: 'En Diplomado puedes incluir Tesina / Proyecto Final Aplicado únicamente en el último módulo.',
                 curso: 'No incluyas una materia de investigación, salvo solicitud expresa del estudiante.',
                 estudio_personal: 'No incluyas una materia de investigación, salvo solicitud expresa del estudiante.'
             })[interview.structure];
@@ -21545,7 +21545,7 @@ Estructura: ${structureConfig.label}
 Duración / periodos: ${interview.durationLabel}
 Materias seriadas: ${interview.serialized ? 'Sí' : 'No'}
 ${serializationInstruction}
-MATERIAS DE INVESTIGACIÓN: ${researchInstruction} Usa "courseMode":"research" únicamente para el seminario, tesis, tesina o proyecto final de cierre que corresponda. Todas las materias restantes deben llevar "courseMode":"standard". Si la entrevista solicita expresamente investigación para Curso o Estudio personal, marca solo esa materia final como research.
+MATERIAS DE INVESTIGACIÓN: ${researchInstruction} REGLA OBLIGATORIA: las materias con "courseMode":"research" NUNCA pueden aparecer antes del último periodo; solo se permiten en el periodo ${interview.duration} (period === interview.duration). En ese último periodo se permite un máximo de 2 materias research, nunca más de 2. Cualquier materia metodológica o de laboratorio de periodos intermedios debe clasificarse como "applied" o "core", nunca research. En Cursos y Estudio personal solo incluye research si el estudiante lo solicitó expresamente, y únicamente en el último periodo. Todas las demás materias deben llevar "courseMode":"standard".
 CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.
 
 PERFIL DEL ESTUDIANTE
@@ -21662,6 +21662,19 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 throw new Error('No encontré un bloque JSON válido con al menos una materia. Revisa [PLAN_ESTUDIO_JSON]...[/PLAN_ESTUDIO_JSON].');
             }
 
+            const rawResearchCourses = parsed.courses.filter(course =>
+                course && typeof course === 'object' && !Array.isArray(course) && course.courseMode === 'research'
+            );
+            const explicitResearchRequest = /\b(investigaci[oó]n|tesis|tesina|proyecto de titulaci[oó]n|proyecto integrador|memoria t[eé]cnica)\b/i
+                .test(interview?.goalTopic || '');
+            const researchStructureAllowed = ['diplomado', 'carrera_tecnica', 'carrera', 'maestria']
+                .includes(interview?.structure) || explicitResearchRequest;
+            if (rawResearchCourses.length > 2 ||
+                rawResearchCourses.some(course => Number(course.period) !== Number(interview?.duration)) ||
+                (rawResearchCourses.length && !researchStructureAllowed)) {
+                throw new Error('Las materias research solo se permiten hasta dos veces y únicamente en el último periodo de cierre. En Cursos o Estudio personal se requiere solicitud expresa.');
+            }
+
             const courses = parsed.courses.map((course, index) => {
                 if (!course || typeof course !== 'object' || Array.isArray(course)) {
                     throw new Error(`La materia ${index + 1} del Plan de Estudio no tiene un formato válido.`);
@@ -21696,18 +21709,6 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     createdCourseId: ''
                 };
             });
-            const researchIndexes = courses
-                .map((course, index) => course.courseMode === 'research' ? index : -1)
-                .filter(index => index >= 0);
-            const explicitResearchRequest = /\b(investigaci[oó]n|tesis|tesina|proyecto de titulaci[oó]n|proyecto integrador|memoria t[eé]cnica)\b/i
-                .test(interview?.goalTopic || '');
-            const researchStructureAllowed = ['diplomado', 'carrera_tecnica', 'carrera', 'maestria']
-                .includes(interview?.structure) || explicitResearchRequest;
-            if (researchIndexes.length > 1 ||
-                researchIndexes.some(index => index !== courses.length - 1) ||
-                (researchIndexes.length && !researchStructureAllowed)) {
-                throw new Error('Las materias research solo pueden aparecer una vez y como materia final de cierre en Diplomado, TSU, Licenciatura, Maestría o Doctorado; en Cursos o Estudio personal se requiere solicitud expresa.');
-            }
             if (interview?.serialized) {
                 courses.forEach(course => {
                     if (!course.prerequisiteCourseName) return;
