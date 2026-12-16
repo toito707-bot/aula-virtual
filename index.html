@@ -8931,6 +8931,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#3e2212",
                 gender: "male",
                 pitch: 1.0,
+                rateFactor: 1.0,
                 voicePriority: ["jorge", "alonso", "alvaro", "álvaro", "tomas", "tomás", "juan", "rodrigo", "gonzalo"]
             },
             elena: {
@@ -8950,6 +8951,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#432312",
                 gender: "female",
                 pitch: 1.02,
+                rateFactor: 0.99,
                 voicePriority: ["dalia", "elena", "elvira", "paloma", "beatriz", "camila", "salome", "salomé"]
             },
             arturo: {
@@ -8969,6 +8971,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#64748b",
                 gender: "male",
                 pitch: 0.96,
+                rateFactor: 0.97,
                 voicePriority: ["alvaro", "álvaro", "alonso", "tomas", "tomás", "gonzalo", "jorge", "pablo"]
             },
             sofia: {
@@ -8988,6 +8991,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#4a2813",
                 gender: "female",
                 pitch: 1.03,
+                rateFactor: 1.02,
                 voicePriority: ["paloma", "salome", "salomé", "camila", "dalia", "elvira", "andrea", "paulina", "sabina"]
             },
             luna: {
@@ -9007,6 +9011,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#312e81",
                 gender: "female",
                 pitch: 1.02,
+                rateFactor: 0.98,
                 voicePriority: ["elvira", "salome", "salomé", "camila", "sabina", "paloma", "dalia", "elena"]
             },
             leo: {
@@ -9026,6 +9031,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#3f2a1d",
                 gender: "male",
                 pitch: 0.99,
+                rateFactor: 1.03,
                 voicePriority: ["tomas", "tomás", "emilio", "pablo", "gonzalo", "rodrigo", "alonso", "raul", "raúl", "jorge", "juan"]
             },
             valeria: {
@@ -9045,6 +9051,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#573b2e",
                 gender: "female",
                 pitch: 1.03,
+                rateFactor: 1.01,
                 voicePriority: ["valeria", "dalia", "salome", "salomé", "camila", "elvira", "paloma", "google"]
             },
             gabriel: {
@@ -9064,6 +9071,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#44382d",
                 gender: "male",
                 pitch: 0.96,
+                rateFactor: 0.96,
                 voicePriority: ["gabriel", "diego", "gerardo", "sebastian", "sebastián", "luis", "carlos", "sergio", "enrique", "jorge"]
             },
             camila: {
@@ -9083,6 +9091,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#34251f",
                 gender: "female",
                 pitch: 1.04,
+                rateFactor: 1.04,
                 voicePriority: ["camila", "laura", "andrea", "paulina", "sabina", "dalia", "google"]
             },
             hector: {
@@ -9102,6 +9111,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#3d3027",
                 gender: "male",
                 pitch: 0.98,
+                rateFactor: 0.98,
                 voicePriority: ["hector", "héctor", "diego", "gerardo", "carlos", "sergio", "luis", "enrique", "jorge"]
             },
             claudia: {
@@ -9121,6 +9131,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 brows: "#3f2920",
                 gender: "female",
                 pitch: 1.05,
+                rateFactor: 1.05,
                 voicePriority: ["claudia", "paulina", "andrea", "salome", "salomé", "dalia", "paloma", "google"]
             }
         };
@@ -11692,6 +11703,7 @@ ${objectiveHtml}
             document.body.classList.add('classroom-mode');
             saveNotebookToBrowser(false);
             selectTeacher(course.teacherKey);
+            retryVoiceLoadOnClassEntry();
             refreshAllLessonViews();
             showTeacherAtBoard();
             speakClassroomWelcome();
@@ -11737,13 +11749,12 @@ ${objectiveHtml}
                 event.preventDefault();
                 event.stopPropagation();
             }
-            if (!classroomEntered || classroomExitInProgress || appMode !== 'class' || !classHasStarted ||
+            if (!classroomEntered || classroomExitInProgress || appMode !== 'class' ||
                 pausedForDoubt || document.querySelector('.modal-backdrop.open, .aux-drawer.open')) return;
             if (classPlaying) {
                 moveTeacherToOtherCorner();
                 return;
             }
-            if (!classIsPaused || (synth && synth.speaking)) return;
 
             const teacher = TEACHERS[currentTeacherKey];
             const phrase = chooseTeacherPhrase(currentTeacherKey);
@@ -11752,13 +11763,15 @@ ${objectiveHtml}
 
         function readTeacherCurriculum(event) {
             if (event) event.stopPropagation();
-            if (!classroomEntered || classroomExitInProgress || appMode !== 'class' || !classHasStarted ||
-                !classIsPaused || classPlaying || pausedForDoubt || (synth && synth.speaking) ||
+            if (!classroomEntered || classroomExitInProgress || appMode !== 'class' ||
+                classPlaying || pausedForDoubt ||
                 document.querySelector('.modal-backdrop.open, .aux-drawer.open')) return;
 
             const now = Date.now();
-            if (now - lastTeacherCurriculumTriggerAt < 1000) return;
+            const isClick = event?.type === 'click';
+            if (!isClick && now - lastTeacherCurriculumTriggerAt < 1000) return;
             lastTeacherCurriculumTriggerAt = now;
+            if (isClick) cancelCurrentSpeech();
             const teacher = TEACHERS[currentTeacherKey];
             speakWithTeacher(`${teacher.name}. ${teacher.profile}`, { pointToBoard: false });
         }
@@ -14630,14 +14643,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return /es-(?:mx-x-sfd|us-x-esd|es-x-eef|us-x-esf)|male|hombre|jorge|alonso|alvaro|álvaro|tomas|tomás|diego|carlos|juan|raul|raúl|pablo|gonzalo|rodrigo|emilio/i.test(nameLower);
         }
 
+        let voiceLoadRetryGeneration = 0;
+
         function loadVoices() {
-            voices = synth.getVoices();
-            if (!voices.length) return;
+            voices = synth ? Array.from(synth.getVoices() || []) : [];
+            if (!voices.length) return false;
 
             const sel = document.getElementById('voice-select');
+            if (!sel) return false;
             sel.innerHTML = '';
 
-            let esVoices = voices.filter(v => v.lang.toLowerCase().startsWith('es'));
+            let esVoices = voices.filter(v => /^es(?:-|$)/i.test(v.lang || ''));
             if (!esVoices.length) esVoices = [...voices];
 
             esVoices.sort((a, b) => {
@@ -14655,59 +14671,97 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 sel.appendChild(opt);
             });
 
-            autoPickNaturalVoice(TEACHERS[currentTeacherKey], currentTeacherKey);
+            autoPickNaturalVoice(currentTeacherKey);
+            return true;
         }
 
         if (synth.onvoiceschanged !== undefined) {
             synth.onvoiceschanged = loadVoices;
         }
 
+        function retryVoiceLoadOnClassEntry() {
+            const generation = ++voiceLoadRetryGeneration;
+            let attempt = 0;
+            let previousCount = -1;
+            let stableCount = 0;
+
+            const retry = () => {
+                if (generation !== voiceLoadRetryGeneration) return;
+                loadVoices();
+                const count = voices.length;
+                stableCount = count === previousCount ? stableCount + 1 : 0;
+                previousCount = count;
+                attempt += 1;
+                if (attempt < 5 && (!count || stableCount < 2)) {
+                    window.setTimeout(retry, 200 * attempt);
+                }
+            };
+
+            retry();
+        }
+
         function chooseVoiceForProfile(prof, candidates) {
             if (!candidates.length) return null;
-            if (prof.gender === 'male') {
-                const maleVoice = candidates.find(v => isKnownMaleVoice(`${v.name} ${v.voiceURI || ''}`.toLowerCase()));
-                if (maleVoice) return maleVoice;
-            }
-            for (const hint of prof.voicePriority) {
-                const match = candidates.find(v => v.name.toLowerCase().includes(hint));
-                if (match) return match;
-            }
+            const normalizeName = value => String(value || '').normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '').toLowerCase();
+            const naturalCandidates = candidates.filter(isNaturalVoice);
+            const voiceGroups = naturalCandidates.length
+                ? [naturalCandidates, candidates.filter(voice => !isNaturalVoice(voice))]
+                : [candidates];
+            const hints = Array.isArray(prof.voicePriority) ? prof.voicePriority : [];
 
-            return prof.gender === 'female'
-                ? (candidates.find(v => isKnownFemaleVoice(v.name.toLowerCase())) || candidates[0])
-                : (candidates.find(v => isKnownMaleVoice(v.name.toLowerCase()) || !isKnownFemaleVoice(v.name.toLowerCase())) || candidates[0]);
+            for (const group of voiceGroups) {
+                for (const hint of hints) {
+                    const normalizedHint = normalizeName(hint);
+                    const match = group.find(voice => normalizeName(voice.name).trim() === normalizedHint) ||
+                        group.find(voice => normalizeName(voice.name).includes(normalizedHint));
+                    if (match) return match;
+                }
+                const genderMatch = group.find(voice => {
+                    const name = `${voice.name} ${voice.voiceURI || ''}`.toLowerCase();
+                    return prof.gender === 'female'
+                        ? isKnownFemaleVoice(name)
+                        : isKnownMaleVoice(name);
+                });
+                if (genderMatch) return genderMatch;
+                if (group.length) return group[0];
+            }
+            return null;
         }
 
         function getDistinctNaturalVoice(teacherKey, naturalVoices) {
             const assigned = new Set();
-            let selected = null;
+            const assignments = new Map();
 
             Object.keys(TEACHERS).forEach(key => {
                 const prof = TEACHERS[key];
                 const available = naturalVoices.filter(voice => !assigned.has(voice));
                 const voice = chooseVoiceForProfile(prof, available) || chooseVoiceForProfile(prof, naturalVoices);
-                if (voice) assigned.add(voice);
-                if (key === teacherKey) selected = voice;
+                if (voice) {
+                    assignments.set(key, voice);
+                    if (available.includes(voice)) assigned.add(voice);
+                }
             });
 
-            return selected;
+            return assignments.get(teacherKey) || null;
         }
 
-        function autoPickNaturalVoice(prof, teacherKey = currentTeacherKey) {
-            if (!voices.length) return;
-            const esVoices = voices.filter(v => v.lang.toLowerCase().startsWith('es'));
+        function autoPickNaturalVoice(teacherKey = currentTeacherKey) {
+            if (!voices.length || !TEACHERS[teacherKey]) return;
+            const esVoices = voices.filter(v => /^es(?:-|$)/i.test(v.lang || ''));
             if (!esVoices.length) return;
 
-            const naturalEs = esVoices.filter(isNaturalVoice).sort((a, b) => a.name.localeCompare(b.name));
-            let chosen = prof.gender === 'male'
-                ? chooseVoiceForProfile(prof, naturalEs)
-                : getDistinctNaturalVoice(teacherKey, naturalEs);
-
+            const candidates = [...esVoices].sort((a, b) => {
+                const naturalDifference = Number(isNaturalVoice(b)) - Number(isNaturalVoice(a));
+                return naturalDifference || a.name.localeCompare(b.name);
+            });
+            let chosen = getDistinctNaturalVoice(teacherKey, candidates);
             if (!chosen) {
-                chosen = chooseVoiceForProfile(prof, esVoices);
+                chosen = chooseVoiceForProfile(TEACHERS[teacherKey], candidates);
             }
 
-            if (chosen) document.getElementById('voice-select').value = voices.indexOf(chosen);
+            const voiceSelect = document.getElementById('voice-select');
+            if (chosen && voiceSelect) voiceSelect.value = String(voices.indexOf(chosen));
         }
 
         function selectTeacher(key) {
@@ -14764,7 +14818,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('brow-r').setAttribute('stroke', p.brows);
 
             syncBoardTeacherAvatar();
-            autoPickNaturalVoice(p, key);
+            autoPickNaturalVoice(key);
             updateTeacherGaze(document.querySelector('.active-idea, .active-chunk'));
         }
 
@@ -15040,27 +15094,31 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
             const utter = new SpeechSynthesisUtterance(textToSpeak);
-            utter.rate = parseFloat(document.getElementById('speed-range').value) || 1.0;
-
-            const vIdx = document.getElementById('voice-select').value;
             const teacher = TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+            const baseRate = parseFloat(document.getElementById('speed-range').value) || 1.0;
+            utter.rate = baseRate * (teacher.rateFactor || 1.0);
+
+            const voiceSelect = document.getElementById('voice-select');
+            const selectedVoiceIndex = voiceSelect && voiceSelect.value !== ''
+                ? Number(voiceSelect.value)
+                : -1;
             const spanishVoices = voices.filter(voice => /^es(?:-|$)/i.test(voice.lang || ''));
             const maleSpanishVoices = spanishVoices.filter(voice =>
                 isKnownMaleVoice(`${voice.name} ${voice.voiceURI || ''}`.toLowerCase())
             );
-            let chosenVoice = voices[vIdx];
+            let chosenVoice = voices[selectedVoiceIndex];
             if (teacher.gender === 'male' && maleSpanishVoices.length &&
                 (!chosenVoice || !isKnownMaleVoice(`${chosenVoice.name} ${chosenVoice.voiceURI || ''}`.toLowerCase()))) {
                 chosenVoice = chooseVoiceForProfile(teacher, maleSpanishVoices);
             }
-            const useLowerMalePitch = teacher.gender === 'male' && maleSpanishVoices.length === 0;
+            const useLowerMalePitch = teacher.gender === 'male' && chosenVoice &&
+                isKnownFemaleVoice(`${chosenVoice.name} ${chosenVoice.voiceURI || ''}`.toLowerCase());
             utter.lang = chosenVoice?.lang || 'es-MX';
-            if (useLowerMalePitch) utter.pitch = 0.78;
+            utter.pitch = useLowerMalePitch
+                ? 0.78
+                : 1 + ((teacher.pitch || 1.0) - 1) * 0.65;
             if (chosenVoice) {
                 utter.voice = chosenVoice;
-                if (!useLowerMalePitch) {
-                    utter.pitch = isNaturalVoice(chosenVoice) ? 1.0 : (teacher.pitch || 1.0);
-                }
             }
 
             utter.onstart = () => {
@@ -15980,7 +16038,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const walker = document.getElementById('board-teacher-walker');
             const teacher = TEACHERS[currentTeacherKey];
             const teacherIsPlaying = classroomEntered && appMode === 'class' && classPlaying;
-            const teacherIsPaused = classroomEntered && appMode === 'class' && classHasStarted && classIsPaused && !classPlaying;
+            const teacherIsPaused = classroomEntered && appMode === 'class' && !classPlaying;
             document.body.classList.toggle(
                 'teacher-paused',
                 teacherIsPaused
@@ -15990,7 +16048,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const action = teacherIsPlaying
                     ? 'Está dando clase. Haz clic para que camine al otro lado del salón.'
                     : teacherIsPaused
-                        ? 'La clase está en pausa. Haz clic para escuchar una frase.'
+                        ? 'La clase no está reproduciéndose. Haz clic para escuchar una frase.'
                         : 'En clase podrás hacer clic para moverlo o, al pausar, escuchar una frase.';
                 walker.setAttribute('aria-label', `${teacher.name}, ${teacher.role}. ${action}`);
                 walker.setAttribute('aria-disabled', String(!teacherIsPlaying && !teacherIsPaused));
