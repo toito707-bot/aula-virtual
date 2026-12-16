@@ -16487,6 +16487,24 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
+        function scrollBoardToActiveBlock(board, activeElement) {
+            if (!board || !activeElement || !activeElement.isConnected) return;
+            const boardRect = board.getBoundingClientRect();
+            const activeRect = activeElement.getBoundingClientRect();
+            const targetTop = board.scrollTop + activeRect.top - boardRect.top -
+                (board.clientHeight - activeRect.height) / 2;
+            const maxScrollTop = Math.max(0, board.scrollHeight - board.clientHeight);
+            board.scrollTo({
+                top: Math.max(0, Math.min(maxScrollTop, targetTop)),
+                behavior: 'smooth'
+            });
+            window.setTimeout(() => {
+                if (activeElement.isConnected && activeElement.classList.contains('active-idea')) {
+                    updateTeacherGaze(activeElement);
+                }
+            }, 360);
+        }
+
         function renderClassBoard(animateActive = false) {
             if (activeTypewriterTimer) { clearInterval(activeTypewriterTimer); activeTypewriterTimer = null; }
             const board = document.getElementById('board-content');
@@ -16516,7 +16534,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     } else {
                         appendStaticChalkCursor(activeElement);
                     }
-                    activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    scrollBoardToActiveBlock(board, activeElement);
                 }
                 if (phaseForRender === 1) {
                     lessonForRender.savedBlockIndex = classIndex;
@@ -16600,7 +16618,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 } else {
                     appendStaticChalkCursor(activeElement);
                 }
-                activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                scrollBoardToActiveBlock(board, activeElement);
             }
 
             if (phase === 1) {
