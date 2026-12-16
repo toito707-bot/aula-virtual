@@ -1824,6 +1824,38 @@
             font-family: inherit;
         }
 
+        .voice-dictation-input {
+            width: 100%;
+            min-width: 0;
+            min-height: 44px;
+            max-height: 160px;
+            resize: none;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.45;
+            font-family: inherit;
+        }
+
+        .voice-dictation-control-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .voice-dictation-control-row > input,
+        .voice-dictation-control-row > textarea {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .voice-dictation-status {
+            margin-top: 5px;
+            color: #fca5a5;
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
         #doubt-drawer input::placeholder,
         #doubt-drawer textarea::placeholder {
             color: #94a3b8;
@@ -6432,8 +6464,8 @@
                             todo</button>
                     </article>
                     <article class="director-cork-card">
-                        <strong>🗣️ Voces de los Profesores</strong>
-                        <span>Asigna y prueba una voz para cada profesor.</span>
+                        <strong>🗣️ Voces de los Profesores y Asistentes</strong>
+                        <span>Asigna y prueba una voz para cada profesor o asistente.</span>
                         <button class="btn btn-cyan" type="button" onclick="openTeacherVoicesModal()">Configurar voces</button>
                     </article>
                 </div>
@@ -6686,8 +6718,19 @@
                                 autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://..."></label>
                         <label class="library-full">Resumen / texto pegado<textarea id="library-summary"
                                 rows="3"></textarea></label>
-                        <label class="library-full">Notas personales<textarea id="library-personal-notes"
-                                rows="2"></textarea></label>
+                        <div class="library-full">
+                            <label for="library-personal-notes">Notas personales</label>
+                            <div class="voice-dictation-control-row">
+                                <textarea id="library-personal-notes" class="voice-dictation-input" rows="2"
+                                    autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other"
+                                    oninput="autoResizeVoiceField(this)"></textarea>
+                                <button class="btn" type="button" aria-label="Dictar notas personales del libro"
+                                    onclick="toggleContinuousVoiceDictation('library-personal-notes', this)">🎤</button>
+                            </div>
+                            <div id="library-personal-notes-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                                🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                            </div>
+                        </div>
                         <label class="library-full">Adjuntar PDF (opcional)<input id="library-pdf" type="file"
                                 accept="application/pdf,.pdf"></label>
                     </div>
@@ -7661,13 +7704,13 @@
                             </select>
                         </label>
                         <div class="doubt-input-row">
-                            <textarea id="doubt-input" rows="2" autocomplete="off" autocorrect="off" spellcheck="true"
+                            <textarea id="doubt-input" class="voice-dictation-input" rows="2" autocomplete="off" autocorrect="off" spellcheck="true"
                                 data-form-type="other"
                                 placeholder="Escribe tu duda sobre este punto de la clase..."
-                                oninput="autoResizeDoubtInput(this)"
+                                oninput="autoResizeVoiceField(this)"
                                 onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askDoubtAI()}"></textarea>
                             <button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando"
-                                onclick="toggleVoiceInput('doubt-input', this)">🎤</button>
+                                onclick="toggleContinuousVoiceDictation('doubt-input', this)">🎤</button>
                         </div>
                         <div id="doubt-recording-status" role="status" aria-live="polite" hidden
                             style="margin-top:5px;color:#fca5a5;font-size:.78rem;font-weight:700;">
@@ -7770,22 +7813,51 @@
                         <details id="phase2-challenge-renewal" hidden>
                             <summary>🔄 Cambiar / Renovar solo el Reto (Paso 4)</summary>
                             <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+                                <div>
+                                    <label for="phase2-challenge-custom-instructions">Instrucción personalizada (opcional)</label>
+                                    <div class="voice-dictation-control-row">
+                                        <textarea id="phase2-challenge-custom-instructions" class="voice-dictation-input"
+                                            rows="2" autocomplete="off" autocorrect="off" spellcheck="true"
+                                            data-form-type="other" oninput="autoResizeVoiceField(this)"
+                                            placeholder="Indica el enfoque, dificultad o tipo de escenarios que prefieres."></textarea>
+                                        <button class="btn" type="button" aria-label="Dictar instrucción para renovar el reto"
+                                            onclick="toggleContinuousVoiceDictation('phase2-challenge-custom-instructions', this)">🎤</button>
+                                    </div>
+                                    <div id="phase2-challenge-custom-instructions-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                                        🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                                    </div>
+                                </div>
                                 <button class="btn btn-amber-outline" type="button" onclick="copyPhase2ChallengePrompt()">📋 Copiar Prompt para Nuevo Reto</button>
                                 <textarea id="phase2-challenge-prompt-preview" rows="5" readonly hidden
                                     aria-label="Prompt para renovar el reto de Fase 2"></textarea>
-                                <textarea id="phase2-challenge-replacement-input" rows="8"
-                                    placeholder="Pega aquí el nuevo ## Paso 4 y su bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA]"></textarea>
+                                <div class="voice-dictation-control-row">
+                                    <textarea id="phase2-challenge-replacement-input" class="voice-dictation-input" rows="8"
+                                        autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other"
+                                        oninput="autoResizeVoiceField(this)"
+                                        placeholder="Pega aquí el nuevo ## Paso 4 y su bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA]"></textarea>
+                                    <button class="btn" type="button" aria-label="Dictar personalización del reto"
+                                        title="Dictar personalización del reto"
+                                        onclick="toggleContinuousVoiceDictation('phase2-challenge-replacement-input', this)">🎤</button>
+                                </div>
+                                <div id="phase2-challenge-replacement-input-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                                    🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                                </div>
                                 <button class="btn btn-cyan" type="button" onclick="replacePhase2Challenge()">💾 Reemplazar solo el Reto</button>
                                 <div id="phase2-challenge-renewal-status" class="exam-status" aria-live="polite"></div>
                             </div>
                         </details>
                         <div id="grade-written-controls">
                         <div style="display:flex; align-items:flex-start; gap:6px;">
-                            <textarea id="grade-answer-input" rows="3"
+                            <textarea id="grade-answer-input" class="voice-dictation-input" rows="3" autocomplete="off"
+                                autocorrect="off" spellcheck="true" data-form-type="other"
                                 placeholder="Escribe aquí tus respuestas al ejercicio de la Fase 2..."
-                                style="flex:1;"></textarea>
+                                oninput="autoResizeVoiceField(this)" style="flex:1;"></textarea>
                             <button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando"
-                                onclick="toggleVoiceInput('grade-answer-input', this)">🎤</button>
+                                onclick="toggleContinuousVoiceDictation('grade-answer-input', this)">🎤</button>
+                        </div>
+                        <div id="grade-answer-recording-status" role="status" aria-live="polite" hidden
+                            style="margin-top:5px;color:#fca5a5;font-size:.78rem;font-weight:700;">
+                            🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
                         </div>
                         <div
                             style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;">
@@ -7875,9 +7947,17 @@
             <input type="text" id="backpack-note-title" placeholder="Idea importante de la clase"
                 oninput="scheduleSaveCurrentBackpackNote()" disabled>
             <label for="backpack-note-text">Notas</label>
-            <textarea id="backpack-note-text"
-                placeholder="Escribe sin detener la clase. Los cambios se guardan automáticamente."
-                oninput="scheduleSaveCurrentBackpackNote()" disabled></textarea>
+            <div class="voice-dictation-control-row">
+                <textarea id="backpack-note-text" class="voice-dictation-input" rows="4" autocomplete="off"
+                    autocorrect="off" spellcheck="true" data-form-type="other"
+                    placeholder="Escribe sin detener la clase. Los cambios se guardan automáticamente."
+                    oninput="autoResizeVoiceField(this); scheduleSaveCurrentBackpackNote()" disabled></textarea>
+                <button class="btn" id="backpack-note-dictation-button" type="button" aria-label="Dictar en el apunte"
+                    onclick="toggleContinuousVoiceDictation('backpack-note-text', this)" disabled>🎤</button>
+            </div>
+            <div id="backpack-note-text-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+            </div>
             <div class="backpack-note-actions">
                 <button class="btn" id="backpack-link-note" type="button" onclick="linkBackpackNoteToCurrentClass()"
                     disabled>🔗 Relacionar con esta clase</button>
@@ -7963,7 +8043,7 @@
     <div class="modal-backdrop" id="modal-teacher-voices">
         <section class="modal-card" style="width:min(720px, 100%);" role="dialog" aria-modal="true" aria-labelledby="modal-teacher-voices-title">
             <header class="modal-header">
-                <h3 id="modal-teacher-voices-title">🗣️ Voces de los Profesores</h3>
+                <h3 id="modal-teacher-voices-title">🗣️ Voces de los Profesores y Asistentes</h3>
                 <button class="btn" type="button" onclick="closeModal('modal-teacher-voices')" aria-label="Cerrar">✕</button>
             </header>
             <div class="modal-body" id="teacher-voice-list"></div>
@@ -8086,10 +8166,19 @@
                             <input id="course-profile-study-plan-period" type="text"
                                 placeholder="Ej. Semestre 1">
                         </label>
-                        <label>Alcance de la materia
-                            <textarea id="course-profile-scope" rows="3"
-                                placeholder="Qué temas y profundidad abarca"></textarea>
-                        </label>
+                        <div>
+                            <label for="course-profile-scope">Alcance de la materia</label>
+                            <div class="voice-dictation-control-row">
+                                <textarea id="course-profile-scope" class="voice-dictation-input" rows="3"
+                                    autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other"
+                                    oninput="autoResizeVoiceField(this)" placeholder="Qué temas y profundidad abarca"></textarea>
+                                <button class="btn" type="button" aria-label="Dictar alcance de la materia"
+                                    onclick="toggleContinuousVoiceDictation('course-profile-scope', this)">🎤</button>
+                            </div>
+                            <div id="course-profile-scope-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                                🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                            </div>
+                        </div>
                         <label>Conocimientos previos
                             <textarea id="course-profile-prerequisites" rows="3"
                                 placeholder="Qué debe saber el estudiante"></textarea>
@@ -8537,10 +8626,20 @@
                         <input type="text" id="new-course-curriculum"
                             placeholder="Ej. currículo general, UNAM, programa estatal">
                     </label>
-                    <label style="font-size:0.83rem; font-weight:600;">Alcance de la materia (opcional):
-                        <textarea id="new-course-profile-scope" rows="2"
-                            placeholder="Qué temas, profundidad y contenidos abarca el curso"></textarea>
-                    </label>
+                    <div>
+                        <label for="new-course-profile-scope" style="font-size:0.83rem; font-weight:600;">Alcance de la materia (opcional):</label>
+                        <div class="voice-dictation-control-row">
+                            <textarea id="new-course-profile-scope" class="voice-dictation-input" rows="2"
+                                autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other"
+                                oninput="autoResizeVoiceField(this)"
+                                placeholder="Qué temas, profundidad y contenidos abarca el curso"></textarea>
+                            <button class="btn" type="button" aria-label="Dictar alcance de la materia"
+                                onclick="toggleContinuousVoiceDictation('new-course-profile-scope', this)">🎤</button>
+                        </div>
+                        <div id="new-course-profile-scope-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                            🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                        </div>
+                    </div>
                     <label style="font-size:0.83rem; font-weight:600;">Conocimientos previos (opcional):
                         <textarea id="new-course-profile-prerequisites" rows="2"
                             placeholder="Conceptos que el estudiante debe conocer antes de comenzar"></textarea>
@@ -8608,8 +8707,18 @@
             <div class="modal-body">
                 <div class="info-box">Diseña un plan de estudio por etapas, módulos o semestres. Puedes generar las materias con IA interna o con una IA externa.</div>
                 <div class="advisor-plan-form">
-                    <label class="full">¿Qué tema o proyecto quieres dominar? *
-                        <input id="plan-topic" type="text" placeholder="Ej. Física Cuántica o Ingeniería Mecánica">
+                    <div class="full">
+                        <label for="plan-topic">¿Qué tema o proyecto quieres dominar? *</label>
+                        <div class="voice-dictation-control-row">
+                            <input id="plan-topic" type="text" autocomplete="off" autocorrect="off"
+                                data-form-type="other" placeholder="Ej. Física Cuántica o Ingeniería Mecánica">
+                            <button class="btn" type="button" aria-label="Dictar tema del plan de estudio"
+                                onclick="toggleContinuousVoiceDictation('plan-topic', this)">🎤</button>
+                        </div>
+                        <div id="plan-topic-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                            🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                        </div>
+                    </div>
                     </label>
                     <label>¿Cuánto sabes actualmente sobre esto?
                         <select id="plan-knowledge" class="std-select">
@@ -8640,9 +8749,20 @@
                     <label><span id="plan-duration-label">Duración / etapas libres</span>
                         <select id="plan-duration" class="std-select"></select>
                     </label>
-                    <label class="full">¿Para qué lo vas a usar? (opcional)
-                        <textarea id="plan-use" rows="2" placeholder="Para mi carrera, un proyecto personal o investigación"></textarea>
-                    </label>
+                    <div class="full">
+                        <label for="plan-use">¿Para qué lo vas a usar? (opcional)</label>
+                        <div class="voice-dictation-control-row">
+                            <textarea id="plan-use" class="voice-dictation-input" rows="2" autocomplete="off"
+                                autocorrect="off" spellcheck="true" data-form-type="other"
+                                oninput="autoResizeVoiceField(this)"
+                                placeholder="Para mi carrera, un proyecto personal o investigación"></textarea>
+                            <button class="btn" type="button" aria-label="Dictar descripción del plan de estudio"
+                                onclick="toggleContinuousVoiceDictation('plan-use', this)">🎤</button>
+                        </div>
+                        <div id="plan-use-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                            🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                        </div>
+                    </div>
                     <label class="full" style="display:flex; align-items:center; gap:8px;">
                         <input id="plan-serialized" type="checkbox">
                         Materias seriadas
@@ -8723,8 +8843,17 @@
                 </div>
                 <div>
                     <label style="font-size:0.83rem; font-weight:600;">(Opcional) Tus notas o indicaciones:</label>
-                    <textarea id="ai-notes-input" rows="3"
-                        placeholder="Ej. Explícamelo desde cero con ejemplos sencillos..."></textarea>
+                    <div class="voice-dictation-control-row">
+                        <textarea id="ai-notes-input" class="voice-dictation-input" rows="3" autocomplete="off"
+                            autocorrect="off" spellcheck="true" data-form-type="other"
+                            oninput="autoResizeVoiceField(this)"
+                            placeholder="Ej. Explícamelo desde cero con ejemplos sencillos..."></textarea>
+                        <button class="btn" type="button" aria-label="Dictar notas o indicaciones de la clase"
+                            onclick="toggleContinuousVoiceDictation('ai-notes-input', this)">🎤</button>
+                    </div>
+                    <div id="ai-notes-input-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                        🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                    </div>
                 </div>
                 <details class="info-box lesson-source-material-panel">
                     <summary>📚 Usa este recurso en esta clase (opcional)</summary>
@@ -8895,14 +9024,32 @@
                 <div>
                     <label for="visual-resource-topic" style="font-size:0.83rem; font-weight:600;">Tema o
                         enfoque</label>
-                    <input type="text" id="visual-resource-topic" placeholder="Tema de esta clase"
-                        oninput="updateVisualImageSearchLinks()">
+                    <div class="voice-dictation-control-row">
+                        <textarea id="visual-resource-topic" class="voice-dictation-input" rows="2" autocomplete="off"
+                            autocorrect="off" spellcheck="true" data-form-type="other"
+                            placeholder="Tema de esta clase"
+                            oninput="autoResizeVoiceField(this); updateVisualImageSearchLinks()"></textarea>
+                        <button class="btn" type="button" aria-label="Dictar tema o enfoque"
+                            onclick="toggleContinuousVoiceDictation('visual-resource-topic', this)">🎤</button>
+                    </div>
+                    <div id="visual-resource-topic-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                        🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                    </div>
                 </div>
                 <div>
                     <label for="visual-resource-notes" style="font-size:0.83rem; font-weight:600;">(Opcional) Qué te
                         gustaría ver</label>
-                    <textarea id="visual-resource-notes" rows="2"
-                        placeholder="Ej. Señala las partes del diagrama con etiquetas en español."></textarea>
+                    <div class="voice-dictation-control-row">
+                        <textarea id="visual-resource-notes" class="voice-dictation-input" rows="2" autocomplete="off"
+                            autocorrect="off" spellcheck="true" data-form-type="other"
+                            oninput="autoResizeVoiceField(this)"
+                            placeholder="Ej. Señala las partes del diagrama con etiquetas en español."></textarea>
+                        <button class="btn" type="button" aria-label="Dictar qué te gustaría ver"
+                            onclick="toggleContinuousVoiceDictation('visual-resource-notes', this)">🎤</button>
+                    </div>
+                    <div id="visual-resource-notes-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
+                        🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                    </div>
                 </div>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
                     <button class="btn" type="button" onclick="prepareVisualResourcePrompt()">✍️ Preparar
@@ -9254,6 +9401,15 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 rateFactor: 1.05,
                 voicePriority: ["claudia", "paulina", "andrea", "salome", "salomé", "dalia", "paloma", "google"]
             }
+        };
+        const CLARA_VOICE_PROFILE = {
+            name: 'Clara · Bibliotecaria y asistente',
+            role: 'Asistente de lectura',
+            gender: 'female',
+            pitch: 1.02,
+            rateFactor: 1,
+            voicePriority: ['dalia', 'sabina', 'paulina', 'paloma', 'laura', 'elena', 'sabina online'],
+            phrases: ['Hola, soy Clara, tu bibliotecaria y asistente de lectura. Estoy aquí para ayudarte a explorar tus apuntes y libros.']
         };
 
         function normalizeTeacherKey(value) {
@@ -9920,7 +10076,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
         function normalizeNotebookData(data) {
             data.teacherVoices = data.teacherVoices && typeof data.teacherVoices === 'object' && !Array.isArray(data.teacherVoices)
                 ? Object.fromEntries(Object.entries(data.teacherVoices)
-                    .filter(([key, voice]) => TEACHERS[key] && typeof voice === 'string'))
+                    .filter(([key, voice]) => (TEACHERS[key] || key === 'clara') && typeof voice === 'string'))
                 : {};
             const profileDefaults = {
                 firstName: '',
@@ -13956,6 +14112,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('backpack-note-text').value = note.text;
             document.getElementById('backpack-note-title').disabled = false;
             document.getElementById('backpack-note-text').disabled = false;
+            document.getElementById('backpack-note-dictation-button').disabled = false;
             document.getElementById('backpack-delete-note').disabled = false;
             document.getElementById('backpack-note-status').textContent = '';
             updateBackpackNoteLinkButton(note);
@@ -14047,6 +14204,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('backpack-note-text').value = '';
             document.getElementById('backpack-note-title').disabled = true;
             document.getElementById('backpack-note-text').disabled = true;
+            document.getElementById('backpack-note-dictation-button').disabled = true;
             document.getElementById('backpack-delete-note').disabled = true;
             document.getElementById('backpack-link-note').disabled = true;
             document.getElementById('backpack-note-status').textContent = 'Apunte eliminado.';
@@ -15050,7 +15208,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const list = document.getElementById('teacher-voice-list');
             if (!list) return;
             list.replaceChildren();
-            Object.entries(TEACHERS).forEach(([key, teacher]) => {
+            [...Object.entries(TEACHERS), ['clara', CLARA_VOICE_PROFILE]].forEach(([key, teacher]) => {
                 const row = document.createElement('div');
                 row.className = 'teacher-voice-row';
                 const label = document.createElement('div');
@@ -15060,7 +15218,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 select.dataset.teacherVoice = key;
                 const automatic = document.createElement('option');
                 automatic.value = 'auto';
-                automatic.textContent = '✨ Automática según profesor';
+                automatic.textContent = key === 'clara'
+                    ? '✨ Automática según asistente'
+                    : '✨ Automática según profesor';
                 select.appendChild(automatic);
                 voices.forEach(voice => {
                     const option = document.createElement('option');
@@ -15076,6 +15236,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 test.addEventListener('click', () => {
                     notebook.teacherVoices[key] = select.value;
                     saveNotebookToBrowser();
+                    if (key === 'clara') {
+                        speakWithClara(teacher.phrases[0]);
+                        return;
+                    }
                     selectTeacher(key);
                     speakWithTeacher(teacher.phrases[0]);
                 });
@@ -15365,142 +15529,169 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         let activeVoiceRecognition = null;
-        let activeVoiceInputButton = null;
-        let isManualRecording = false;
+        let activeRecordingTargetId = null;
+        let activeVoiceRecordingState = null;
+        let pendingVoiceStart = null;
 
-        function autoResizeDoubtInput(element) {
-            if (!element || element.id !== 'doubt-input') return;
+        function autoResizeVoiceField(element) {
+            if (!element || element.tagName !== 'TEXTAREA') return;
             element.style.height = 'auto';
             element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
         }
 
-        function toggleVoiceInput(targetInputId, buttonEl) {
+        function updateVoiceRecordingText(state) {
+            const transcript = [state.finalTranscript, state.interimTranscript].filter(Boolean).join(' ').trim();
+            const separator = state.initialText && transcript && !/\s$/.test(state.initialText) ? ' ' : '';
+            state.target.value = `${state.initialText}${separator}${transcript}`;
+            state.target.dispatchEvent(new Event('input', { bubbles: true }));
+            autoResizeVoiceField(state.target);
+        }
+
+        function finishContinuousVoiceDictation(recognition, state) {
+            state.interimTranscript = '';
+            updateVoiceRecordingText(state);
+            if (state.status) state.status.hidden = true;
+            state.button.textContent = state.previousButtonText;
+            state.button.style.background = state.previousButtonStyles.background;
+            state.button.style.color = state.previousButtonStyles.color;
+            state.button.style.boxShadow = state.previousButtonStyles.boxShadow;
+            if (activeVoiceRecognition === recognition) activeVoiceRecognition = null;
+            if (activeVoiceRecordingState === state) activeVoiceRecordingState = null;
+            if (activeRecordingTargetId === state.targetId) activeRecordingTargetId = null;
+            const next = pendingVoiceStart;
+            pendingVoiceStart = null;
+            if (next) startContinuousVoiceDictation(next.targetId, next.button);
+        }
+
+        function toggleContinuousVoiceDictation(targetInputId, buttonEl) {
             if (activeVoiceRecognition) {
-                if (isManualRecording) isManualRecording = false;
-                activeVoiceRecognition.stop();
+                if (activeRecordingTargetId === targetInputId) {
+                    activeRecordingTargetId = null;
+                    try {
+                        activeVoiceRecognition.stop();
+                    } catch (error) {
+                        const recognition = activeVoiceRecognition;
+                        const state = activeVoiceRecordingState;
+                        if (state) finishContinuousVoiceDictation(recognition, state);
+                        alert(`No se pudo detener el dictado (${error.message}).`);
+                    }
+                    return;
+                }
+                pendingVoiceStart = { targetId: targetInputId, button: buttonEl };
+                if (activeRecordingTargetId === null) return;
+                activeRecordingTargetId = null;
+                try {
+                    activeVoiceRecognition.stop();
+                } catch (error) {
+                    const recognition = activeVoiceRecognition;
+                    const state = activeVoiceRecordingState;
+                    if (state) finishContinuousVoiceDictation(recognition, state);
+                    alert(`No se pudo cambiar el micrófono (${error.message}).`);
+                }
                 return;
             }
+            startContinuousVoiceDictation(targetInputId, buttonEl);
+        }
+
+        function startContinuousVoiceDictation(targetInputId, buttonEl) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
                 alert('Este navegador no permite dictado por voz aquí. Usa Win + H para dictar con Windows.');
                 return;
             }
             const target = document.getElementById(targetInputId);
-            if (!target) return;
+            if (!target || target.disabled) return;
             if (synth && synth.speaking) synth.pause();
-            const isDoubtInput = targetInputId === 'doubt-input';
-            const initialText = target.value;
-            let finalTranscript = '';
-            let interimTranscript = '';
-            const previousButtonStyles = {
-                background: buttonEl.style.background,
-                color: buttonEl.style.color,
-                boxShadow: buttonEl.style.boxShadow
-            };
             const recognition = new SpeechRecognition();
-            recognition.lang = 'es-MX';
-            recognition.interimResults = isDoubtInput;
-            recognition.continuous = isDoubtInput;
-            activeVoiceRecognition = recognition;
-            activeVoiceInputButton = buttonEl;
-            isManualRecording = isDoubtInput;
-            const recordingStatus = isDoubtInput ? document.getElementById('doubt-recording-status') : null;
-            if (isDoubtInput) {
-                buttonEl.style.background = '#dc2626';
-                buttonEl.style.color = '#fff';
-                buttonEl.style.boxShadow = '0 0 0 3px rgba(220, 38, 38, 0.35)';
-                if (recordingStatus) recordingStatus.hidden = false;
-            } else {
-                buttonEl.textContent = '🔴 Escuchando...';
-            }
-            const updateDoubtTranscript = () => {
-                const transcript = [finalTranscript, interimTranscript].filter(Boolean).join(' ').trim();
-                const separator = initialText && transcript && !/\s$/.test(initialText) ? ' ' : '';
-                target.value = `${initialText}${separator}${transcript}`;
-                target.dispatchEvent(new Event('input', { bubbles: true }));
-                autoResizeDoubtInput(target);
+            const statusIds = {
+                'doubt-input': 'doubt-recording-status',
+                'grade-answer-input': 'grade-answer-recording-status',
+                'dyn-short-input': 'dyn-short-recording-status',
+                'phase2-challenge-custom-instructions': 'phase2-challenge-custom-instructions-recording-status',
+                'phase2-challenge-replacement-input': 'phase2-challenge-replacement-input-recording-status',
+                'course-profile-scope': 'course-profile-scope-recording-status',
+                'new-course-profile-scope': 'new-course-profile-scope-recording-status',
+                'plan-topic': 'plan-topic-recording-status',
+                'plan-use': 'plan-use-recording-status',
+                'visual-resource-topic': 'visual-resource-topic-recording-status',
+                'visual-resource-notes': 'visual-resource-notes-recording-status',
+                'ai-notes-input': 'ai-notes-input-recording-status',
+                'backpack-note-text': 'backpack-note-text-recording-status',
+                'library-personal-notes': 'library-personal-notes-recording-status',
+                'library-detail-notes': 'library-detail-notes-recording-status'
             };
-            const finishDoubtRecording = () => {
-                isManualRecording = false;
-                interimTranscript = '';
-                updateDoubtTranscript();
-                if (recordingStatus) recordingStatus.hidden = true;
-                buttonEl.textContent = '🎤';
-                buttonEl.style.background = previousButtonStyles.background;
-                buttonEl.style.color = previousButtonStyles.color;
-                buttonEl.style.boxShadow = previousButtonStyles.boxShadow;
-                if (activeVoiceRecognition === recognition) activeVoiceRecognition = null;
-                if (activeVoiceInputButton === buttonEl) activeVoiceInputButton = null;
-            };
-            recognition.onresult = event => {
-                if (isDoubtInput) {
-                    interimTranscript = '';
-                    for (let index = event.resultIndex; index < event.results.length; index++) {
-                        const result = event.results[index];
-                        const segment = result[0]?.transcript?.trim() || '';
-                        if (!segment) continue;
-                        if (result.isFinal) {
-                            finalTranscript = finalTranscript
-                                ? `${finalTranscript} ${segment}`
-                                : segment;
-                        } else {
-                            interimTranscript = interimTranscript
-                                ? `${interimTranscript} ${segment}`
-                                : segment;
-                        }
-                    }
-                    updateDoubtTranscript();
-                    return;
+            const state = {
+                targetId: targetInputId,
+                target,
+                button: buttonEl,
+                status: document.getElementById(statusIds[targetInputId]),
+                initialText: target.value,
+                finalTranscript: '',
+                interimTranscript: '',
+                previousButtonText: buttonEl.textContent,
+                previousButtonStyles: {
+                    background: buttonEl.style.background,
+                    color: buttonEl.style.color,
+                    boxShadow: buttonEl.style.boxShadow
                 }
-                const transcript = Array.from(event.results)
-                    .slice(event.resultIndex)
-                    .map(result => result[0]?.transcript || '')
-                    .join(' ')
-                    .trim();
-                if (!transcript) return;
-                const separator = target.value && !/\s$/.test(target.value) ? ' ' : '';
-                target.value += separator + transcript;
-                target.dispatchEvent(new Event('input', { bubbles: true }));
+            };
+            recognition.lang = 'es-MX';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            activeVoiceRecognition = recognition;
+            activeVoiceRecordingState = state;
+            activeRecordingTargetId = targetInputId;
+            buttonEl.style.background = '#dc2626';
+            buttonEl.style.color = '#fff';
+            buttonEl.style.boxShadow = '0 0 0 3px rgba(220, 38, 38, 0.35)';
+            if (state.status) state.status.hidden = false;
+            recognition.onresult = event => {
+                const interimSegments = [];
+                for (let index = event.resultIndex; index < event.results.length; index++) {
+                    const result = event.results[index];
+                    const segment = result[0]?.transcript?.trim() || '';
+                    if (!segment) continue;
+                    if (result.isFinal) {
+                        state.finalTranscript = state.finalTranscript
+                            ? `${state.finalTranscript} ${segment}`
+                            : segment;
+                    } else {
+                        interimSegments.push(segment);
+                    }
+                }
+                state.interimTranscript = interimSegments.join(' ');
+                updateVoiceRecordingText(state);
             };
             recognition.onerror = event => {
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-                    if (isDoubtInput) finishDoubtRecording();
+                    activeRecordingTargetId = null;
                     alert(`El navegador bloqueó el micrófono${location.protocol === 'file:' ? ' porque la app se abrió desde file://' : ''}. Usa Win + H para dictar con Windows.`);
                 } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-                    if (isDoubtInput) finishDoubtRecording();
+                    activeRecordingTargetId = null;
                     alert(`No se pudo usar el dictado por voz (${event.error}). Puedes usar Win + H.`);
                 }
             };
             recognition.onend = () => {
-                if (isDoubtInput && isManualRecording && activeVoiceRecognition === recognition) {
-                    interimTranscript = '';
-                    updateDoubtTranscript();
+                if (activeRecordingTargetId === targetInputId && activeVoiceRecognition === recognition) {
+                    state.interimTranscript = '';
+                    updateVoiceRecordingText(state);
                     try {
                         recognition.start();
                         return;
                     } catch (error) {
-                        finishDoubtRecording();
+                        activeRecordingTargetId = null;
+                        finishContinuousVoiceDictation(recognition, state);
                         alert(`No se pudo reanudar el dictado (${error.message}). Puedes volver a pulsar el micrófono o usar Win + H.`);
                         return;
                     }
                 }
-                if (isDoubtInput) {
-                    finishDoubtRecording();
-                    return;
-                }
-                if (activeVoiceRecognition === recognition) activeVoiceRecognition = null;
-                if (activeVoiceInputButton === buttonEl) activeVoiceInputButton = null;
-                buttonEl.textContent = '🎤';
+                finishContinuousVoiceDictation(recognition, state);
             };
             try {
                 recognition.start();
             } catch (error) {
-                if (isDoubtInput) finishDoubtRecording();
-                else {
-                    activeVoiceRecognition = null;
-                    activeVoiceInputButton = null;
-                    buttonEl.textContent = '🎤';
-                }
+                activeRecordingTargetId = null;
+                finishContinuousVoiceDictation(recognition, state);
                 alert(`No se pudo iniciar el micrófono${location.protocol === 'file:' ? ' desde file://; abre la app en un servidor local' : ''}. Usa Win + H para dictar con Windows.`);
             }
         }
@@ -17099,10 +17290,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const phase2 = String(lesson.phase2 || '');
             const challengeStart = findPhase2ChallengeStart(phase2);
             const stepsTwoAndThree = (challengeStart >= 0 ? phase2.slice(0, challengeStart) : phase2).trim();
+            const customInstructions = document.getElementById('phase2-challenge-custom-instructions')?.value.trim();
             return `Genera únicamente un reemplazo del Paso 4 de la Fase 2. No reescribas ni incluyas los Pasos 2 y 3, la Fase 1, la Fase 3 ni comentarios adicionales.
 Materia: ${getActiveCourse()?.name || ''}
 Título de la clase: ${lesson.title || ''}
 Objetivo de la clase: ${lesson.objective || '(sin objetivo registrado)'}
+${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInstructions}\n` : ''}
 
 CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
 ${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
@@ -23532,20 +23725,43 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             }, 130);
         }
 
+        function chooseClaraVoice(availableVoices) {
+            const spanish = availableVoices.filter(voice => /^es(?:-|_)/i.test(voice.lang || ''));
+            const mexicoOrSpain = spanish.filter(voice => /^es[-_](?:MX|ES)(?:[-_]|$)/i.test(voice.lang || ''));
+            const candidates = mexicoOrSpain.length ? mexicoOrSpain : spanish;
+            const naturalCandidates = candidates.filter(isNaturalVoice);
+            const groups = naturalCandidates.length ? [naturalCandidates, candidates] : [candidates];
+            const preferredNames = ['dalia', 'sabina', 'paulina', 'paloma'];
+            for (const group of groups) {
+                for (const preferredName of preferredNames) {
+                    const match = group.find(voice => voice.name.toLocaleLowerCase().includes(preferredName));
+                    if (match) return match;
+                }
+                const knownFemale = group.find(voice =>
+                    isKnownFemaleVoice(`${voice.name} ${voice.voiceURI || ''}`.toLocaleLowerCase()));
+                if (knownFemale) return knownFemale;
+                const likelyFemale = group.find(voice =>
+                    !isKnownMaleVoice(`${voice.name} ${voice.voiceURI || ''}`.toLocaleLowerCase()));
+                if (likelyFemale) return likelyFemale;
+                if (group.length) return group[0];
+            }
+            return null;
+        }
+
         function createClaraUtterance(text, token) {
             const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'es-MX';
-            utterance.rate = 0.95;
-            utterance.pitch = 0.94;
-            const spanishVoices = voices.length ? voices : window.speechSynthesis.getVoices();
-            const spanish = spanishVoices.filter(voice => /^es(-|_)/i.test(voice.lang));
-            const femaleVoice = spanish.find(voice => /sabina|helena|elena|laura|lucia|irina|female|mujer/i.test(voice.name) && /natural|neural|online|microsoft/i.test(voice.name))
-                || spanish.find(voice => /sabina|helena|elena|laura|lucia|irina|female|mujer/i.test(voice.name))
-                || spanish.find(voice => !isKnownMaleVoice(voice.name.toLowerCase()))
-                || spanish.find(voice => /natural|neural|online/i.test(voice.name));
-            if (femaleVoice) {
-                utterance.voice = femaleVoice;
-                utterance.lang = femaleVoice.lang;
+            const availableVoices = voices.length ? voices : window.speechSynthesis.getVoices();
+            const selectedVoiceName = notebook.teacherVoices?.clara;
+            const selectedVoice = selectedVoiceName && selectedVoiceName !== 'auto'
+                ? availableVoices.find(voice => voice.name === selectedVoiceName)
+                : null;
+            const chosenVoice = selectedVoice || chooseClaraVoice(availableVoices);
+            const userRate = Number(document.getElementById('speed-range')?.value);
+            utterance.lang = chosenVoice?.lang || 'es-MX';
+            utterance.rate = Number.isFinite(userRate) && userRate > 0 ? userRate : 1;
+            utterance.pitch = 1.02;
+            if (chosenVoice) {
+                utterance.voice = chosenVoice;
             }
             utterance.onstart = () => {
                 if (token !== claraSpeechToken || claraPaused) return;
@@ -24121,7 +24337,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     <input type="file" id="library-shelf-pdf-input" accept="application/pdf,.pdf" style="display:none" onchange="attachPdfToSelectedLibraryItem(this.files[0])">
                     <button class="btn btn-amber-outline" type="button" onclick="document.getElementById('library-shelf-pdf-input').click()">📎 ${item.pdfBookId ? 'Reemplazar PDF local' : 'Adjuntar PDF local'}</button>
                 </div>
-                <label class="library-full" style="display:block;margin-top:8px">Notas personales<textarea id="library-detail-notes" rows="3">${escapeHtml(item.personalNotes || '')}</textarea></label>
+                <div class="library-full" style="display:block;margin-top:8px"><label for="library-detail-notes">Notas personales</label><div class="voice-dictation-control-row"><textarea id="library-detail-notes" class="voice-dictation-input" rows="3" autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other" oninput="autoResizeVoiceField(this)">${escapeHtml(item.personalNotes || '')}</textarea><button class="btn" type="button" aria-label="Dictar notas personales del libro" onclick="toggleContinuousVoiceDictation('library-detail-notes', this)">🎤</button></div><div id="library-detail-notes-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente</div></div>
                 <button class="btn" id="btn-library-save-notes" type="button">Guardar notas</button>
                 <button class="btn" id="btn-library-take-study" type="button">🪑 Llevar a la mesa de estudio</button>
                 <h4 style="margin-top:12px">Historial de investigación</h4>
@@ -26298,7 +26514,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 const drawer = document.createElement('div');
                 drawer.className = 'aux-drawer dynamic-drawer';
                 drawer.id = 'dynamic-question-drawer';
-                drawer.innerHTML = `<div class="aux-header"><strong>⚡ Interacción en vivo · <span id="dyn-teacher-name">Profesor</span></strong><button class="b-btn" type="button" onclick="skipDynamicQuestion()">⏭ Saltar y seguir</button></div><div class="aux-body"><div id="dyn-question-text" style="font-weight:700;line-height:1.5"></div><div class="dynamic-options" id="dyn-options-wrap"></div><div id="dyn-short-wrap" style="display:none;gap:7px"><input id="dyn-short-input" style="flex:1" placeholder="Escribe una respuesta breve" onkeydown="if(event.key==='Enter') answerDynamicQuestion(this.value)"><button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando" onclick="toggleVoiceInput('dyn-short-input', this)">🎤</button><button class="btn btn-cyan" type="button" onclick="answerDynamicQuestion(document.getElementById('dyn-short-input').value)">Responder</button></div><div class="info-box" id="dyn-hint-box" style="display:none"></div><div class="aux-response-box" id="dyn-feedback-box" style="display:none"></div><div class="advisor-actions"><button class="btn btn-amber-outline" type="button" onclick="showDynamicHint()">💡 Dame una pista</button><button class="btn btn-cyan" id="btn-dyn-continue" style="display:none" type="button" onclick="resumeAfterDynamicQuestion()">▶ Continuar explicación</button></div></div>`;
+                drawer.innerHTML = `<div class="aux-header"><strong>⚡ Interacción en vivo · <span id="dyn-teacher-name">Profesor</span></strong><button class="b-btn" type="button" onclick="skipDynamicQuestion()">⏭ Saltar y seguir</button></div><div class="aux-body"><div id="dyn-question-text" style="font-weight:700;line-height:1.5"></div><div class="dynamic-options" id="dyn-options-wrap"></div><div id="dyn-short-wrap" style="display:none;gap:7px"><textarea id="dyn-short-input" class="voice-dictation-input" rows="2" autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other" style="flex:1;min-width:0" placeholder="Escribe una respuesta breve" oninput="autoResizeVoiceField(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();answerDynamicQuestion(this.value)}"></textarea><button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando" onclick="toggleContinuousVoiceDictation('dyn-short-input', this)">🎤</button><button class="btn btn-cyan" type="button" onclick="answerDynamicQuestion(document.getElementById('dyn-short-input').value)">Responder</button></div><div id="dyn-short-recording-status" role="status" aria-live="polite" hidden style="margin-top:5px;color:#fca5a5;font-size:.78rem;font-weight:700;">🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente</div><div class="info-box" id="dyn-hint-box" style="display:none"></div><div class="aux-response-box" id="dyn-feedback-box" style="display:none"></div><div class="advisor-actions"><button class="btn btn-amber-outline" type="button" onclick="showDynamicHint()">💡 Dame una pista</button><button class="btn btn-cyan" id="btn-dyn-continue" style="display:none" type="button" onclick="resumeAfterDynamicQuestion()">▶ Continuar explicación</button></div></div>`;
                 doubtDrawer.parentElement.insertBefore(drawer, doubtDrawer);
             }
             const bankModal = document.createElement('div');
