@@ -1574,7 +1574,7 @@
         .class-visual-resource img {
             display: block;
             max-width: 100%;
-            max-height: 420px;
+            max-height: 280px;
             margin: 10px auto;
             border-radius: 8px;
             object-fit: contain;
@@ -16398,6 +16398,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const unified = raw.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => `$$${m.replace(/\n+/g, ' ')}$$`);
             const lines = unified.split(/\n+/);
             const blocks = [];
+            const inlineImagesByIndex = new Map();
+            let pendingInlineImages = [];
+
+            const attachInlineImages = (blockIndex, images) => {
+                if (!images.length) return;
+                const attached = inlineImagesByIndex.get(blockIndex) || [];
+                attached.push(...images);
+                inlineImagesByIndex.set(blockIndex, attached);
+            };
 
             for (let index = 0; index < lines.length;) {
                 const line = lines[index].trim();
@@ -16431,16 +16440,24 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     continue;
                 }
 
-                const inlineParts = line.split(/(\[\[IMAGEN:[^\]]+\]\])/g).filter(Boolean);
-                if (inlineParts.some(part => /^\[\[IMAGEN:[^\]]+\]\]$/.test(part.trim()))) {
-                    inlineParts.map(part => part.trim()).filter(Boolean).forEach(part => blocks.push(part));
-                    index++;
-                    continue;
+                const inlineImages = [];
+                const textLine = line.replace(/\[\[IMAGEN:([^|\]]+)\|([^\]]*)\]\]/g, (_, mediaId, title) => {
+                    inlineImages.push({ mediaId: mediaId.trim(), title: title.trim() });
+                    return '';
+                }).trim();
+                if (textLine) {
+                    blocks.push(textLine);
+                    const blockIndex = blocks.length - 1;
+                    attachInlineImages(blockIndex, pendingInlineImages.concat(inlineImages));
+                    pendingInlineImages = [];
+                } else if (inlineImages.length) {
+                    if (blocks.length) attachInlineImages(blocks.length - 1, inlineImages);
+                    else pendingInlineImages.push(...inlineImages);
                 }
-
-                blocks.push(line);
                 index++;
             }
+            if (pendingInlineImages.length && blocks.length) attachInlineImages(0, pendingInlineImages);
+            blocks.inlineImagesByIndex = inlineImagesByIndex;
             return blocks;
         }
 
@@ -16499,7 +16516,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     } else {
                         appendStaticChalkCursor(activeElement);
                     }
-                    activeElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 }
                 if (phaseForRender === 1) {
                     lessonForRender.savedBlockIndex = classIndex;
@@ -16556,20 +16573,21 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 };
                 board.appendChild(div);
                 if (isCurrent) activeElement = div;
-                if (imageTag) {
-                    renderLessonVisualResources(board, les, {
+                renderLessonVisualResources(board, les, {
+                    generation: resourceGeneration,
+                    anchorBlockIndex: i,
+                    afterElement: div
+                });
+                const inlineImages = classBlocks.inlineImagesByIndex?.get(i) || [];
+                let inlineInsertionPoint = div;
+                inlineImages.forEach(inlineImage => {
+                    inlineInsertionPoint = renderLessonVisualResources(board, les, {
                         generation: resourceGeneration,
-                        inlineMediaId: imageTag[1].trim(),
-                        inlineTitle: imageTag[2].trim(),
-                        inlineTarget: div
-                    });
-                } else {
-                    renderLessonVisualResources(board, les, {
-                        generation: resourceGeneration,
-                        anchorBlockIndex: i,
-                        afterElement: div
-                    });
-                }
+                        inlineMediaId: inlineImage.mediaId,
+                        inlineTitle: inlineImage.title,
+                        afterElement: inlineInsertionPoint
+                    }) || inlineInsertionPoint;
+                });
             }
 
             renderMathSmart(board);
@@ -16582,7 +16600,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 } else {
                     appendStaticChalkCursor(activeElement);
                 }
-                activeElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                activeElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
             }
 
             if (phase === 1) {
@@ -16674,9 +16692,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 heading.textContent = '📚 Recursos y actividades de esta clase';
                 section.appendChild(heading);
             }
-            if (hasInlineFilter && options.inlineTarget?.isConnected) {
-                options.inlineTarget.appendChild(section);
-            } else if (hasAnchorFilter && options.afterElement && options.afterElement.parentElement === board) {
+            if ((hasInlineFilter || hasAnchorFilter) && options.afterElement?.parentElement === board) {
                 options.afterElement.insertAdjacentElement('afterend', section);
             } else {
                 board.appendChild(section);
@@ -16862,6 +16878,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 card.appendChild(actions);
                 section.appendChild(card);
             });
+            return section;
         }
 
         function updatePlayButtons() {
