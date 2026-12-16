@@ -7143,6 +7143,15 @@
                         <span>¿Quieres incluir lo que preguntaste dentro de tu resumen para dictado?</span>
                     </div>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <label style="display:flex; align-items:center; gap:5px; font-size:0.72rem;">
+                            Extensión
+                            <select class="phase3-length-select" aria-label="Extensión del resumen de Fase 3"
+                                onchange="setPhase3SummaryLength(this.value)"
+                                style="max-width:230px; padding:4px 6px;">
+                                <option value="short">⚡ Resumen Corto (1 párrafo compacto)</option>
+                                <option value="long">📓 Resumen Largo (Apunte completo para cuaderno)</option>
+                            </select>
+                        </label>
                         <button class="btn btn-amber-outline" style="padding:4px 9px; font-size:0.74rem;"
                             onclick="copyGeminiSummaryPromptWithDoubts()"
                             title="Copia un mensaje listo para pegarle a Gemini en tu chat y que te arme el resumen incluyendo tus dudas">
@@ -7371,6 +7380,18 @@
                             Escribe tus respuestas (ej. <code>1:B, 2:A, 3:C</code> o tu explicación abierta).
                         </div>
                         <div id="phase2-interactive-challenge" aria-live="polite" hidden></div>
+                        <details id="phase2-challenge-renewal" hidden>
+                            <summary>🔄 Cambiar / Renovar solo el Reto (Paso 4)</summary>
+                            <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+                                <button class="btn btn-amber-outline" type="button" onclick="copyPhase2ChallengePrompt()">📋 Copiar Prompt para Nuevo Reto</button>
+                                <textarea id="phase2-challenge-prompt-preview" rows="5" readonly hidden
+                                    aria-label="Prompt para renovar el reto de Fase 2"></textarea>
+                                <textarea id="phase2-challenge-replacement-input" rows="8"
+                                    placeholder="Pega aquí el nuevo ## Paso 4 y su bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA]"></textarea>
+                                <button class="btn btn-cyan" type="button" onclick="replacePhase2Challenge()">💾 Reemplazar solo el Reto</button>
+                                <div id="phase2-challenge-renewal-status" class="exam-status" aria-live="polite"></div>
+                            </div>
+                        </details>
                         <div id="grade-written-controls">
                         <div style="display:flex; align-items:flex-start; gap:6px;">
                             <textarea id="grade-answer-input" rows="3"
@@ -7610,6 +7631,18 @@
                     <button class="btn btn-syllabus" onclick="addSingleLessonPrompt()">+ Agregar clase</button>
                     <button class="btn btn-amber-outline" type="button" onclick="planCourseEvaluations()">📊 Planear Evaluaciones</button>
                 </div>
+
+                <details id="evaluation-plan-import-box" class="info-box" style="margin:8px 0; padding:9px 12px;">
+                    <summary>📥 Pegar plan de evaluaciones de Gemini (JSON)</summary>
+                    <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
+                        <textarea id="evaluation-plan-json-input" rows="5"
+                            placeholder='[{"title":"Parcial 1","kind":"parcial","unitCodes":["0","1"]}]'></textarea>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <button class="btn btn-cyan" type="button" onclick="importEvaluationPlanFromJson()">💾 Aplicar plan de evaluaciones pegado</button>
+                            <div id="evaluation-plan-import-status" class="backpack-status" aria-live="polite"></div>
+                        </div>
+                    </div>
+                </details>
 
                 <div id="course-profile-panel" class="info-box" style="border-color:rgba(52,211,153,0.45);">
                     <strong style="display:block; margin-bottom:8px; color:#166534;">🎯 Perfil de la materia</strong>
@@ -8308,6 +8341,14 @@
                 <div id="ai-gen-status" style="font-size:0.83rem; color:#38bdf8; display:none;"></div>
             </div>
             <div class="modal-footer">
+                <label style="display:flex; align-items:center; gap:6px; margin-right:auto; font-size:0.8rem;">
+                    Extensión del resumen
+                    <select class="phase3-length-select" aria-label="Extensión del resumen generado en Fase 3"
+                        onchange="setPhase3SummaryLength(this.value)">
+                        <option value="short">⚡ Resumen Corto (1 párrafo compacto)</option>
+                        <option value="long">📓 Resumen Largo (Apunte completo para cuaderno)</option>
+                    </select>
+                </label>
                 <button class="btn btn-ai" id="btn-gen-p1" onclick="generatePhase1Class()">1️⃣ Generar Fase 1</button>
                 <button class="btn btn-ai" id="btn-gen-p2" onclick="generatePhase2()">2️⃣ Generar Fase 2
                     (+Clave)</button>
@@ -10394,6 +10435,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             course.evaluationPlan = automaticPlan;
             saveNotebookToBrowser(true);
             renderSyllabusModalList();
+            const evaluationPlanImportBox = document.getElementById('evaluation-plan-import-box');
+            if (evaluationPlanImportBox) evaluationPlanImportBox.open = true;
+            const importStatus = document.getElementById('evaluation-plan-import-status');
+            if (importStatus) importStatus.textContent = '';
             const unitDescriptions = units.map(unit => `${unit.code || unit.name}: ${unit.name} (${course.lessons.filter(lesson => lesson.unitId === unit.id).length} clases)`);
             const prompt = `Propón hitos pedagógicos para la materia "${course.name}" (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). Considera progresión y dificultad, no pongas examen mecánicamente al final de cada unidad. Unidad 0 es prerrequisito y debe integrarse al Parcial 1, nunca tener parcial propio. Unidades:\n${unitDescriptions.join('\n')}\nDevuelve una propuesta editable en JSON con title, kind y unitCodes por hito.`;
             const status = `Se propusieron ${milestoneCount} hitos equilibrados para ${unitCount} unidades, ${subunitCount} subunidades y ${classCount} clases (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). Puedes reordenar o cambiar el nombre desde cada tarjeta.`;
@@ -10403,6 +10448,94 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                     () => alert(`${status}\n\nPrompt para Gemini:\n${prompt}`)
                 );
             } else alert(`${status}\n\nPrompt para Gemini:\n${prompt}`);
+        }
+
+        function importEvaluationPlanFromJson() {
+            const activeCourse = getActiveCourse();
+            const status = document.getElementById('evaluation-plan-import-status');
+            if (!activeCourse) {
+                status.textContent = 'Crea o selecciona una materia antes de importar su plan de evaluaciones.';
+                return;
+            }
+            const raw = document.getElementById('evaluation-plan-json-input').value.trim();
+            if (!raw) {
+                status.textContent = 'Pega primero el arreglo JSON con los hitos de evaluación.';
+                return;
+            }
+
+            const jsonText = raw
+                .replace(/^```(?:json)?\s*/i, '')
+                .replace(/\s*```$/, '')
+                .trim();
+            let parsed;
+            try {
+                parsed = JSON.parse(jsonText);
+            } catch (error) {
+                status.textContent = `JSON no válido: ${error.message}`;
+                return;
+            }
+            if (!Array.isArray(parsed) || !parsed.length) {
+                status.textContent = 'La respuesta debe ser un arreglo JSON no vacío de hitos.';
+                return;
+            }
+
+            const missingCodes = new Set();
+            const importedPlan = [];
+            for (let index = 0; index < parsed.length; index++) {
+                const item = parsed[index];
+                if (!item || typeof item !== 'object' || Array.isArray(item)) {
+                    status.textContent = `El elemento ${index + 1} debe ser un objeto de hito.`;
+                    return;
+                }
+                if (typeof item.title !== 'string' || !item.title.trim()) {
+                    status.textContent = `El hito ${index + 1} necesita un título de texto no vacío.`;
+                    return;
+                }
+                if (typeof item.kind !== 'string') {
+                    status.textContent = `El hito "${item.title.trim()}" necesita el campo kind como texto.`;
+                    return;
+                }
+                if (!Array.isArray(item.unitCodes)) {
+                    status.textContent = `El hito "${item.title.trim()}" necesita unitCodes como arreglo de códigos.`;
+                    return;
+                }
+
+                const unitIds = [];
+                item.unitCodes.forEach(code => {
+                    const normalizedCode = String(code).trim();
+                    const unit = activeCourse.units.find(candidate =>
+                        String(candidate.code).trim() === normalizedCode);
+                    if (!unit) missingCodes.add(normalizedCode || '(vacío)');
+                    else if (!unitIds.includes(unit.id)) unitIds.push(unit.id);
+                });
+                importedPlan.push({
+                    id: createUniqueId('evaluation'),
+                    title: item.title.trim(),
+                    kind: item.kind.trim().toLocaleLowerCase() === 'final' ? 'Final' : 'Parcial',
+                    unitIds,
+                    lessonCutoffId: ''
+                });
+            }
+
+            if (missingCodes.size) {
+                status.textContent = `No se aplicó el plan. No se encontraron estos códigos de unidad en "${activeCourse.name}": ${Array.from(missingCodes).join(', ')}.`;
+                return;
+            }
+
+            const previousPlan = activeCourse.evaluationPlan;
+            const previousAcademicStatus = activeCourse.academicStatus;
+            activeCourse.evaluationPlan = importedPlan;
+            getCourseAcademicStatus(activeCourse);
+            if (!saveNotebookToBrowser()) {
+                activeCourse.evaluationPlan = previousPlan;
+                activeCourse.academicStatus = previousAcademicStatus;
+                status.textContent = 'No se pudo guardar el plan pegado; se restauró el plan anterior.';
+                return;
+            }
+
+            renderSyllabusModalList();
+            refreshAllLessonViews();
+            status.textContent = `✅ Se aplicaron ${importedPlan.length} hitos de evaluación a "${activeCourse.name}".`;
         }
 
         function createEvaluationMilestoneCard(course, milestone) {
@@ -14004,6 +14137,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const phaseToSelect = String(les.activePhase || 1);
             const radio = document.querySelector(`input[name="paste-phase"][value="${phaseToSelect}"]`);
             if (radio) radio.checked = true;
+            updateV5PastePhase(Number(phaseToSelect));
 
             // Pre-cargar contenido actual de esa fase por si quiere editarlo o reemplazarlo
             const existing = phaseToSelect === '1' ? les.phase1 : (phaseToSelect === '2' ? les.phase2 : les.phase3);
@@ -14104,6 +14238,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('paste-file-input').value = '';
             const radio = document.querySelector(`input[name="paste-phase"][value="${phase}"]`);
             if (radio) radio.checked = true;
+            updateV5PastePhase(phase);
             const existing = phase === 1
                 ? (lesson.phase1 || '')
                 : (phase === 2 ? (lesson.phase2 || '') : (lesson.phase3 || ''));
@@ -15957,6 +16092,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hintEl = document.getElementById('grade-mode-hint');
             const isPhaseTwo = (les.activePhase || 1) === 2;
             document.getElementById('phase2-interactive-challenge').hidden = !isPhaseTwo;
+            document.getElementById('phase2-challenge-renewal').hidden =
+                !isPhaseTwo || getActiveCourse()?.courseMode === 'research';
             document.getElementById('grade-written-controls').hidden = isPhaseTwo;
             if (isPhaseTwo) {
                 hintEl.textContent = 'Responde paso a paso. La retroalimentación aparece al instante y la pregunta conceptual final no afecta tu puntuación.';
@@ -16031,6 +16168,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 prompt.textContent = index < questions.length
                     ? questions[index].prompt
                     : `¿Qué idea clave de esta clase te gustaría explicar con tus propias palabras?`;
+                renderMathSmart(prompt);
                 root.appendChild(prompt);
                 const options = index < questions.length
                     ? questions[index].options
@@ -16045,6 +16183,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     button.className = 'btn';
                     button.style.cssText = 'display:block; width:100%; min-height:48px; margin:7px 0; text-align:left; white-space:normal;';
                     button.textContent = index < questions.length ? `${option.letter}) ${option.text}` : option;
+                    renderMathSmart(button);
                     button.addEventListener('click', () => {
                         if (index < questions.length) {
                             const correct = option.letter === questions[index].correct;
@@ -16058,6 +16197,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         } else {
                             feedback.textContent = '🧠 Buena elección. Intenta explicar esa idea con tus propias palabras al repasar.';
                         }
+                        renderMathSmart(feedback);
                         Array.from(root.querySelectorAll('button')).forEach(item => { item.disabled = true; });
                         button.dataset.answer = 'selected';
                         const next = document.createElement('button');
@@ -16070,6 +16210,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                                 root.replaceChildren();
                                 const result = document.createElement('p');
                                 result.textContent = `Reto completado: ${score} de ${questions.length} respuestas correctas.`;
+                                renderMathSmart(result);
                                 root.appendChild(result);
                                 lesson.lastGrade = result.textContent;
                                 saveNotebookToBrowser(true);
@@ -16083,6 +16224,110 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 });
             };
             renderStep();
+        }
+
+        function findPhase2ChallengeStart(text) {
+            const match = String(text || '').match(/^##\s*(?:Paso\s*4\b[^\r\n]*|[^\r\n]*\bReto\b[^\r\n]*)/im);
+            return match ? match.index : -1;
+        }
+
+        function buildPhase2ChallengeRenewalPrompt(lesson) {
+            const phase2 = String(lesson.phase2 || '');
+            const challengeStart = findPhase2ChallengeStart(phase2);
+            const stepsTwoAndThree = (challengeStart >= 0 ? phase2.slice(0, challengeStart) : phase2).trim();
+            return `Genera únicamente un reemplazo del Paso 4 de la Fase 2. No reescribas ni incluyas los Pasos 2 y 3, la Fase 1, la Fase 3 ni comentarios adicionales.
+Materia: ${getActiveCourse()?.name || ''}
+Título de la clase: ${lesson.title || ''}
+Objetivo de la clase: ${lesson.objective || '(sin objetivo registrado)'}
+
+CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
+${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
+
+Escribe un nuevo bloque titulado exactamente "## Paso 4. Reto Autocalificable", con exactamente 4 preguntas nuevas de opción múltiple numeradas "1." a "4.". Cada pregunta debe tener tres opciones, cada una en su propia línea y con el formato "A) ...", "B) ..." y "C) ...". Basa los reactivos en el contexto de los Pasos 2 y 3, con preguntas y escenarios distintos a los retos anteriores. No muestres respuestas correctas fuera de la clave.
+
+Al final agrega exactamente un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] con este formato:
+[CLAVE_OCULTA]
+RESPUESTAS: 1=A, 2=B, 3=C, 4=A
+CONCEPTOS_CLAVE: concepto1, concepto2, concepto3
+EXPLICACION: 1) Explicación de la respuesta 1. 2) Explicación de la respuesta 2. 3) Explicación de la respuesta 3. 4) Explicación de la respuesta 4.
+[/CLAVE_OCULTA]`;
+        }
+
+        async function copyPhase2ChallengePrompt() {
+            const lesson = getActiveLesson();
+            if (!lesson) return;
+            const prompt = buildPhase2ChallengeRenewalPrompt(lesson);
+            const preview = document.getElementById('phase2-challenge-prompt-preview');
+            const status = document.getElementById('phase2-challenge-renewal-status');
+            preview.value = prompt;
+            preview.hidden = false;
+            try {
+                if (!navigator.clipboard?.writeText) throw new Error('El portapapeles no está disponible.');
+                await navigator.clipboard.writeText(prompt);
+                status.textContent = 'Prompt copiado. Pégalo en Gemini y luego pega aquí el Paso 4 nuevo con su clave.';
+            } catch (error) {
+                preview.focus();
+                preview.select();
+                status.textContent = 'No se pudo copiar automáticamente. El prompt quedó seleccionado; cópialo y pégalo en Gemini.';
+            }
+        }
+
+        function replacePhase2Challenge() {
+            const lesson = getActiveLesson();
+            const status = document.getElementById('phase2-challenge-renewal-status');
+            const raw = document.getElementById('phase2-challenge-replacement-input').value;
+            const hasTaggedKey = /\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/i.test(raw);
+            const extracted = extractHiddenAnswerKey(raw);
+            if (!hasTaggedKey || !(extracted.extractedKey || '').trim()) {
+                status.textContent = 'No se reemplazó el reto: pega un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] válido con su contenido.';
+                return;
+            }
+            const newChallengeStart = findPhase2ChallengeStart(extracted.cleanText);
+            if (newChallengeStart < 0) {
+                status.textContent = 'No se reemplazó el reto: incluye el encabezado "## Paso 4. Reto Autocalificable".';
+                return;
+            }
+            const challengeRemainder = extracted.cleanText.slice(newChallengeStart);
+            const nextSectionOffset = challengeRemainder.slice(1).search(/^##\s+/m);
+            const newChallenge = (nextSectionOffset < 0
+                ? challengeRemainder
+                : challengeRemainder.slice(0, nextSectionOffset + 1)).trim();
+            const parsedQuestions = parsePhase2Challenge({
+                phase2: newChallenge,
+                answerKey: extracted.extractedKey
+            });
+            if (parsedQuestions.length !== 4 || parsedQuestions.some((question, index) =>
+                question.number !== index + 1 || question.options.length !== 3
+                || question.options.map(option => option.letter).join('') !== 'ABC')) {
+                status.textContent = 'No se reemplazó el reto: verifica que incluya las 4 preguntas numeradas, tres opciones A/B/C por pregunta y sus respuestas en la clave.';
+                return;
+            }
+            const existingChallengeStart = findPhase2ChallengeStart(lesson.phase2);
+            if (existingChallengeStart < 0) {
+                status.textContent = 'No se reemplazó el reto: no se encontró el encabezado del Paso 4 actual para conservar los Pasos 2 y 3.';
+                return;
+            }
+            const previousPhase2 = lesson.phase2;
+            const previousAnswerKey = lesson.answerKey;
+            const previousLastGrade = lesson.lastGrade;
+            const prefix = String(previousPhase2).slice(0, existingChallengeStart).trimEnd();
+            lesson.phase2 = `${prefix ? `${prefix}\n\n` : ''}${newChallenge}`;
+            lesson.answerKey = extracted.extractedKey.trim();
+            lesson.lastGrade = '';
+            const feedbackBox = document.getElementById('grade-feedback-box');
+            feedbackBox.replaceChildren();
+            if (!saveNotebookToBrowser(true)) {
+                lesson.phase2 = previousPhase2;
+                lesson.answerKey = previousAnswerKey;
+                lesson.lastGrade = previousLastGrade;
+                feedbackBox.innerHTML = previousLastGrade || '';
+                renderMathSmart(feedbackBox);
+                status.textContent = 'No se pudo guardar el nuevo reto; se restauró la versión anterior.';
+                return;
+            }
+            if ((lesson.activePhase || 1) === 2) refreshAllLessonViews();
+            renderPhase2InteractiveChallenge(lesson);
+            status.textContent = 'Reto del Paso 4 y clave renovados. Los Pasos 2 y 3 se conservaron intactos.';
         }
 
         function renderResearchEvaluationPanel(root) {
@@ -17065,7 +17310,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                 ? doubts.map(formatDoubtForSummary).join('\n\n')
                 : '(escribe aquí tu duda)';
 
-            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Redacta el resumen en prosa breve y continua, sin listas ni viñetas, e integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${STEP6_OUTPUT_INSTRUCTIONS}`;
+            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${getPhase3LengthPromptInstructions()}`;
 
             navigator.clipboard.writeText(promptToCopy).then(() => {
                 document.getElementById('paste-lesson-title').textContent = les.title;
@@ -17103,10 +17348,10 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
 
                 const system = `Eres ${TEACHERS[currentTeacherKey].name} redactando el Paso 6 (Dictado del Apunte Final para libreta).
 Reglas estrictas:
-- Entrega ÚNICAMENTE un solo párrafo breve y sustancioso en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin encabezados).
+- Entrega únicamente el resumen en la extensión seleccionada y respeta exactamente su formato.
 - Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").
-- Integra orgánicamente en esa prosa la esencia del tema junto con la aclaración clave de las dudas que tuvo el estudiante.
-- Conserva las fórmulas esenciales en LaTeX ($...$).${lessonSourceMaterialPromptContext(les)}${STEP6_OUTPUT_INSTRUCTIONS}`;
+- Integra orgánicamente en el resumen la esencia del tema junto con la aclaración clave de las dudas que tuvo el estudiante.
+- Conserva las fórmulas esenciales en LaTeX ($...$).${lessonSourceMaterialPromptContext(les)}${getPhase3LengthPromptInstructions()}`;
 
                 const updatedSummary = await callGeminiAPI(system, `${baseSummaryOrClass}\n\nDudas que tuvo el estudiante en clase y deben quedar aclaradas dentro del resumen continuo:\n${doubtsSummary}`);
 
@@ -19167,6 +19412,23 @@ REGLAS DE CONTENIDO:
 - No inventes páginas de libros ni URLs.
 - Verifica que cada delimitador de fórmula esté cerrado y emparejado; nunca dejes una fórmula abierta ni escapes los signos $.`;
 
+        let phase3SummaryLength = 'short';
+
+        function setPhase3SummaryLength(mode) {
+            if (!['short', 'long'].includes(mode)) return;
+            phase3SummaryLength = mode;
+            document.querySelectorAll('.phase3-length-select').forEach(select => {
+                select.value = mode;
+            });
+            if (typeof getSelectedPastePhase === 'function' && getSelectedPastePhase() === 3) {
+                updatePhasePromptPreview();
+            }
+        }
+
+        function getSelectedPhase3Length() {
+            return phase3SummaryLength === 'long' ? 'long' : 'short';
+        }
+
         const STEP6_OUTPUT_INSTRUCTIONS = `\n\nFormato obligatorio para el Paso 6:
 - Escribe un solo párrafo breve, fluido y completo que se pueda dictar tal cual. No le pongas título ni incluyas instrucciones de dibujo.
 - Si propones un dibujo, cuadro o esquema, sepáralo después del párrafo usando exactamente estos marcadores:
@@ -19175,6 +19437,17 @@ REGLAS DE CONTENIDO:
 [[/ILUSTRACION]]
 - El contenido entre esos marcadores es visual y no debe repetirse dentro del párrafo dictado. Si no hace falta ilustración, omite ambos marcadores.
 - Escribe las fórmulas en LaTeX válido. Usa $...$ para expresiones en línea y $$...$$ para ecuaciones centradas; cierra cada fórmula con el mismo delimitador con que la abriste. Antes de responder, comprueba que no quede ningún $ suelto.`;
+
+        function getPhase3LengthPromptInstructions(mode = getSelectedPhase3Length()) {
+            if (mode === 'long') {
+                return `\n\nFormato obligatorio para el Paso 6 en modalidad larga:
+- Redacta un apunte desarrollado y bien estructurado para pasarlo en limpio a un cuaderno físico, en 3 a 5 párrafos continuos y fluidos. No uses viñetas sueltas ni tablas Markdown con "|"; el texto principal debe sonar natural al dictarse.
+- Desarrolla en orden: definición clara e idea central del tema; explicación paso a paso de los conceptos fundamentales y sus fórmulas clave; y un ejemplo o aplicación concreta que integre las respuestas a las dudas guardadas de esta clase.
+- Mantén las fórmulas en LaTeX válido y cerrado, con $...$ en línea o $$...$$ para ecuaciones centradas. Revisa que no queden delimitadores $ sin pareja.
+- Después de los párrafos, fuera del texto dictado, incluye el bloque [[ILUSTRACION]]...[[/ILUSTRACION]] con instrucciones detalladas para dibujar debajo de los apuntes un diagrama, esquema o cuadro comparativo: indica elementos, etiquetas, conexiones, tamaños y una paleta clara. No repitas las instrucciones visuales dentro de los párrafos.`;
+            }
+            return `\n\nEscribe un solo párrafo breve y continuo, de 4 a 6 líneas compactas, con las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas de la clase resueltas.${STEP6_OUTPUT_INSTRUCTIONS}`;
+        }
 
         function lessonObjectivePromptContext(lesson) {
             return lesson.objective
@@ -19332,7 +19605,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
                 const summary = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta): un solo párrafo corto en PROSA FLUIDA, LINEAL Y CONTINUA (sin listas, sin viñetas, sin títulos), conectando las ideas clave, la síntesis y las dudas de la sesión, conservando fórmulas clave en LaTeX ($...$).${STEP6_OUTPUT_INSTRUCTIONS}`
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta), conectando las ideas clave, la síntesis y las dudas de la sesión, y siguiendo la extensión seleccionada:${getPhase3LengthPromptInstructions()}`
                 );
                 les.phase3 = summary.trim();
                 les.activePhase = 3;
@@ -21612,7 +21885,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
                 : 'No hay dudas guardadas.';
             const phase2Digest = (lesson.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)';
-            return `FASE 3 — DICTADO${common}IDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '(sin ideas guardadas)'}\nSÍNTESIS DE LA FASE 2:\n${phase2Digest}\nDUDAS DE ESTA SESIÓN:\n${doubts}\nEscribe un solo párrafo continuo, claro y breve para dictar, conectando las ideas clave de la Fase 1, la síntesis de la Fase 2 y las dudas de esta sesión. ${course.courseMode === 'research' ? 'Integra vocabulario metodológico de investigación correctamente.' : ''} Incluye fórmulas esenciales y aplica exactamente las etiquetas y formato de dictado siguientes.${STEP6_OUTPUT_INSTRUCTIONS}`;
+            return `FASE 3 — DICTADO${common}IDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '(sin ideas guardadas)'}\nSÍNTESIS DE LA FASE 2:\n${phase2Digest}\nDUDAS DE ESTA SESIÓN:\n${doubts}\nConecta las ideas clave de la Fase 1, la síntesis de la Fase 2 y las dudas de esta sesión. ${course.courseMode === 'research' ? 'Integra vocabulario metodológico de investigación correctamente.' : ''} Respeta la extensión seleccionada y las instrucciones de formato siguientes:${getPhase3LengthPromptInstructions()}`;
         }
 
         function getSelectedPastePhase() {
@@ -21951,6 +22224,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
         }
 
         function updateV5PastePhase(phase) {
+            const lengthWrap = document.getElementById('phase3-paste-length-wrap');
+            if (lengthWrap) lengthWrap.style.display = phase === 3 ? 'flex' : 'none';
             const lesson = getActiveLesson();
             if (!lesson) {
                 document.getElementById('paste-textarea').value = '';
@@ -24196,9 +24471,12 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             if (pasteTextarea) {
                 const toolbar = document.createElement('div');
                 toolbar.className = 'v5-prompt-tools';
-                toolbar.innerHTML = `<strong>🤖 Prompt estricto para esta fase</strong><div class="ai-quick-links" id="phase-ai-shortcuts"></div><div class="advisor-actions"><button class="btn btn-cyan" type="button" onclick="copyStrictPhasePrompt()">📋 Copiar Prompt Fase Seleccionada (IA Externa)</button><button class="btn btn-ai" id="btn-inline-gen-phase" type="button" onclick="generateSelectedPhaseWithInternalAI()">✨ Generar con IA Interna</button><button class="btn" type="button" onclick="togglePhasePromptPreview()">👁️ Ver/Ocultar Prompt</button></div><textarea id="phase-prompt-preview" rows="6" readonly style="display:none"></textarea><div id="phase-prompt-status" class="exam-status" aria-live="polite"></div>`;
+                toolbar.innerHTML = `<strong>🤖 Prompt estricto para esta fase</strong><div class="ai-quick-links" id="phase-ai-shortcuts"></div><label id="phase3-paste-length-wrap" style="display:none; align-items:center; gap:6px; margin:5px 0; font-size:.8rem;">Extensión del resumen<select class="phase3-length-select" aria-label="Extensión del resumen de Fase 3" onchange="setPhase3SummaryLength(this.value)"><option value="short">⚡ Resumen Corto (1 párrafo compacto)</option><option value="long">📓 Resumen Largo (Apunte completo para cuaderno)</option></select></label><div class="advisor-actions"><button class="btn btn-cyan" type="button" onclick="copyStrictPhasePrompt()">📋 Copiar Prompt Fase Seleccionada (IA Externa)</button><button class="btn btn-ai" id="btn-inline-gen-phase" type="button" onclick="generateSelectedPhaseWithInternalAI()">✨ Generar con IA Interna</button><button class="btn" type="button" onclick="togglePhasePromptPreview()">👁️ Ver/Ocultar Prompt</button></div><textarea id="phase-prompt-preview" rows="6" readonly style="display:none"></textarea><div id="phase-prompt-status" class="exam-status" aria-live="polite"></div>`;
                 pasteTextarea.parentElement.insertBefore(toolbar, pasteTextarea);
                 document.querySelectorAll('input[name="paste-phase"]').forEach(radio => radio.addEventListener('change', event => updateV5PastePhase(parseInt(event.target.value, 10))));
+                document.querySelectorAll('.phase3-length-select').forEach(select => {
+                    select.value = phase3SummaryLength;
+                });
                 renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), getActiveCourse()?.sourcesWorkspaceUrl || '');
             }
             const newCourseWorkspaceInput = document.getElementById('new-course-sources-workspace-url');
