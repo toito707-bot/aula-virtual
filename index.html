@@ -1732,6 +1732,13 @@
             overflow: hidden;
         }
 
+        #doubt-drawer {
+            width: min(560px, calc(100% - 32px));
+            top: 14px;
+            bottom: 14px;
+            max-height: calc(100% - 28px);
+        }
+
         .aux-drawer.grade-drawer {
             border-color: #a78bfa;
         }
@@ -2104,6 +2111,18 @@
             line-height: 1.58;
             max-height: 220px;
             overflow-y: auto;
+        }
+
+        #doubt-answer-box {
+            min-height: 140px;
+            max-height: 290px;
+            flex-shrink: 0;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        #doubt-external-response {
+            min-height: 110px;
         }
 
         /* BARRA INFERIOR */
@@ -6174,6 +6193,14 @@
             #mobile-hand-toggle,
             body.classroom-mode #mobile-hand-toggle {
                 display: none !important;
+            }
+
+            body.classroom-mode .bh-right button[onclick="raiseHand()"] {
+                position: absolute;
+                left: 50%;
+                bottom: 232px;
+                transform: translateX(-50%) !important;
+                z-index: 35;
             }
         }
 
@@ -17817,6 +17844,12 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                     [{ text: prompt }]
                 );
                 persistDoubtParticipation(submission, answer);
+                const doubtBody = document.querySelector('#doubt-drawer .aux-body');
+                const answerBox = document.getElementById('doubt-answer-box');
+                doubtBody.scrollTo({
+                    top: doubtBody.scrollTop + answerBox.getBoundingClientRect().top - doubtBody.getBoundingClientRect().top,
+                    behavior: 'smooth'
+                });
             } catch (err) {
                 box.innerHTML = `<span style="color:#fda4af;">⚠️ ${escapeHtml(err.message)}</span><br><small>Puedes copiar el prompt para una IA externa o guardarla con <strong>📌 Solo anotar</strong>.</small>`;
             } finally {
@@ -17839,6 +17872,12 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             try {
                 persistDoubtParticipation(submission, answer);
                 document.getElementById('doubt-external-prompt-status').textContent = 'Respuesta externa guardada y leída por el profesor.';
+                const doubtBody = document.querySelector('#doubt-drawer .aux-body');
+                const answerBox = document.getElementById('doubt-answer-box');
+                doubtBody.scrollTo({
+                    top: doubtBody.scrollTop + answerBox.getBoundingClientRect().top - doubtBody.getBoundingClientRect().top,
+                    behavior: 'smooth'
+                });
             } catch (error) {
                 box.innerHTML = `<span style="color:#fda4af;">⚠️ ${escapeHtml(error.message)}</span>`;
             }
