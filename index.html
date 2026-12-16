@@ -16984,12 +16984,24 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
+        function isImageOnlyBlock(block) {
+            const cleanBlock = String(block || '').trim();
+            return /^\[\[IMAGEN:[^\]]*\]\]$/i.test(cleanBlock) || textToClassSpeech(cleanBlock).trim() === '';
+        }
+
         function stepClass(delta) {
             if (!classBlocks.length) return;
             const wasPlaying = classPlaying;
             classPlaying = false;
             cancelCurrentSpeech();
-            classIndex = Math.max(0, Math.min(classBlocks.length - 1, classIndex + delta));
+            const direction = delta >= 0 ? 1 : -1;
+            let currentBlockIndex = Math.max(0, Math.min(classBlocks.length - 1, classIndex + delta));
+            while (isImageOnlyBlock(classBlocks[currentBlockIndex])) {
+                const nextBlockIndex = currentBlockIndex + direction;
+                if (nextBlockIndex < 0 || nextBlockIndex >= classBlocks.length) break;
+                currentBlockIndex = nextBlockIndex;
+            }
+            classIndex = currentBlockIndex;
             lastAnimatedBlockIndex = -1;
             if (wasPlaying) {
                 classPlaying = true;
@@ -23832,6 +23844,9 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
         function playCurrentClassBlock() {
             if (!classBlocks.length) return;
+            while (classIndex < classBlocks.length && isImageOnlyBlock(classBlocks[classIndex])) {
+                classIndex++;
+            }
             if (classIndex >= classBlocks.length) {
                 classPlaying = false;
                 classIsPaused = false;
