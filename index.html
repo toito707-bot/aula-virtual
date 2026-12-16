@@ -15060,6 +15060,65 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
+        async function handlePasteImageInPasteTextarea(event) {
+            const imageItem = Array.from(event.clipboardData?.items || [])
+                .find(item => item.kind === 'file' && item.type.toLowerCase().startsWith('image/'));
+            if (!imageItem) return;
+            event.preventDefault();
+            const textarea = event.currentTarget;
+            const imageFile = imageItem.getAsFile();
+            const status = document.getElementById('paste-file-status');
+            if (!imageFile) {
+                status.textContent = 'No se pudo leer la imagen del portapapeles.';
+                return;
+            }
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const originalText = textarea.value;
+            const selectedPhase = document.querySelector('input[name="paste-phase"]:checked')?.value;
+            const lesson = getActiveLesson();
+            if (!lesson) return;
+            status.textContent = 'Preparando imagen…';
+            try {
+                const blob = await compressVisualImage(imageFile);
+                const mediaId = createUniqueId('class_media');
+                const createdAt = Date.now();
+                await classMediaRequest('readwrite', store => store.put({
+                    id: mediaId,
+                    blob,
+                    name: `imagen-optimizada-${mediaId}.${blob.type.split('/')[1] || 'jpeg'}`,
+                    mimeType: blob.type || 'image/jpeg',
+                    size: blob.size,
+                    addedAt: createdAt,
+                    createdAt
+                }));
+                const editorStillMatches = document.getElementById('modal-paste').classList.contains('open') &&
+                    textarea.value === originalText &&
+                    document.querySelector('input[name="paste-phase"]:checked')?.value === selectedPhase;
+                if (!editorStillMatches) {
+                    await classMediaRequest('readwrite', store => store.delete(mediaId));
+                    status.textContent = 'El editor cambió durante la preparación; vuelve a pegar la imagen en el punto deseado.';
+                    return;
+                }
+                if (!Array.isArray(lesson.visualResources)) lesson.visualResources = [];
+                lesson.visualResources.push({
+                    id: createUniqueId('res'),
+                    type: 'image',
+                    sourceMode: 'image_only',
+                    title: '',
+                    explanation: '',
+                    mediaId,
+                    inlineTag: true,
+                    createdAt
+                });
+                const tag = `\n\n[[IMAGEN:${mediaId}|Ilustración]]\n\n`;
+                textarea.setRangeText(tag, start, end, 'end');
+                status.textContent = '🖼️ Imagen lista para mostrarse en este punto al guardar';
+            } catch (error) {
+                status.textContent = `No se pudo preparar la imagen: ${error.message}`;
+            }
+        }
+
         /* =========================================================================
            7. VOCES NATURALES Y ANIMACIÓN DE PROFESORES
            ========================================================================= */
@@ -16255,6 +16314,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function textToClassSpeech(rawBlock) {
             let clean = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(rawBlock)))
+                .replace(/\[\[IMAGEN:[^\]]+\]\]/g, '')
                 .replace(/^#+\s*/gm, '')
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1')
@@ -16356,6 +16416,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         index++;
                     }
                     blocks.push(tableBlock);
+                    continue;
+                }
+
+                const inlineParts = line.split(/(\[\[IMAGEN:[^\]]+\]\])/g).filter(Boolean);
+                if (inlineParts.some(part => /^\[\[IMAGEN:[^\]]+\]\]$/.test(part.trim()))) {
+                    inlineParts.map(part => part.trim()).filter(Boolean).forEach(part => blocks.push(part));
+                    index++;
                     continue;
                 }
 
@@ -16465,18 +16532,32 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const isCurrent = (i === classIndex);
                 div.className = 'chalk-block' + (isCurrent ? ' active-idea' : '');
                 div.dataset.anchorBlockIndex = String(i);
-                div.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(resolveStudentName(classBlocks[i])), true);
+                const imageTag = classBlocks[i].match(/^\[\[IMAGEN:([^|\]]+)\|([^\]]*)\]\]$/);
+                if (imageTag) {
+                    div.textContent = '';
+                } else {
+                    div.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(resolveStudentName(classBlocks[i])), true);
+                }
                 div.onclick = (event) => {
-                    if (event.target instanceof Element && event.target.closest('a, .lang-audio-chip')) return;
+                    if (event.target instanceof Element && event.target.closest('a, .lang-audio-chip, .class-visual-resource')) return;
                     jumpToClassBlock(i);
                 };
                 board.appendChild(div);
                 if (isCurrent) activeElement = div;
-                renderLessonVisualResources(board, les, {
-                    generation: resourceGeneration,
-                    anchorBlockIndex: i,
-                    afterElement: div
-                });
+                if (imageTag) {
+                    renderLessonVisualResources(board, les, {
+                        generation: resourceGeneration,
+                        inlineMediaId: imageTag[1].trim(),
+                        inlineTitle: imageTag[2].trim(),
+                        inlineTarget: div
+                    });
+                } else {
+                    renderLessonVisualResources(board, les, {
+                        generation: resourceGeneration,
+                        anchorBlockIndex: i,
+                        afterElement: div
+                    });
+                }
             }
 
             renderMathSmart(board);
@@ -16502,6 +16583,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         async function handleBoardImagePaste(event) {
+            if (document.getElementById('modal-paste')?.classList.contains('open') ||
+                document.activeElement?.id === 'paste-textarea') return;
             const board = document.getElementById('board-content');
             const target = event.target instanceof Element ? event.target : null;
             if (appMode !== 'class' || !board || !board.getClientRects().length) return;
@@ -16555,7 +16638,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function renderLessonVisualResources(board, lesson, options = {}) {
             const allResources = Array.isArray(lesson.visualResources) ? lesson.visualResources : [];
             const hasAnchorFilter = Object.prototype.hasOwnProperty.call(options, 'anchorBlockIndex');
+            const hasInlineFilter = Object.prototype.hasOwnProperty.call(options, 'inlineMediaId');
             const resources = allResources.filter(resource => {
+                if (hasInlineFilter) return resource.inlineTag === true && resource.mediaId === options.inlineMediaId;
+                if (resource.inlineTag === true) return false;
                 if (hasAnchorFilter) return resource.anchorBlockIndex === options.anchorBlockIndex;
                 return resource.anchorBlockIndex == null ||
                     !Number.isInteger(resource.anchorBlockIndex) ||
@@ -16568,15 +16654,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 ? options.generation
                 : visualResourceRenderGeneration;
             const section = document.createElement('section');
-            section.className = hasAnchorFilter
+            section.className = hasAnchorFilter || hasInlineFilter
                 ? 'class-visual-resources class-visual-resources-anchored'
                 : 'class-visual-resources';
-            if (!hasAnchorFilter) {
+            if (!hasAnchorFilter && !hasInlineFilter) {
                 const heading = document.createElement('h3');
                 heading.textContent = '📚 Recursos y actividades de esta clase';
                 section.appendChild(heading);
             }
-            if (hasAnchorFilter && options.afterElement && options.afterElement.parentElement === board) {
+            if (hasInlineFilter && options.inlineTarget?.isConnected) {
+                options.inlineTarget.appendChild(section);
+            } else if (hasAnchorFilter && options.afterElement && options.afterElement.parentElement === board) {
                 options.afterElement.insertAdjacentElement('afterend', section);
             } else {
                 board.appendChild(section);
@@ -16586,7 +16674,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const card = document.createElement('article');
                 card.className = 'class-visual-resource';
                 const title = document.createElement('h4');
-                title.textContent = resource.title || 'Recurso de clase';
+                title.textContent = resource.title || options.inlineTitle || 'Recurso de clase';
                 card.appendChild(title);
 
                 if (resource.explanation) {
@@ -16997,7 +17085,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const mode = document.getElementById('dict-mode-select').value;
             document.getElementById('dict-words-wrap').style.display = mode === 'words' ? 'inline-block' : 'none';
             dictChunks = [];
-            const extracted = extractDictationVisuals(normalizeExternalMathMarkup(dictRawText || ''));
+            const extracted = extractDictationVisuals(
+                normalizeExternalMathMarkup(dictRawText || '').replace(/\[\[IMAGEN:[^\]]+\]\]/g, '')
+            );
             const src = extracted.dictationText;
             dictHasInvalidMath = hasUnmatchedMathDelimiters(src);
             const warnings = [];
@@ -19178,6 +19268,14 @@ Reglas estrictas:
             if (!lesson || !Array.isArray(lesson.visualResources)) return;
             lesson.visualResources = lesson.visualResources.filter(item => item !== resource && item.id !== resource.id);
             const imageId = resource.mediaId || resource.imageId;
+            const tagId = resource.mediaId || resource.id;
+            const escapedTagId = String(tagId || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            if (escapedTagId) {
+                const imageTagPattern = new RegExp(`\\[\\[IMAGEN:${escapedTagId}[^\\]]*\\]\\]`, 'g');
+                ['phase1', 'phase2', 'phase3'].forEach(phase => {
+                    if (typeof lesson[phase] === 'string') lesson[phase] = lesson[phase].replace(imageTagPattern, '');
+                });
+            }
             if (imageId) {
                 try {
                     await classMediaRequest('readwrite', store => store.delete(imageId));
@@ -19186,7 +19284,7 @@ Reglas estrictas:
                 }
             }
             saveNotebookToBrowser();
-            renderClassBoard();
+            refreshAllLessonViews();
         }
 
         function revealExternalResponseContainer(responseTargetId, statusId, message, promptTargetIds = []) {
@@ -26640,6 +26738,10 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             }
             const pasteTextarea = document.getElementById('paste-textarea');
             if (pasteTextarea) {
+                if (!pasteTextarea.dataset.imagePasteListenerBound) {
+                    pasteTextarea.addEventListener('paste', handlePasteImageInPasteTextarea);
+                    pasteTextarea.dataset.imagePasteListenerBound = 'true';
+                }
                 const toolbar = document.createElement('div');
                 toolbar.className = 'v5-prompt-tools';
                 toolbar.innerHTML = `<strong>🤖 Prompt estricto para esta fase</strong><div class="ai-quick-links" id="phase-ai-shortcuts"></div><label id="phase3-paste-length-wrap" style="display:none; align-items:center; gap:6px; margin:5px 0; font-size:.8rem;">Extensión del resumen<select class="phase3-length-select" aria-label="Extensión del resumen de Fase 3" onchange="setPhase3SummaryLength(this.value)"><option value="short">⚡ Resumen Corto (1 párrafo compacto)</option><option value="long">📓 Resumen Largo (Apunte completo para cuaderno)</option></select></label><div class="advisor-actions"><button class="btn btn-cyan" type="button" onclick="copyStrictPhasePrompt()">📋 Copiar Prompt Fase Seleccionada (IA Externa)</button><button class="btn btn-ai" id="btn-inline-gen-phase" type="button" onclick="generateSelectedPhaseWithInternalAI()">✨ Generar con IA Interna</button><button class="btn" type="button" onclick="togglePhasePromptPreview()">👁️ Ver/Ocultar Prompt</button></div><textarea id="phase-prompt-preview" rows="6" readonly style="display:none"></textarea><div id="phase-prompt-status" class="exam-status" aria-live="polite"></div>`;
