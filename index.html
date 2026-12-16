@@ -1573,11 +1573,19 @@
 
         .class-visual-resource img {
             display: block;
+            width: 100%;
+            height: 280px;
             max-width: 100%;
             max-height: 280px;
             margin: 10px auto;
             border-radius: 8px;
             object-fit: contain;
+        }
+
+        .class-visual-resource-image-placeholder {
+            display: grid;
+            min-height: 300px;
+            place-items: center;
         }
 
         .class-visual-resource a {
@@ -16811,6 +16819,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
                 if (resource.type === 'image' && (resource.mediaId || resource.imageId || resource.dataUrl)) {
                     const imageStatus = document.createElement('div');
+                    imageStatus.className = 'class-visual-resource-image-placeholder';
                     imageStatus.textContent = 'Cargando imagen…';
                     imageStatus.style.fontSize = '0.78rem';
                     card.appendChild(imageStatus);
@@ -16823,25 +16832,26 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         if (!src) {
                             imageResolved = true;
                             clearTimeout(imageTimeout);
+                            imageStatus.classList.remove('class-visual-resource-image-placeholder');
                             imageStatus.textContent = 'Imagen no disponible en este dispositivo';
                             return;
                         }
                         const image = document.createElement('img');
-                        image.src = src;
                         image.alt = resource.title || 'Imagen educativa de la clase';
                         image.onload = () => {
                             imageResolved = true;
                             clearTimeout(imageTimeout);
-                            imageStatus.remove();
+                            imageStatus.replaceWith(image);
                         };
                         image.onerror = () => {
                             imageResolved = true;
                             clearTimeout(imageTimeout);
                             image.remove();
+                                imageStatus.classList.remove('class-visual-resource-image-placeholder');
                             imageStatus.textContent = 'Imagen no disponible en este dispositivo';
                         };
-                        if (src.startsWith('blob:')) visualResourceObjectUrls.add(image.src);
-                        card.insertBefore(image, card.children[1] || null);
+                        if (src.startsWith('blob:')) visualResourceObjectUrls.add(src);
+                        image.src = src;
                     };
                     if (resource.dataUrl) {
                         addResourceImage(resource.dataUrl);
@@ -16852,6 +16862,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         if (generation !== visualResourceRenderGeneration || !card.isConnected) return;
                         imageResolved = true;
                         clearTimeout(imageTimeout);
+                        imageStatus.classList.remove('class-visual-resource-image-placeholder');
                         imageStatus.textContent = 'Imagen no disponible en este dispositivo';
                         });
                     }
