@@ -16445,7 +16445,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     inlineImages.push({ mediaId: mediaId.trim(), title: title.trim() });
                     return '';
                 }).trim();
-                if (textLine) {
+                const visibleText = textLine
+                    .replace(/<[^>]*>/g, ' ')
+                    .replace(/&nbsp;|&#160;/gi, ' ')
+                    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                    .trim();
+                if (visibleText) {
                     blocks.push(textLine);
                     const blockIndex = blocks.length - 1;
                     attachInlineImages(blockIndex, pendingInlineImages.concat(inlineImages));
@@ -17020,8 +17025,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function isImageOnlyBlock(block) {
-            const cleanBlock = String(block || '').trim();
-            return /^\[\[IMAGEN:[^\]]*\]\]$/i.test(cleanBlock) || textToClassSpeech(cleanBlock).trim() === '';
+            const cleanBlock = String(block || '')
+                .replace(/\[\[(?:IMAGEN|ILUSTRACION):[^\]]*\]\]/gi, '')
+                .replace(/<[^>]*>/g, ' ')
+                .replace(/&nbsp;|&#160;/gi, ' ')
+                .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                .trim();
+            return !cleanBlock || !textToClassSpeech(cleanBlock).trim();
         }
 
         function stepClass(delta) {
