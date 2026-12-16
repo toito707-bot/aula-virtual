@@ -16395,6 +16395,40 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (activeTypewriterTimer) { clearInterval(activeTypewriterTimer); activeTypewriterTimer = null; }
             const board = document.getElementById('board-content');
             board.style.fontSize = `${boardFontSize}rem`;
+            if (!document.documentElement.dataset.visualPasteListenerBound) {
+                document.addEventListener('paste', handleBoardImagePaste);
+                document.documentElement.dataset.visualPasteListenerBound = 'true';
+            }
+            const lessonForRender = getActiveLesson();
+            const phaseForRender = lessonForRender?.activePhase || 1;
+            const unchangedBlocks = board._renderedClassBlocks &&
+                board._renderedClassBlocks.length === classBlocks.length &&
+                board._renderedClassBlocks.every((block, index) => block === classBlocks[index]);
+            const renderedBlockElements = board.querySelectorAll('.chalk-block');
+            if (writeMode !== 'live' && lessonForRender && board._renderedClassPhase === phaseForRender &&
+                unchangedBlocks && renderedBlockElements.length === classBlocks.length) {
+                renderedBlockElements.forEach((block, index) => {
+                    block.querySelectorAll('.chalk-cursor').forEach(cursor => cursor.remove());
+                    block.querySelectorAll('[style*="visibility"]').forEach(unit => { unit.style.visibility = 'visible'; });
+                    block.classList.toggle('active-idea', index === classIndex);
+                });
+                const activeElement = renderedBlockElements[classIndex];
+                if (activeElement) {
+                    if (animateActive && lastAnimatedBlockIndex !== classIndex) {
+                        lastAnimatedBlockIndex = classIndex;
+                        animateChalkWriting(activeElement);
+                    } else {
+                        appendStaticChalkCursor(activeElement);
+                    }
+                    activeElement.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                if (phaseForRender === 1) {
+                    lessonForRender.savedBlockIndex = classIndex;
+                    saveNotebookToBrowser(false);
+                }
+                updateProgressUI();
+                return;
+            }
             board.innerHTML = '';
             visualResourceRenderGeneration++;
             visualResourceObjectUrls.forEach(url => URL.revokeObjectURL(url));
@@ -16417,6 +16451,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     <button class="btn btn-amber-outline" onclick="openPasteModal()">📥 Pegar ${phaseLabel}</button>
                 </div>`;
                 renderLessonVisualResources(board, les, { generation: resourceGeneration });
+                board._renderedClassPhase = phase;
+                board._renderedClassBlocks = [];
                 updateProgressUI();
                 return;
             }
@@ -16428,6 +16464,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const div = document.createElement('div');
                 const isCurrent = (i === classIndex);
                 div.className = 'chalk-block' + (isCurrent ? ' active-idea' : '');
+                div.dataset.anchorBlockIndex = String(i);
                 div.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(resolveStudentName(classBlocks[i])), true);
                 div.onclick = (event) => {
                     if (event.target instanceof Element && event.target.closest('a, .lang-audio-chip')) return;
@@ -16459,7 +16496,60 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 les.savedBlockIndex = classIndex;
                 saveNotebookToBrowser(false);
             }
+            board._renderedClassPhase = phase;
+            board._renderedClassBlocks = [...classBlocks];
             updateProgressUI();
+        }
+
+        async function handleBoardImagePaste(event) {
+            const board = document.getElementById('board-content');
+            const target = event.target instanceof Element ? event.target : null;
+            if (appMode !== 'class' || !board || !board.getClientRects().length) return;
+            if (!target || target.closest('input, textarea, select, [contenteditable="true"]')) return;
+            const imageItem = Array.from(event.clipboardData?.items || [])
+                .find(item => item.type.toLowerCase().startsWith('image/'));
+            if (!imageItem) return;
+            const block = target.closest('.chalk-block');
+            const activeBlock = block || board.querySelector('.chalk-block.active-idea');
+            const anchorBlockIndex = Number(activeBlock?.dataset.anchorBlockIndex);
+            if (!Number.isInteger(anchorBlockIndex) || anchorBlockIndex < 0 || anchorBlockIndex >= classBlocks.length) return;
+            event.preventDefault();
+            const originalImage = imageItem.getAsFile();
+            if (!originalImage) return;
+            const lesson = getActiveLesson();
+            const createdAt = new Date().toISOString();
+            const mediaId = createUniqueId('class_media');
+            try {
+                const imageBlob = await compressVisualImage(originalImage);
+                await classMediaRequest('readwrite', store => store.put({
+                    id: mediaId,
+                    blob: imageBlob,
+                    name: `imagen-optimizada-${Date.now()}.${imageBlob.type.split('/')[1] || 'jpeg'}`,
+                    mimeType: imageBlob.type || 'image/jpeg',
+                    size: imageBlob.size,
+                    addedAt: createdAt
+                }));
+                if (!Array.isArray(lesson.visualResources)) lesson.visualResources = [];
+                lesson.visualResources.push({
+                    id: createUniqueId('visual'),
+                    type: 'image',
+                    sourceMode: 'image_only',
+                    title: '',
+                    explanation: '',
+                    mediaId,
+                    anchorBlockIndex,
+                    createdAt
+                });
+                saveNotebookToBrowser();
+                board._renderedClassBlocks = null;
+                renderClassBoard();
+                const status = document.getElementById('teacher-state-bar');
+                if (status) status.textContent = '🖼️ Imagen pegada debajo de este párrafo';
+            } catch (error) {
+                console.warn('No se pudo guardar la imagen pegada en el pizarrón:', error);
+                const status = document.getElementById('teacher-state-bar');
+                if (status) status.textContent = 'No se pudo guardar la imagen pegada en el pizarrón.';
+            }
         }
 
         function renderLessonVisualResources(board, lesson, options = {}) {
