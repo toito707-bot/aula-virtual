@@ -15029,7 +15029,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         });
 
         function applyPastedToCurrentLesson() {
-            const raw = document.getElementById('paste-textarea').value.trim();
+            const raw = normalizeExternalMathMarkup(document.getElementById('paste-textarea').value.trim());
             if (!raw) { alert('Pega primero el texto en el recuadro.'); return; }
             const phaseVal = parseInt(document.querySelector('input[name="paste-phase"]:checked').value, 10);
             const les = getActiveLesson();
@@ -15971,13 +15971,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function normalizeExternalMathMarkup(text) {
-            return String(text || '')
+            let normalized = String(text || '');
+            const fenced = normalized.match(/^\s*```(?:markdown)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i);
+            if (fenced) normalized = fenced[1];
+            normalized = normalized
                 .replace(/\\+\$/g, () => '$')
                 .replace(/\\\\([A-Za-z]+)/g, '\\$1')
                 .replace(/\\\(/g, '$')
                 .replace(/\\\)/g, '$')
                 .replace(/\\\[/g, '$$')
                 .replace(/\\\]/g, '$$');
+            return normalized.replace(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g, math =>
+                math.replace(/\\\^/g, '^').replace(/\\\|/g, '\\Vert'));
         }
 
         function extractForeignVoiceTokens(text) {
@@ -16313,8 +16318,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function textToClassSpeech(rawBlock) {
-            let clean = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(rawBlock)))
-                .replace(/\[\[IMAGEN:[^\]]+\]\]/g, '')
+            const speechInput = String(rawBlock || '')
+                .replace(/\[\[IMAGEN:[^\]]*\]\]/gi, '')
+                .replace(/\[\[ILUSTRACION:[^\]]*\]\]/gi, '')
+                .replace(/\[(IDEAS_CLAVE|BANCO_DINAMICO|CLAVE_OCULTA)\][\s\S]*?\[\/\1\]/gi, '');
+            let clean = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(speechInput)))
                 .replace(/^#+\s*/gm, '')
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1')
@@ -16347,7 +16355,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function textToDictationSpeech(rawChunk, speakPunctuation) {
-            let speech = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(rawChunk)))
+            const speechInput = String(rawChunk || '')
+                .replace(/\[\[IMAGEN:[^\]]*\]\]/gi, '')
+                .replace(/\[\[ILUSTRACION:[^\]]*\]\]/gi, '')
+                .replace(/\[(IDEAS_CLAVE|BANCO_DINAMICO|CLAVE_OCULTA)\][\s\S]*?\[\/\1\]/gi, '');
+            let speech = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(speechInput)))
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1');
             const mathSpoken = [];
@@ -23483,7 +23495,7 @@ ${bibliography.length ? `BIBLIOGRAFÍA GUARDADA (recomienda solo estas obras, no
 UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title}; objetivo: ${lesson.objective || 'no especificado'}.
 CLASE ANTERIOR: ${previous ? previous.title : 'ninguna'}. CLASE SIGUIENTE: ${next ? next.title : 'ninguna'}.
 PROFESOR: ${teacher.name}, ${teacher.role}. Escribe el guion que este profesor impartirá en el pizarrón.
-REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
+REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Usa LaTeX estándar con $ y $$ sin escapar el acento circunflejo (escribe ^\\circ, nunca \\^\\circ), tablas Markdown con | y no envuelvas la respuesta en bloques de código. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
             const common = `\n${context}\n`;
             if (phase === 1) {
                 const deepDiveInstruction = bibliography.length
@@ -26917,7 +26929,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
         applyPastedToCurrentLesson = function () {
             const phase = getSelectedPastePhase();
             if (phase !== 1) return originalApplyPastedToCurrentLesson();
-            const raw = document.getElementById('paste-textarea').value.trim();
+            const raw = normalizeExternalMathMarkup(document.getElementById('paste-textarea').value.trim());
             if (!raw) {
                 alert('Pega primero el texto en el recuadro.');
                 return;
