@@ -16801,8 +16801,23 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         const next = document.createElement('button');
                         next.type = 'button';
                         next.className = 'btn btn-cyan';
-                        next.textContent = index < questions.length ? 'Siguiente pregunta →' : 'Terminar reto';
+                        const isLastQuestion = index === questions.length - 1;
+                        next.textContent = index < questions.length
+                            ? (isLastQuestion ? '✅ Terminar intento' : 'Siguiente pregunta ➔')
+                            : 'Terminar reto';
                         next.addEventListener('click', () => {
+                            if (isLastQuestion) {
+                                const completedAt = new Date().toISOString();
+                                const attempt = { completedAt, correct: score, total: questions.length };
+                                if (!Array.isArray(lesson.challengeAttempts)) lesson.challengeAttempts = [];
+                                lesson.challengeAttempts.push(attempt);
+                                lesson.lastChallengeResult = attempt;
+                                lesson.lastGrade = `Reto completado: ${score} de ${questions.length} respuestas correctas.`;
+                                saveNotebookToBrowser(true);
+                                closeGradeDrawer();
+                                showContextualNextAction('✍️ Ir a Fase 3: Resumen ➔', 'phase3');
+                                return;
+                            }
                             index++;
                             if (index > questions.length) {
                                 root.replaceChildren();
