@@ -16796,6 +16796,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                             feedback.textContent = resolveStudentName('🧠 Buena elección. Intenta explicar esa idea con tus propias palabras al repasar.');
                         }
                         renderMathSmart(feedback);
+                        speakWithTeacher(textToClassSpeech(feedback.textContent), { pointToBoard: false });
                         Array.from(root.querySelectorAll('button')).forEach(item => { item.disabled = true; });
                         button.dataset.answer = 'selected';
                         const next = document.createElement('button');
@@ -16806,6 +16807,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                             ? (isLastQuestion ? '✅ Terminar intento' : 'Siguiente pregunta ➔')
                             : 'Terminar reto';
                         next.addEventListener('click', () => {
+                            cancelCurrentSpeech();
                             if (isLastQuestion) {
                                 const completedAt = new Date().toISOString();
                                 const attempt = { completedAt, correct: score, total: questions.length };
