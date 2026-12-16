@@ -5892,6 +5892,16 @@
             cursor: pointer;
         }
 
+        body.classroom-mode #contextual-next-action-btn {
+            position: absolute;
+            left: 50%;
+            bottom: 84px;
+            transform: translateX(-50%);
+            z-index: 2;
+            max-width: calc(100% - 24px);
+            white-space: nowrap;
+        }
+
         .study-plan-achieved {
             margin: 7px 0;
             color: #facc15;
@@ -7811,6 +7821,8 @@
                     </div>
                 </div>
 
+                <button class="btn btn-cyan" id="contextual-next-action-btn" type="button" hidden
+                    onclick="handleContextualNextAction()"></button>
             </div>
         </section>
     </main>
@@ -14482,6 +14494,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
                 appMode = 'class';
                 classRawText = '';
+                hideContextualNextAction();
                 classBlocks = [];
                 classIndex = 0;
                 dictRawText = '';
@@ -14550,6 +14563,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function switchLessonPhase(phaseNum) {
             const les = getActiveLesson();
             if (!les) return;
+            hideContextualNextAction();
             les.activePhase = phaseNum;
             saveNotebookToBrowser(false);
             refreshAllLessonViews();
@@ -16227,7 +16241,36 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
+        function hideContextualNextAction() {
+            const button = document.getElementById('contextual-next-action-btn');
+            if (button) button.hidden = true;
+        }
+
+        function showContextualNextAction(label, action) {
+            const button = document.getElementById('contextual-next-action-btn');
+            if (!button) return;
+            button.textContent = label;
+            button.dataset.action = action;
+            button.hidden = false;
+        }
+
+        function handleContextualNextAction() {
+            const button = document.getElementById('contextual-next-action-btn');
+            const action = button?.dataset.action;
+            hideContextualNextAction();
+            if (action === 'phase2') {
+                switchLessonPhase(2);
+            } else if (action === 'grade') {
+                openGradeDrawer();
+            } else if (action === 'phase3') {
+                const gradeDrawer = document.getElementById('grade-drawer');
+                if (gradeDrawer.classList.contains('open')) closeGradeDrawer();
+                switchLessonPhase(3);
+            }
+        }
+
         function playCurrentClassBlock() {
+            hideContextualNextAction();
             if (!classBlocks.length) return;
             if (classIndex >= classBlocks.length) {
                 classPlaying = false;
@@ -16625,6 +16668,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
            10. CALIFICADOR OFFLINE (CON CLAVE OCULTA) + CALIFICADOR ONLINE CON IA
            ========================================================================= */
         function openGradeDrawer() {
+            hideContextualNextAction();
             document.getElementById('doubt-drawer').classList.remove('open');
             document.getElementById('doubts-log-drawer').classList.remove('open');
             if (classPlaying) {
@@ -17214,6 +17258,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
 
             les.lastGrade = finalHtml;
             saveNotebookToBrowser(true);
+            showContextualNextAction('✍️ Ir a Fase 3: Resumen ➔', 'phase3');
 
             speakWithTeacher(spokenSummary + textToClassSpeech(officialExplanation), { pointToBoard: false });
         }
@@ -17250,6 +17295,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
 
                 les.lastGrade = html;
                 saveNotebookToBrowser(true);
+                showContextualNextAction('✍️ Ir a Fase 3: Resumen ➔', 'phase3');
                 speakWithTeacher(textToClassSpeech(feedback), { pointToBoard: false });
             } catch (err) {
                 box.innerHTML = `<span style="color:#fda4af;">⚠️ ${escapeHtml(err.message)}</span><br><small>Si estás sin red, puedes usar <strong>🔐 Calificar Offline</strong>.</small>`;
@@ -23039,12 +23085,32 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 updatePlayButtons();
                 updateProgressUI();
                 const lesson = getActiveLesson();
-                document.getElementById('teacher-state-bar').textContent = (lesson.activePhase || 1) === 1
-                    ? '✅ Fin de Fase 1 — Pasa a Fase 2 (Reto) o levanta la mano'
-                    : '📝 ¡Hora del reto! Abre "📝 Calificar Ejercicio" arriba';
+                const lessonPhase = lesson.activePhase || 1;
+                if (lessonPhase === 1) {
+                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Pasa a Fase 2 (Reto) o levanta la mano';
+                    showContextualNextAction('⚡ Ir a Fase 2: Reto ➔', 'phase2');
+                } else if (lessonPhase === 2) {
+                    document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Abre "📝 Calificar Ejercicio" arriba';
+                    showContextualNextAction('📝 Calificar Ejercicio', 'grade');
+                } else {
+                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de la fase';
+                }
                 return;
             }
             renderClassBoard(true);
+            const lessonPhase = getActiveLesson()?.activePhase || 1;
+            const currentBlock = classBlocks[classIndex] || '';
+            if (lessonPhase === 2 && /^\s*(?:(?:[-+•]|\*(?!\*))\s*)?(?:\*\*)?(?:[A-D]\s*[).:]|\([A-D]\))(?:\*\*)?\s*/i.test(currentBlock)) {
+                const skippedBlockIndex = classIndex;
+                window.setTimeout(() => {
+                    if (!classPlaying || (getActiveLesson()?.activePhase || 1) !== 2 ||
+                        classIndex !== skippedBlockIndex || classBlocks[classIndex] !== currentBlock) return;
+                    classIndex++;
+                    if (maybeTriggerDynamicQuestionAfterBlock()) return;
+                    playCurrentClassBlock();
+                }, 300);
+                return;
+            }
             speakWithTeacher(textToClassSpeech(classBlocks[classIndex]), {
                 pointToBoard: true,
                 onEnd: () => {
