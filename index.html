@@ -1811,6 +1811,19 @@
             color-scheme: dark;
         }
 
+        #doubt-drawer .doubt-input-row textarea {
+            flex: 1;
+            width: 100%;
+            min-height: 44px;
+            max-height: 160px;
+            resize: none;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.45;
+            font-family: inherit;
+        }
+
         #doubt-drawer input::placeholder,
         #doubt-drawer textarea::placeholder {
             color: #94a3b8;
@@ -7648,11 +7661,17 @@
                             </select>
                         </label>
                         <div class="doubt-input-row">
-                            <input type="text" id="doubt-input"
-                                placeholder="Escribe tu duda, opinión o relación con la lectura..."
-                                onkeydown="if(event.key==='Enter') askDoubtAI()">
+                            <textarea id="doubt-input" rows="2" autocomplete="off" autocorrect="off" spellcheck="true"
+                                data-form-type="other"
+                                placeholder="Escribe tu duda sobre este punto de la clase..."
+                                oninput="autoResizeDoubtInput(this)"
+                                onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askDoubtAI()}"></textarea>
                             <button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando"
                                 onclick="toggleVoiceInput('doubt-input', this)">🎤</button>
+                        </div>
+                        <div id="doubt-recording-status" role="status" aria-live="polite" hidden
+                            style="margin-top:5px;color:#fca5a5;font-size:.78rem;font-weight:700;">
+                            🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
                         </div>
                         <details class="doubt-citation-details">
                             <summary>📎 Consultar o citar un apunte / libro de mi biblioteca</summary>
@@ -15347,9 +15366,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         let activeVoiceRecognition = null;
         let activeVoiceInputButton = null;
+        let isManualRecording = false;
+
+        function autoResizeDoubtInput(element) {
+            if (!element || element.id !== 'doubt-input') return;
+            element.style.height = 'auto';
+            element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
+        }
 
         function toggleVoiceInput(targetInputId, buttonEl) {
             if (activeVoiceRecognition) {
+                if (isManualRecording) isManualRecording = false;
                 activeVoiceRecognition.stop();
                 return;
             }
@@ -15361,14 +15388,70 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const target = document.getElementById(targetInputId);
             if (!target) return;
             if (synth && synth.speaking) synth.pause();
+            const isDoubtInput = targetInputId === 'doubt-input';
+            const initialText = target.value;
+            let finalTranscript = '';
+            let interimTranscript = '';
+            const previousButtonStyles = {
+                background: buttonEl.style.background,
+                color: buttonEl.style.color,
+                boxShadow: buttonEl.style.boxShadow
+            };
             const recognition = new SpeechRecognition();
             recognition.lang = 'es-MX';
-            recognition.interimResults = false;
-            recognition.continuous = false;
+            recognition.interimResults = isDoubtInput;
+            recognition.continuous = isDoubtInput;
             activeVoiceRecognition = recognition;
             activeVoiceInputButton = buttonEl;
-            buttonEl.textContent = '🔴 Escuchando...';
+            isManualRecording = isDoubtInput;
+            const recordingStatus = isDoubtInput ? document.getElementById('doubt-recording-status') : null;
+            if (isDoubtInput) {
+                buttonEl.style.background = '#dc2626';
+                buttonEl.style.color = '#fff';
+                buttonEl.style.boxShadow = '0 0 0 3px rgba(220, 38, 38, 0.35)';
+                if (recordingStatus) recordingStatus.hidden = false;
+            } else {
+                buttonEl.textContent = '🔴 Escuchando...';
+            }
+            const updateDoubtTranscript = () => {
+                const transcript = [finalTranscript, interimTranscript].filter(Boolean).join(' ').trim();
+                const separator = initialText && transcript && !/\s$/.test(initialText) ? ' ' : '';
+                target.value = `${initialText}${separator}${transcript}`;
+                target.dispatchEvent(new Event('input', { bubbles: true }));
+                autoResizeDoubtInput(target);
+            };
+            const finishDoubtRecording = () => {
+                isManualRecording = false;
+                interimTranscript = '';
+                updateDoubtTranscript();
+                if (recordingStatus) recordingStatus.hidden = true;
+                buttonEl.textContent = '🎤';
+                buttonEl.style.background = previousButtonStyles.background;
+                buttonEl.style.color = previousButtonStyles.color;
+                buttonEl.style.boxShadow = previousButtonStyles.boxShadow;
+                if (activeVoiceRecognition === recognition) activeVoiceRecognition = null;
+                if (activeVoiceInputButton === buttonEl) activeVoiceInputButton = null;
+            };
             recognition.onresult = event => {
+                if (isDoubtInput) {
+                    interimTranscript = '';
+                    for (let index = event.resultIndex; index < event.results.length; index++) {
+                        const result = event.results[index];
+                        const segment = result[0]?.transcript?.trim() || '';
+                        if (!segment) continue;
+                        if (result.isFinal) {
+                            finalTranscript = finalTranscript
+                                ? `${finalTranscript} ${segment}`
+                                : segment;
+                        } else {
+                            interimTranscript = interimTranscript
+                                ? `${interimTranscript} ${segment}`
+                                : segment;
+                        }
+                    }
+                    updateDoubtTranscript();
+                    return;
+                }
                 const transcript = Array.from(event.results)
                     .slice(event.resultIndex)
                     .map(result => result[0]?.transcript || '')
@@ -15381,12 +15464,30 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             };
             recognition.onerror = event => {
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    if (isDoubtInput) finishDoubtRecording();
                     alert(`El navegador bloqueó el micrófono${location.protocol === 'file:' ? ' porque la app se abrió desde file://' : ''}. Usa Win + H para dictar con Windows.`);
                 } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    if (isDoubtInput) finishDoubtRecording();
                     alert(`No se pudo usar el dictado por voz (${event.error}). Puedes usar Win + H.`);
                 }
             };
             recognition.onend = () => {
+                if (isDoubtInput && isManualRecording && activeVoiceRecognition === recognition) {
+                    interimTranscript = '';
+                    updateDoubtTranscript();
+                    try {
+                        recognition.start();
+                        return;
+                    } catch (error) {
+                        finishDoubtRecording();
+                        alert(`No se pudo reanudar el dictado (${error.message}). Puedes volver a pulsar el micrófono o usar Win + H.`);
+                        return;
+                    }
+                }
+                if (isDoubtInput) {
+                    finishDoubtRecording();
+                    return;
+                }
                 if (activeVoiceRecognition === recognition) activeVoiceRecognition = null;
                 if (activeVoiceInputButton === buttonEl) activeVoiceInputButton = null;
                 buttonEl.textContent = '🎤';
@@ -15394,9 +15495,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             try {
                 recognition.start();
             } catch (error) {
-                activeVoiceRecognition = null;
-                activeVoiceInputButton = null;
-                buttonEl.textContent = '🎤';
+                if (isDoubtInput) finishDoubtRecording();
+                else {
+                    activeVoiceRecognition = null;
+                    activeVoiceInputButton = null;
+                    buttonEl.textContent = '🎤';
+                }
                 alert(`No se pudo iniciar el micrófono${location.protocol === 'file:' ? ' desde file://; abre la app en un servidor local' : ''}. Usa Win + H para dictar con Windows.`);
             }
         }
