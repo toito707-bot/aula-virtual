@@ -21811,14 +21811,35 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             const multipleChoice = question.type === 'opcion_multiple' && Array.isArray(question.options) && question.options.length >= 2;
             document.getElementById('dyn-short-wrap').style.display = multipleChoice ? 'none' : 'flex';
             if (multipleChoice) {
-                question.options.forEach((label, index) => {
+                const letters = ['A', 'B', 'C', 'D', 'E'];
+                const expectedCorrectLetter = ((String(question.correct || '').match(/^([A-E])/i) || [null, question.correct || ''])[1]).toUpperCase();
+                const shuffledOptions = question.options.map((raw, index) => {
+                    const rawText = String(raw || '');
+                    const prefix = rawText.match(/^[A-E]\s*[\)\.\:\-]\s*/i);
+                    const originalLetter = prefix
+                        ? prefix[0].match(/^([A-E])/i)[1].toUpperCase()
+                        : letters[index];
+                    return {
+                        originalLetter,
+                        cleanText: rawText.replace(/^[A-E]\s*[\)\.\:\-]\s*/i, '').trim(),
+                        isCorrect: originalLetter === expectedCorrectLetter
+                    };
+                });
+                for (let index = shuffledOptions.length - 1; index > 0; index--) {
+                    const randomIndex = Math.floor(Math.random() * (index + 1));
+                    [shuffledOptions[index], shuffledOptions[randomIndex]] =
+                        [shuffledOptions[randomIndex], shuffledOptions[index]];
+                }
+                shuffledOptions.forEach((item, newIndex) => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'btn dynamic-option';
-                    button.textContent = resolveStudentName(label);
+                    const visualLetter = letters[newIndex];
+                    button.textContent = resolveStudentName(`${visualLetter}) ${item.cleanText}`);
                     renderMathSmart(button);
-                    button.dataset.answer = ((label.match(/^([A-E])/i) || [null, String.fromCharCode(65 + index)])[1]).toUpperCase();
-                    button.addEventListener('click', () => answerDynamicQuestion(button.dataset.answer, button));
+                    button.dataset.originalLetter = item.originalLetter;
+                    button.dataset.isCorrect = String(item.isCorrect);
+                    button.addEventListener('click', () => answerDynamicQuestion(button.dataset.originalLetter, button));
                     options.appendChild(button);
                 });
                 options.style.display = 'flex';
@@ -21841,9 +21862,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             let correct = false;
             if (question.type === 'opcion_multiple' && Array.isArray(question.options) && question.options.length >= 2) {
                 const expected = ((String(question.correct || '').match(/^([A-E])/i) || [null, question.correct || ''])[1]).toUpperCase();
-                correct = String(answer).toUpperCase() === expected;
+                correct = button
+                    ? button.dataset.isCorrect === 'true'
+                    : String(answer).toUpperCase() === expected;
                 document.querySelectorAll('.dynamic-option').forEach(option => {
-                    if (option.dataset.answer === expected) option.classList.add('correct');
+                    if (option.dataset.isCorrect === 'true') option.classList.add('correct');
                     else if (option === button) option.classList.add('wrong');
                     option.disabled = true;
                 });
