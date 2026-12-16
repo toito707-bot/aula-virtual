@@ -4325,6 +4325,29 @@
             gap: 18px;
         }
 
+        .teacher-voice-row {
+            display: grid;
+            grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.5fr) auto;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .teacher-voice-row select {
+            min-width: 0;
+        }
+
+        @media (max-width: 620px) {
+            .teacher-voice-row {
+                grid-template-columns: 1fr auto;
+            }
+            .teacher-voice-row select {
+                grid-column: 1 / -1;
+                grid-row: 2;
+            }
+        }
+
         .director-cork-card {
             min-height: 132px;
             position: relative;
@@ -6335,6 +6358,11 @@
                         <button class="btn btn-amber-outline" type="button" onclick="factoryResetNotebook()">Borrar
                             todo</button>
                     </article>
+                    <article class="director-cork-card">
+                        <strong>🗣️ Voces de los Profesores</strong>
+                        <span>Asigna y prueba una voz para cada profesor.</span>
+                        <button class="btn btn-cyan" type="button" onclick="openTeacherVoicesModal()">Configurar voces</button>
+                    </article>
                 </div>
             </aside>
         </section>
@@ -7857,6 +7885,16 @@
             <div class="modal-header">
                 <h3>📚 Administración de Temarios · Escuela Virtual</h3>
                 <button class="btn" onclick="closeModal('modal-syllabus')">✕</button>
+            </div>
+
+            <div class="modal-backdrop" id="modal-teacher-voices">
+                <section class="modal-card" style="width:min(720px, 100%);" role="dialog" aria-modal="true" aria-labelledby="modal-teacher-voices-title">
+                    <header class="modal-header">
+                        <h3 id="modal-teacher-voices-title">🗣️ Voces de los Profesores</h3>
+                        <button class="btn" type="button" onclick="closeModal('modal-teacher-voices')" aria-label="Cerrar">✕</button>
+                    </header>
+                    <div class="modal-body" id="teacher-voice-list"></div>
+                </section>
             </div>
             <div class="modal-body syllabus-paper">
                 <!-- SECCIÓN 1: GUARDAR EN CARPETA JUNTO AL HTML -->
@@ -9712,6 +9750,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                 notes: [],
                 introducedTeacherKeys: [],
                 studyPlans: [],
+                teacherVoices: {},
                 courses: []
             };
         }
@@ -9765,6 +9804,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
         }
 
         function normalizeNotebookData(data) {
+            data.teacherVoices = data.teacherVoices && typeof data.teacherVoices === 'object' && !Array.isArray(data.teacherVoices)
+                ? Object.fromEntries(Object.entries(data.teacherVoices)
+                    .filter(([key, voice]) => TEACHERS[key] && typeof voice === 'string'))
+                : {};
             const profileDefaults = {
                 firstName: '',
                 lastName: '',
@@ -14647,6 +14690,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function loadVoices() {
             voices = synth ? Array.from(synth.getVoices() || []) : [];
+            renderTeacherVoiceOptions();
             if (!voices.length) return false;
 
             const sel = document.getElementById('voice-select');
@@ -14747,7 +14791,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function autoPickNaturalVoice(teacherKey = currentTeacherKey) {
-            if (!voices.length || !TEACHERS[teacherKey]) return;
+            if (!TEACHERS[teacherKey]) return;
+            const voiceSelect = document.getElementById('voice-select');
+            const savedName = notebook.teacherVoices && notebook.teacherVoices[teacherKey];
+            if (savedName && savedName !== 'auto') {
+                const savedVoice = voices.find(voice => voice.name === savedName);
+                if (savedVoice && voiceSelect) {
+                    voiceSelect.value = String(voices.indexOf(savedVoice));
+                    return;
+                }
+            }
+            if (!voices.length) return;
             const esVoices = voices.filter(v => /^es(?:-|$)/i.test(v.lang || ''));
             if (!esVoices.length) return;
 
@@ -14760,9 +14814,61 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 chosen = chooseVoiceForProfile(TEACHERS[teacherKey], candidates);
             }
 
-            const voiceSelect = document.getElementById('voice-select');
             if (chosen && voiceSelect) voiceSelect.value = String(voices.indexOf(chosen));
         }
+
+        function renderTeacherVoiceOptions() {
+            const list = document.getElementById('teacher-voice-list');
+            if (!list) return;
+            list.replaceChildren();
+            Object.entries(TEACHERS).forEach(([key, teacher]) => {
+                const row = document.createElement('div');
+                row.className = 'teacher-voice-row';
+                const label = document.createElement('div');
+                label.innerHTML = `<strong>${teacher.name}</strong><br><span>${teacher.role}</span>`;
+                const select = document.createElement('select');
+                select.className = 'std-select';
+                select.dataset.teacherVoice = key;
+                const automatic = document.createElement('option');
+                automatic.value = 'auto';
+                automatic.textContent = '✨ Automática según profesor';
+                select.appendChild(automatic);
+                voices.forEach(voice => {
+                    const option = document.createElement('option');
+                    option.value = voice.name;
+                    option.textContent = `${isNaturalVoice(voice) ? '🌟 ' : ''}${voice.name} (${voice.lang || 'idioma desconocido'})`;
+                    select.appendChild(option);
+                });
+                select.value = notebook.teacherVoices[key] || 'auto';
+                const test = document.createElement('button');
+                test.className = 'btn';
+                test.type = 'button';
+                test.textContent = '▶ Probar';
+                test.addEventListener('click', () => {
+                    notebook.teacherVoices[key] = select.value;
+                    saveNotebookToBrowser();
+                    selectTeacher(key);
+                    speakWithTeacher(teacher.phrases[0]);
+                });
+                row.append(label, select, test);
+                list.appendChild(row);
+            });
+        }
+
+        function openTeacherVoicesModal() {
+            loadVoices();
+            renderTeacherVoiceOptions();
+            openModal('modal-teacher-voices');
+        }
+
+        document.getElementById('voice-select').addEventListener('change', event => {
+            if (!notebook.teacherVoices) notebook.teacherVoices = {};
+            const selectedVoice = voices[Number(event.target.value)];
+            notebook.teacherVoices[currentTeacherKey] = selectedVoice ? selectedVoice.name : 'auto';
+            saveNotebookToBrowser();
+            const teacherSelect = document.querySelector(`[data-teacher-voice="${currentTeacherKey}"]`);
+            if (teacherSelect) teacherSelect.value = notebook.teacherVoices[currentTeacherKey];
+        });
 
         function selectTeacher(key) {
             currentTeacherKey = key;
@@ -15106,8 +15212,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const maleSpanishVoices = spanishVoices.filter(voice =>
                 isKnownMaleVoice(`${voice.name} ${voice.voiceURI || ''}`.toLowerCase())
             );
-            let chosenVoice = voices[selectedVoiceIndex];
-            if (teacher.gender === 'male' && maleSpanishVoices.length &&
+            const savedVoiceName = notebook.teacherVoices && notebook.teacherVoices[currentTeacherKey];
+            const savedVoice = savedVoiceName && savedVoiceName !== 'auto'
+                ? voices.find(voice => voice.name === savedVoiceName)
+                : null;
+            let chosenVoice = savedVoice || voices[selectedVoiceIndex];
+            if (!savedVoice && teacher.gender === 'male' && maleSpanishVoices.length &&
                 (!chosenVoice || !isKnownMaleVoice(`${chosenVoice.name} ${chosenVoice.voiceURI || ''}`.toLowerCase()))) {
                 chosenVoice = chooseVoiceForProfile(teacher, maleSpanishVoices);
             }
