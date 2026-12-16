@@ -16756,7 +16756,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 root.appendChild(heading);
                 const prompt = document.createElement('p');
                 prompt.textContent = index < questions.length
-                    ? questions[index].prompt
+                    ? resolveStudentName(questions[index].prompt)
                     : `¿Qué idea clave de esta clase te gustaría explicar con tus propias palabras?`;
                 renderMathSmart(prompt);
                 root.appendChild(prompt);
@@ -16772,7 +16772,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     button.type = 'button';
                     button.className = 'btn';
                     button.style.cssText = 'display:block; width:100%; min-height:48px; margin:7px 0; text-align:left; white-space:normal;';
-                    button.textContent = index < questions.length ? `${option.letter}) ${option.text}` : option;
+                    button.textContent = resolveStudentName(index < questions.length ? `${option.letter}) ${option.text}` : option);
                     renderMathSmart(button);
                     button.addEventListener('click', () => {
                         if (index < questions.length) {
@@ -16780,12 +16780,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                             if (correct) score++;
                             const correctOption = questions[index].options.find(item => item.letter === questions[index].correct);
                             const explanationText = String(lesson.answerKey || '').match(/EXPLICACI[ÓO]N\s*:\s*([\s\S]+)/i)?.[1] || '';
-                            const explanation = explanationText.match(new RegExp(`(?:^|\\n)\\s*${questions[index].number}[.)]\\s*([^\\n]+)`))?.[1] || '';
-                            feedback.textContent = correct
+                            const numberedExplanations = Array.from(explanationText.matchAll(/(?:^|\s)([1-4])[.)]\s*/g));
+                            const questionNumber = questions[index].number;
+                            const explanationMatchIndex = numberedExplanations.findIndex(item => Number(item[1]) === questionNumber);
+                            const explanation = explanationMatchIndex < 0
+                                ? ''
+                                : explanationText.slice(
+                                    numberedExplanations[explanationMatchIndex].index + numberedExplanations[explanationMatchIndex][0].length,
+                                    numberedExplanations[explanationMatchIndex + 1]?.index ?? explanationText.length
+                                ).trim();
+                            feedback.textContent = resolveStudentName(correct
                                 ? `✅ ¡Correcto! ${explanation}`.trim()
-                                : `💡 La respuesta correcta es ${correctOption?.letter}) ${correctOption?.text || ''}. ${explanation}`.trim();
+                                : `💡 La respuesta correcta es ${correctOption?.letter}) ${correctOption?.text || ''}.${explanation ? ` ${explanation}` : ''}`.trim());
                         } else {
-                            feedback.textContent = '🧠 Buena elección. Intenta explicar esa idea con tus propias palabras al repasar.';
+                            feedback.textContent = resolveStudentName('🧠 Buena elección. Intenta explicar esa idea con tus propias palabras al repasar.');
                         }
                         renderMathSmart(feedback);
                         Array.from(root.querySelectorAll('button')).forEach(item => { item.disabled = true; });
