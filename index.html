@@ -16496,8 +16496,16 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!board || !activeElement || !activeElement.isConnected) return;
             const boardRect = board.getBoundingClientRect();
             const activeRect = activeElement.getBoundingClientRect();
-            const targetTop = board.scrollTop + activeRect.top - boardRect.top -
-                (board.clientHeight - activeRect.height) / 2;
+            const visibleTop = boardRect.top + board.clientTop;
+            const visibleBottom = visibleTop + board.clientHeight;
+            let targetTop = board.scrollTop;
+            if (activeRect.top < visibleTop) {
+                targetTop += activeRect.top - visibleTop;
+            } else if (activeRect.bottom > visibleBottom) {
+                targetTop += activeRect.bottom - visibleBottom;
+            } else {
+                return;
+            }
             const maxScrollTop = Math.max(0, board.scrollHeight - board.clientHeight);
             board.scrollTo({
                 top: Math.max(0, Math.min(maxScrollTop, targetTop)),
