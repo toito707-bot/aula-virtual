@@ -5581,6 +5581,18 @@
             font-weight: 700;
         }
 
+        .study-plan-unlocked-proof {
+            display: inline-flex;
+            margin-top: 5px;
+            padding: 4px 8px;
+            border: 1px solid #86efac;
+            border-radius: 999px;
+            background: #ecfdf5;
+            color: #166534;
+            font-size: 0.76rem;
+            font-weight: 700;
+        }
+
         .academic-result-card {
             margin: 12px 0;
             padding: 16px;
@@ -7102,8 +7114,8 @@
                             📝 Calificar Ejercicio
                         </button>
                         <button class="btn" style="padding:4px 10px; font-size:0.75rem;" onclick="openExamModal()"
-                            title="Crear y repetir exámenes de las unidades o subunidades de esta materia">
-                            📊 Evaluación
+                            title="Ver exámenes e hitos de esta materia">
+                            📝 Exámenes
                         </button>
                         <button class="btn" style="padding:4px 10px; font-size:0.75rem;"
                             onclick="openVisualResourceModal()"
@@ -7787,6 +7799,10 @@
                 <button class="btn" type="button" onclick="closeExamModal()">✕</button>
             </div>
             <div class="modal-body" id="exam-builder">
+                <section id="exam-milestones-panel" class="info-box" hidden></section>
+                <details id="exam-additional-builder" class="info-box" style="margin:0; padding:10px;">
+                    <summary>🛠️ Crear o practicar examen adicional</summary>
+                    <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
                 <div class="info-box">
                     Elige el alcance, la dificultad, la cantidad y el tiempo. Los exámenes usan únicamente opción
                     múltiple o verdadero/falso, para que se califiquen automáticamente. Si lo generas aquí se usa tu
@@ -7849,6 +7865,8 @@
                     <strong>Exámenes guardados en esta materia</strong>
                     <div class="exam-history-list" id="exam-saved-list"></div>
                 </div>
+                    </div>
+                </details>
             </div>
             <div class="modal-body" id="exam-player" style="display:none;">
                 <div id="exam-start-panel" class="exam-start-panel" style="display:none;">
@@ -10552,6 +10570,23 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             const description = document.createElement('div');
             description.textContent = `Cubre ${includedUnits.map(unit => `Unidad ${unit.code || unit.name}`).join(' y ') || 'unidades sin asignar'} · ${relatedLessons.length} clases`;
             card.appendChild(description);
+            const evaluation = getCourseAcademicStatus(course).evaluations
+                .find(item => item.milestoneId === milestone.id);
+            const gradeBadge = document.createElement('div');
+            gradeBadge.className = 'mini-chip';
+            gradeBadge.style.cssText = 'display:inline-flex; margin-top:6px; padding:4px 8px; font-weight:700;';
+            if (evaluation && evaluation.score !== null) {
+                gradeBadge.textContent = evaluation.score >= 6
+                    ? `✅ Aprobado · ${evaluation.score.toFixed(1)} / 10`
+                    : `⚠️ No aprobado · ${evaluation.score.toFixed(1)} / 10`;
+                gradeBadge.style.background = evaluation.score >= 6 ? 'rgba(34,197,94,.16)' : 'rgba(245,158,11,.16)';
+                gradeBadge.style.color = evaluation.score >= 6 ? '#166534' : '#92400e';
+            } else {
+                gradeBadge.textContent = '⏳ Pendiente de presentar';
+                gradeBadge.style.background = 'rgba(148,163,184,.16)';
+                gradeBadge.style.color = '#475569';
+            }
+            card.appendChild(gradeBadge);
             const actions = document.createElement('div');
             actions.className = 'advisor-actions';
             actions.style.marginTop = '8px';
@@ -10651,31 +10686,38 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             indicator.textContent = '';
             access.replaceChildren();
             access.style.display = 'none';
-            const upcoming = getNextEvaluationForLesson(course, lesson);
-            if (!upcoming) return;
-            const { milestone, distance } = upcoming;
-            if (distance > 0 && distance <= 2) {
-                indicator.textContent = `⏰ Próxima evaluación: ${milestone.title} en ${distance} clase${distance === 1 ? '' : 's'}`;
+            const milestones = getCourseEvaluationPlan(course);
+            if (!milestones.length) return;
+            const academicStatus = getCourseAcademicStatus(course);
+            const evaluationFor = milestone =>
+                academicStatus.evaluations.find(item => item.milestoneId === milestone.id);
+            if (milestones.every(milestone => {
+                const evaluation = evaluationFor(milestone);
+                return evaluation && evaluation.score !== null && evaluation.score >= 6;
+            })) {
+                indicator.textContent = '🎓 Todos los hitos acreditados';
                 return;
             }
-            if (distance !== 0 || !lesson.completed) return;
+            const milestone = milestones.find(item => {
+                const evaluation = evaluationFor(item);
+                return !evaluation || evaluation.score === null || evaluation.score < 6;
+            });
+            if (!milestone) return;
+            const coveredLessons = getMilestoneLessons(course, milestone);
+            const cutoffIndex = Math.max(-1, ...coveredLessons.map(item => course.lessons.indexOf(item)));
+            const closingLesson = course.lessons[cutoffIndex] || null;
+            const currentIndex = course.lessons.findIndex(item => item.id === lesson.id);
+            indicator.textContent = `📅 Próximo examen: ${milestone.title} (al concluir la clase "${closingLesson?.title || 'sin clases asignadas'}")`;
+            if (cutoffIndex !== currentIndex) return;
+
             access.style.display = 'block';
             const title = document.createElement('strong');
             title.textContent = `📊 Llegó el momento: ${milestone.title}`;
             access.appendChild(title);
-            const missing = areMilestoneLessonsPrepared(course, milestone);
-            if (missing.length) {
+            if (!lesson.completed) {
                 const notice = document.createElement('p');
-                notice.textContent = `Faltan por preparar: ${missing.map(item => item.title).join(', ')}`;
+                notice.textContent = `📌 Al marcar esta clase como vista se habilitará el acceso directo para presentar: ${milestone.title}`;
                 access.appendChild(notice);
-                const prepare = document.createElement('button');
-                prepare.type = 'button';
-                prepare.className = 'btn btn-cyan';
-                prepare.textContent = '📖 Preparar clase faltante';
-                prepare.addEventListener('click', () => {
-                    openLessonPreparation(missing[0]);
-                });
-                access.appendChild(prepare);
                 return;
             }
             const exam = (course.exams || []).slice().reverse().find(item => item.evaluationMilestoneId === milestone.id);
@@ -10683,22 +10725,16 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                 const start = document.createElement('button');
                 start.type = 'button';
                 start.className = 'btn btn-cyan';
-                start.textContent = '▶ Iniciar Evaluación';
+                start.textContent = `▶ Presentar ${milestone.title} ahora`;
                 start.addEventListener('click', () => openSavedExam(exam.id));
-                const stale = exam.evaluationSnapshot !== getEvaluationSnapshot(course, milestone);
-                const update = document.createElement('button');
-                update.type = 'button';
-                update.className = 'btn';
-                update.textContent = stale ? '🔄 Actualizar con mis dudas/resúmenes' : '🔄 Actualizar evaluación';
-                update.addEventListener('click', () => openEvaluationMilestone(milestone.id));
-                access.append(start, update);
+                access.appendChild(start);
             } else {
-                const prepare = document.createElement('button');
-                prepare.type = 'button';
-                prepare.className = 'btn btn-cyan';
-                prepare.textContent = '⚙️ Preparar Evaluación ahora';
-                prepare.addEventListener('click', () => openEvaluationMilestone(milestone.id));
-                access.appendChild(prepare);
+                const missing = areMilestoneLessonsPrepared(course, milestone);
+                const notice = document.createElement('p');
+                notice.textContent = missing.length
+                    ? `Faltan por preparar: ${missing.map(item => item.title).join(', ')}.`
+                    : `Aún falta preparar este examen en Administración de Temarios.`;
+                access.appendChild(notice);
             }
         }
 
@@ -18300,9 +18336,13 @@ Reglas estrictas:
                 updateProgressUI();
             }
             const course = getActiveCourse();
+            const syllabusOpen = document.getElementById('modal-syllabus').classList.contains('open');
+            const inClassroom = classroomEntered && !syllabusOpen;
             document.getElementById('exam-course-name').textContent = course.name;
             document.getElementById('exam-builder').style.display = 'flex';
             document.getElementById('exam-player').style.display = 'none';
+            document.getElementById('exam-milestones-panel').hidden = !inClassroom;
+            document.getElementById('exam-additional-builder').open = !inClassroom;
             document.getElementById('exam-status').textContent = '';
             document.getElementById('exam-milestone-name').value = '';
             document.getElementById('exam-prompt-preview').style.display = 'none';
@@ -18310,6 +18350,84 @@ Reglas estrictas:
             document.getElementById('modal-exam').classList.add('open');
             renderExamScopeList();
             renderSavedExamList();
+            if (inClassroom) renderExamMilestoneCalendar(course);
+        }
+
+        function renderExamMilestoneCalendar(course = getActiveCourse()) {
+            const panel = document.getElementById('exam-milestones-panel');
+            if (!panel) return;
+            panel.replaceChildren();
+            if (!course) {
+                panel.hidden = true;
+                return;
+            }
+            panel.hidden = false;
+            const heading = document.createElement('strong');
+            heading.textContent = '📅 Exámenes y Hitos Programados de la Materia';
+            panel.appendChild(heading);
+            const milestones = getCourseEvaluationPlan(course);
+            if (!milestones.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'No hay hitos programados. Consulta Administración de Temarios para planear evaluaciones.';
+                panel.appendChild(empty);
+                return;
+            }
+            const status = getCourseAcademicStatus(course);
+            const lesson = getActiveLesson();
+            const currentIndex = course.lessons.findIndex(item => item.id === lesson?.id);
+            milestones.forEach(milestone => {
+                const row = document.createElement('article');
+                row.className = 'exam-milestone-row';
+                row.style.cssText = 'padding:8px 0; border-top:1px solid var(--border);';
+                const title = document.createElement('strong');
+                title.textContent = milestone.title;
+                row.appendChild(title);
+                const units = milestone.unitIds
+                    .map(id => course.units.find(unit => unit.id === id))
+                    .filter(Boolean);
+                const unitsLabel = units.length
+                    ? units.map(unit => `Unidad ${unit.code || unit.name}`).join(', ')
+                    : 'sin unidades asignadas';
+                const description = document.createElement('div');
+                description.textContent = `Cubre: ${unitsLabel}`;
+                row.appendChild(description);
+                const evaluation = status.evaluations.find(item => item.milestoneId === milestone.id);
+                const exam = (course.exams || []).slice().reverse()
+                    .find(item => item.evaluationMilestoneId === milestone.id);
+                const coveredLessons = getMilestoneLessons(course, milestone);
+                const cutoffIndex = Math.max(-1, ...coveredLessons.map(item => course.lessons.indexOf(item)));
+                const closingLesson = course.lessons[cutoffIndex] || null;
+                const currentIsClosingLesson = cutoffIndex >= 0
+                    && currentIndex === cutoffIndex
+                    && lesson?.completed === true;
+                const missing = areMilestoneLessonsPrepared(course, milestone);
+                const state = document.createElement('div');
+                if (evaluation && evaluation.score !== null) {
+                    state.textContent = evaluation.score >= 6
+                        ? `✅ Aprobado · ${evaluation.score.toFixed(1)} / 10`
+                        : `⚠️ No aprobado · ${evaluation.score.toFixed(1)} / 10`;
+                } else if (currentIsClosingLesson && exam && !missing.length) {
+                    state.textContent = '🎯 Listo para presentar';
+                } else if (exam) {
+                    state.textContent = `📋 Examen preparado${closingLesson ? ` · al concluir "${closingLesson.title}"` : ''}`;
+                } else {
+                    state.textContent = `⏳ Pendiente de preparar${closingLesson ? ` · al concluir "${closingLesson.title}"` : ''}`;
+                }
+                row.appendChild(state);
+                if (exam) {
+                    const present = document.createElement('button');
+                    present.type = 'button';
+                    present.className = 'btn btn-cyan';
+                    present.textContent = '▶ Presentar examen';
+                    present.addEventListener('click', () => openSavedExam(exam.id));
+                    row.appendChild(present);
+                } else {
+                    const note = document.createElement('small');
+                    note.textContent = 'Aún falta prepararlo en Administración de Temarios.';
+                    row.appendChild(note);
+                }
+                panel.appendChild(row);
+            });
         }
 
         function getExamDifficultyLabel(difficulty) {
@@ -18667,8 +18785,10 @@ ${selection.material}`;
                     settings.durationMinutes,
                     'in-app'
                 );
-                persistGeneratedExam(selection.course, exam);
-                status.textContent = 'Examen guardado en este cuaderno.';
+                const savedInAdministration = persistGeneratedExam(selection.course, exam);
+                status.textContent = savedInAdministration
+                    ? `Examen guardado${exam.evaluationMilestoneId ? ` y listo en el hito "${exam.title}"` : ' en Administración de Temarios'}. Preséntalo desde el salón cuando corresponda.`
+                    : 'Examen guardado en este cuaderno.';
             } catch (error) {
                 showExamError(error, status);
             } finally {
@@ -18679,6 +18799,8 @@ ${selection.material}`;
         }
 
         function persistGeneratedExam(course, exam) {
+            const syllabusModal = document.getElementById('modal-syllabus');
+            const savedInAdministration = !classroomEntered || Boolean(syllabusModal?.classList.contains('open'));
             const milestoneId = window.pendingEvaluationMilestoneId || '';
             if (milestoneId) {
                 const milestone = getCourseEvaluationPlan(course).find(item => item.id === milestoneId);
@@ -18694,10 +18816,19 @@ ${selection.material}`;
                 course.exams.pop();
                 throw new Error('El examen se creó, pero no se pudo guardar en el navegador. Revisa el espacio disponible.');
             }
+            renderSavedExamList();
+            if (savedInAdministration) {
+                renderSyllabusModalList();
+                const message = `Examen guardado${exam.evaluationMilestoneId ? ` y listo en el hito "${exam.title}"` : ''}. Se presentará desde el salón; no se inició ningún intento.`;
+                const syllabusStatus = document.getElementById('course-profile-status');
+                if (syllabusStatus) syllabusStatus.textContent = message;
+                document.getElementById('exam-status').textContent = message;
+                return true;
+            }
             activeExamId = exam.id;
             activeExamAttemptId = null;
-            renderSavedExamList();
             openSavedExam(exam.id);
+            return false;
         }
 
         async function copyExamPromptForGemini() {
@@ -18743,9 +18874,11 @@ ${selection.material}`;
                     settings.durationMinutes,
                     'gemini'
                 );
-                persistGeneratedExam(selection.course, exam);
+                const savedInAdministration = persistGeneratedExam(selection.course, exam);
                 document.getElementById('exam-gemini-response').value = '';
-                status.textContent = 'Examen de Gemini validado y guardado en este cuaderno.';
+                status.textContent = savedInAdministration
+                    ? `Examen de Gemini guardado${exam.evaluationMilestoneId ? ` y listo en el hito "${exam.title}"` : ' en Administración de Temarios'}. Preséntalo desde el salón cuando corresponda.`
+                    : 'Examen de Gemini validado y guardado en este cuaderno.';
             } catch (error) {
                 const wrapped = new Error(`No se pudo importar el examen: ${error.message}`);
                 if (error.missingLessons) wrapped.missingLessons = error.missingLessons;
@@ -18784,8 +18917,13 @@ ${selection.material}`;
         }
 
         function openSavedExam(examId) {
-            const exam = getActiveCourse().exams.find(item => item.id === examId);
+            const course = getActiveCourse();
+            const exam = course.exams.find(item => item.id === examId);
             if (!exam) return;
+            const syllabusModal = document.getElementById('modal-syllabus');
+            if (syllabusModal.classList.contains('open')) closeModal('modal-syllabus');
+            if (!classroomEntered) enterCourseClass(course.id);
+            if (!document.getElementById('modal-exam').classList.contains('open')) openExamModal();
             activeExamId = examId;
             let activeAttempt = exam.attempts.slice().reverse().find(attempt =>
                 attempt.status === 'in-progress' || attempt.status === 'ready');
@@ -19185,6 +19323,7 @@ ${selection.material}`;
             }
             stopExamCountdown();
             renderExamPlayer();
+            updateLessonChromeUI();
         }
 
         async function gradeOpenExamAnswers() {
@@ -19240,6 +19379,7 @@ ${selection.material}`;
                     throw new Error('La calificación se obtuvo, pero no se pudo guardar en el navegador.');
                 }
                 renderExamPlayer();
+                updateLessonChromeUI();
                 document.getElementById('exam-attempt-status').textContent =
                     `La IA calificó ${graded} respuesta(s).${attempt.scorePercent == null ? ' Aún quedan respuestas abiertas por calificar.' : ` Calificación total: ${attempt.scorePercent}%.`}`;
             } catch (error) {
@@ -20712,19 +20852,35 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
 
         function getStudyPlanPrerequisiteState(plan, item) {
             if (!plan.serialized || !item.prerequisiteCourseName) {
-                return { blocked: false, prerequisiteItem: null, prerequisiteCourse: null };
+                return {
+                    blocked: false,
+                    hasPrerequisite: false,
+                    unlocked: false,
+                    prerequisiteItem: null,
+                    prerequisiteCourse: null,
+                    academicStatus: null
+                };
             }
             const prerequisiteName = normalizeCourseOptionText(item.prerequisiteCourseName);
             const prerequisiteItem = plan.courses.find(candidate =>
                 candidate !== item && normalizeCourseOptionText(candidate.name) === prerequisiteName
             ) || null;
             if (!prerequisiteItem) {
-                return { blocked: true, prerequisiteItem: null, prerequisiteCourse: null };
+                return {
+                    blocked: true,
+                    hasPrerequisite: true,
+                    unlocked: false,
+                    prerequisiteItem: null,
+                    prerequisiteCourse: null,
+                    academicStatus: null
+                };
             }
             const prerequisiteCourse = getStudyPlanItemCourse(plan, prerequisiteItem);
             const academicStatus = prerequisiteCourse ? getCourseAcademicStatus(prerequisiteCourse) : null;
             return {
                 blocked: !academicStatus?.passed,
+                hasPrerequisite: true,
+                unlocked: Boolean(academicStatus?.passed),
                 prerequisiteItem,
                 prerequisiteCourse,
                 progress: getStudyPlanCourseProgress(prerequisiteCourse),
@@ -20846,13 +21002,29 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const title = document.createElement('strong');
                     title.textContent = cleanStudyPlanCourseName(item.name);
                     details.appendChild(title);
+                    const academicStatus = course ? getCourseAcademicStatus(course) : null;
+                    const courseProgress = getStudyPlanCourseProgress(course);
+                    const stateBadge = document.createElement('span');
+                    stateBadge.className = `mini-chip ${academicStatus?.passed ? 'done' : ''}`;
+                    if (course) {
+                        if (academicStatus.passed && academicStatus.finalGrade !== null) {
+                            stateBadge.textContent = `✅ Acreditada · ${academicStatus.finalGrade.toFixed(1)} / 10`;
+                        } else if (academicStatus.completed && !academicStatus.passed && academicStatus.finalGrade !== null) {
+                            stateBadge.textContent = `⚠️ No acreditada · ${academicStatus.finalGrade.toFixed(1)} / 10`;
+                        } else {
+                            stateBadge.textContent = `📘 En curso (${courseProgress.completed}/${courseProgress.total} clases)`;
+                        }
+                    } else {
+                        stateBadge.textContent = '⏳ Pendiente de iniciar';
+                    }
+                    details.appendChild(stateBadge);
                     const meta = document.createElement('div');
                     meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
                     details.appendChild(meta);
                     if (prerequisiteState.blocked) {
                         const lock = document.createElement('div');
                         lock.className = 'plan-viewer-lock';
-                        lock.textContent = `🔒 Requiere aprobar "${item.prerequisiteCourseName}" (mínimo 6.0)`;
+                        lock.textContent = `🔒 Requiere aprobar: ${item.prerequisiteCourseName} (mínimo 6.0)`;
                         if (prerequisiteState.prerequisiteCourse) {
                             const priorGrade = getCourseAcademicStatus(prerequisiteState.prerequisiteCourse).finalGrade;
                             lock.textContent += ` (${priorGrade === null ? 'calificación pendiente' : `${priorGrade.toFixed(1)} / 10`})`;
@@ -20860,6 +21032,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                             lock.textContent += ' (aún no creada)';
                         }
                         details.appendChild(lock);
+                    } else if (prerequisiteState.hasPrerequisite && prerequisiteState.unlocked) {
+                        const proof = document.createElement('div');
+                        proof.className = 'study-plan-unlocked-proof';
+                        const priorGrade = prerequisiteState.academicStatus?.finalGrade;
+                        proof.textContent = `🔓 Desbloqueada (aprobaste "${item.prerequisiteCourseName}" con ${priorGrade === null ? '—' : priorGrade.toFixed(1)} / 10)`;
+                        details.appendChild(proof);
                     }
                     row.appendChild(details);
                     const actions = document.createElement('div');
@@ -21030,21 +21208,45 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     name.className = 'study-plan-course-name';
                     name.textContent = cleanStudyPlanCourseName(item.name);
                     head.appendChild(name);
+                    const academicStatus = course ? getCourseAcademicStatus(course) : null;
+                    const courseProgress = getStudyPlanCourseProgress(course);
+                    const stateBadge = document.createElement('span');
+                    stateBadge.className = `mini-chip ${academicStatus?.passed ? 'done' : ''}`;
                     if (course) {
-                        const badge = document.createElement('span');
-                        badge.className = 'mini-chip done';
-                        badge.textContent = '✅ En la escuela';
-                        head.appendChild(badge);
+                        if (academicStatus.passed && academicStatus.finalGrade !== null) {
+                            stateBadge.textContent = `✅ Acreditada · ${academicStatus.finalGrade.toFixed(1)} / 10`;
+                        } else if (academicStatus.completed && !academicStatus.passed && academicStatus.finalGrade !== null) {
+                            stateBadge.textContent = `⚠️ No acreditada · ${academicStatus.finalGrade.toFixed(1)} / 10`;
+                        } else {
+                            stateBadge.textContent = `📘 En curso (${courseProgress.completed}/${courseProgress.total} clases)`;
+                        }
+                    } else {
+                        stateBadge.textContent = '⏳ Pendiente de iniciar';
                     }
+                    head.appendChild(stateBadge);
                     courseCard.appendChild(head);
                     const meta = document.createElement('div');
                     meta.className = 'study-plan-course-meta';
-                    meta.textContent = [
-                        item.level,
-                        item.rationale,
-                        prerequisiteState.blocked ? `🔒 Requiere: ${item.prerequisiteCourseName}` : ''
-                    ].filter(Boolean).join(' · ');
+                    meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
                     courseCard.appendChild(meta);
+                    if (prerequisiteState.blocked) {
+                        const lock = document.createElement('div');
+                        lock.className = 'plan-viewer-lock';
+                        lock.textContent = `🔒 Requiere aprobar: ${item.prerequisiteCourseName}`;
+                        if (prerequisiteState.prerequisiteCourse) {
+                            const prerequisiteGrade = getCourseAcademicStatus(prerequisiteState.prerequisiteCourse).finalGrade;
+                            lock.textContent += ` (${prerequisiteGrade === null ? 'calificación pendiente' : `${prerequisiteGrade.toFixed(1)} / 10`})`;
+                        } else if (prerequisiteState.prerequisiteItem) {
+                            lock.textContent += ' (aún no creada)';
+                        }
+                        courseCard.appendChild(lock);
+                    } else if (prerequisiteState.hasPrerequisite && prerequisiteState.unlocked) {
+                        const proof = document.createElement('div');
+                        proof.className = 'study-plan-unlocked-proof';
+                        const prerequisiteGrade = prerequisiteState.academicStatus?.finalGrade;
+                        proof.textContent = `🔓 Desbloqueada (aprobaste "${item.prerequisiteCourseName}" con ${prerequisiteGrade === null ? '—' : prerequisiteGrade.toFixed(1)} / 10)`;
+                        courseCard.appendChild(proof);
+                    }
 
                     const courseLessons = course && Array.isArray(course.lessons)
                         ? course.lessons.filter(lesson => lesson.pendingSyllabusImport !== true)
