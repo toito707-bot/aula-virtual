@@ -9720,6 +9720,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                     kind: 'Final', unitIds: [], lessonCutoffId: ''
                 });
             }
+            normalizeCourseEvaluationPlan(course);
             course.academicStatus = normalizeCourseAcademicStatus(course.academicStatus, course.evaluationPlan);
             course.bibliography = (Array.isArray(course.bibliography) ? course.bibliography : [])
                 .filter(entry => entry && typeof entry === 'object' && !Array.isArray(entry))
@@ -10858,18 +10859,39 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                 .sort((a, b) => Number(a.milestone.kind === 'Final') - Number(b.milestone.kind === 'Final')
                     || a.originalIndex - b.originalIndex)
                 .map(({ milestone }) => milestone);
-            ordered.forEach((milestone, index) => {
-                milestone.unitIds = milestone.kind === 'Final'
-                    ? (course.units || []).map(unit => unit.id)
-                    : [...new Set((milestone.unitIds || []).filter(id => validUnitIds.has(id)))];
+            const coveredPartialUnits = new Set();
+            const normalized = [];
+            ordered.forEach(milestone => {
+                if (milestone.kind === 'Final') {
+                    milestone.unitIds = (course.units || []).map(unit => unit.id);
+                    normalized.push(milestone);
+                    return;
+                }
+                milestone.unitIds = [...new Set((milestone.unitIds || [])
+                    .filter(id => validUnitIds.has(id) && !coveredPartialUnits.has(id)))];
+                milestone.unitIds.forEach(id => coveredPartialUnits.add(id));
+                if (milestone.unitIds.length) normalized.push(milestone);
+            });
+            normalized.forEach((milestone, index) => {
                 const title = String(milestone.title || `Evaluación ${index + 1}`)
                     .replace(/^\s*Hito\s+\d+\s*:\s*/i, '').trim();
                 if (renumberTitles || /^\s*Hito\s+\d+\s*:/i.test(milestone.title || '')) {
                     milestone.title = `Hito ${index + 1}: ${title}`;
                 }
             });
-            course.evaluationPlan = ordered;
-            return ordered;
+            course.evaluationPlan = normalized;
+            const milestonesById = new Map(normalized.map(milestone => [milestone.id, milestone]));
+            const retainedEvaluations = (course.academicStatus?.evaluations || [])
+                .filter(evaluation => milestonesById.has(evaluation.milestoneId))
+                .map(evaluation => {
+                    const milestone = milestonesById.get(evaluation.milestoneId);
+                    return { ...evaluation, title: milestone.title, kind: milestone.kind };
+                });
+            course.academicStatus = normalizeCourseAcademicStatus({
+                ...(course.academicStatus || {}),
+                evaluations: retainedEvaluations
+            }, normalized);
+            return normalized;
         }
 
         function planCourseEvaluations() {
@@ -10926,8 +10948,18 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             if (evaluationPlanImportBox) evaluationPlanImportBox.open = true;
             const importStatus = document.getElementById('evaluation-plan-import-status');
             if (importStatus) importStatus.textContent = '';
-            const unitDescriptions = units.map(unit => `${unit.code || unit.name}: ${unit.name} (${course.lessons.filter(lesson => lesson.unitId === unit.id).length} clases)`);
-            const prompt = `Propón hitos pedagógicos para la materia "${course.name}" (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). NO crees un hito por cada unidad individual: agrupa las unidades en bloques de 2 o más unidades para cada hito Parcial o Práctica Integradora (por ejemplo, unidades 1–2 y 3–4), manteniendo cobertura acumulada. Reserva un único hito de cierre global "Evaluación Final Integradora" (kind: "Final") que cubra todas las unidades. Considera progresión y dificultad. Unidad 0 es prerrequisito y debe integrarse al Parcial 1, nunca tener parcial propio. Unidades:\n${unitDescriptions.join('\n')}\nDevuelve una propuesta editable en JSON con title, kind y unitCodes por hito.`;
+            const unitDescriptions = units.map(unit => {
+                const lessons = course.lessons.filter(lesson => lesson.unitId === unit.id);
+                const classTopics = lessons.map(lesson => {
+                    const title = String(lesson.title || lesson.topic || 'Clase sin título').trim();
+                    const topic = String(lesson.topic || '').trim();
+                    return topic && topic.toLocaleLowerCase() !== title.toLocaleLowerCase()
+                        ? `${title} (${topic})`
+                        : title;
+                });
+                return `Unidad ${unit.code || unit.number || '—'} — ${unit.title || unit.name} (${lessons.length} clases): ${classTopics.join('; ') || 'sin títulos de clase'}`;
+            });
+            const prompt = `Propón hitos pedagógicos para la materia "${course.name}" (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). REGLAS ESTRICTAS: (1) Cero solapamiento entre hitos kind "Parcial" o "Práctica Integradora": asigna cada unidad a un solo hito parcial, en orden secuencial; nunca repitas una unidad en parciales distintos. (2) Agrupa unidades ligeras o complementarias según su complejidad y carga de clases; una unidad sola solo se permite si es extensa/compleja (por ejemplo, 5 o más clases avanzadas) o si es la única unidad del temario. Cubre el 100 % de las unidades entre los parciales, sin omitir ni repetir ninguna. (3) Reserva la repetición global de todas las unidades únicamente para el último hito, "Evaluación Final Integradora" (kind: "Final"), como respaldo condicional. NO crees un hito por cada unidad individual. Usa la lista real de clases para valorar carga y dificultad. Considera progresión y dificultad. Unidad 0 es prerrequisito y debe integrarse al Parcial 1, nunca tener parcial propio. Unidades y sus clases:\n${unitDescriptions.join('\n')}\nDevuelve una propuesta editable en JSON con title, kind y unitCodes por hito.`;
             const status = `Se propusieron ${automaticPlan.length} hitos equilibrados para ${unitCount} unidades, ${subunitCount} subunidades y ${classCount} clases (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). Puedes reordenar o cambiar el nombre desde cada tarjeta.`;
             if (navigator.clipboard?.writeText) {
                 navigator.clipboard.writeText(prompt).then(
