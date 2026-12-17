@@ -26152,11 +26152,16 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
             if (!/^\s*#{1,6}\s/.test(nextBlock.trim())) return false;
             if (classIndex < 3) return false;
             if (classIndex - dynamicLastAskedBlock < dynamicCooldown) return false;
-            const chance = { low: .22, normal: .38, high: .58 }[level] || .38;
-            if (Math.random() >= chance) return false;
             let topicStart = classIndex - 1;
             while (topicStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[topicStart] || '').trim())) {
                 topicStart--;
+            }
+            let sectionsIncluded = 1;
+            for (let index = topicStart - 1; index >= 0 && sectionsIncluded < 3; index--) {
+                if (/^\s*#{1,6}\s/.test((classBlocks[index] || '').trim())) {
+                    topicStart = index;
+                    sectionsIncluded++;
+                }
             }
             const taught = classBlocks.slice(topicStart, classIndex).join('\n');
             const normalizedTaught = dynamicNormalizePlain(taught);
@@ -26171,6 +26176,8 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                 ? eligible[Math.floor(Math.random() * eligible.length)]
                 : (bank.length ? null : findFallbackDynamicQuestion(taught));
             if (!question) return false;
+            const chance = { low: .25, normal: .45, high: .65 }[level] || .45;
+            if (Math.random() >= chance) return false;
             dynamicAskedIds.add(question.id);
             dynamicLastAskedBlock = classIndex;
             dynamicCooldown = 2 + Math.floor(Math.random() * 3);
