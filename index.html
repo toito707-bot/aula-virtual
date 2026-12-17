@@ -6794,8 +6794,24 @@
         }
 
         .lobby-corridor .study-plan-entry-door {
-            height: clamp(260px, 38vh, 320px);
-            min-height: 250px;
+            height: clamp(320px, 44vh, 355px);
+            min-height: 320px;
+        }
+
+        .study-plan-entry-door .door-subject-name {
+            min-height: 2.5em;
+            max-height: 5.2em;
+            overflow-y: auto;
+        }
+
+        .study-plan-entry-door .door-room-number,
+        .study-plan-entry-door .door-study-plan,
+        .study-plan-entry-door .door-enter-btn {
+            flex-shrink: 0;
+        }
+
+        .study-plan-entry-door .door-enter-btn {
+            margin-bottom: 4px;
         }
 
         .lobby-hint {
@@ -7149,6 +7165,11 @@
                 border-bottom-width: 9px;
             }
 
+            .lobby-corridor .study-plan-entry-door {
+                height: clamp(280px, 38vh, 320px);
+                min-height: 280px;
+            }
+
             .lobby-corridor .subject-door .door-window {
                 flex-basis: 42px;
                 width: 82px;
@@ -7261,7 +7282,7 @@
             }
         }
 
-        @media (max-width: 620px) and (max-height: 700px) {
+        @media (max-width: 620px) and (max-height: 780px) {
             body.lobby-mode {
                 height: auto;
                 min-height: 100vh;
@@ -7278,7 +7299,7 @@
 
             .lobby-navigation-row {
                 flex: 0 0 auto;
-                grid-template-rows: 180px minmax(300px, 1fr);
+                grid-template-rows: 180px minmax(360px, 1fr);
             }
         }
     </style>
@@ -12965,6 +12986,7 @@ ${objectiveHtml}
                 const planName = document.createElement('h2');
                 planName.className = 'door-subject-name';
                 planName.textContent = plan.goalTopic || 'Plan de Estudio';
+                planName.tabIndex = 0;
 
                 const details = document.createElement('div');
                 details.className = 'door-study-plan';
