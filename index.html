@@ -722,6 +722,27 @@
             transform-origin: 156px 175px;
         }
 
+        .prof-svg.has-teacher-prop .svg-wand {
+            display: none;
+        }
+
+        .prof-svg .svg-held-prop {
+            transform-box: view-box;
+            transform-origin: 214px 155px;
+            animation: teacherPropBob 1.8s ease-in-out infinite;
+        }
+
+        @keyframes teacherPropBob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-2px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .prof-svg .svg-held-prop {
+                animation: none;
+            }
+        }
+
         .walking .svg-body-wrap {
             animation: profWalkBody 0.82s ease-in-out infinite;
         }
@@ -8691,9 +8712,15 @@
                             <path id="prof-pointer-sleeve" d="M 156 170 Q 178 188 194 176 L 201 190 Q 178 206 152 188 Z"
                                 fill="#1d4ed8" />
                             <!-- Puntero -->
-                            <line id="prof-wand" x1="196" y1="181" x2="233" y2="142" stroke="#f8fafc" stroke-width="3.2"
+                            <line class="svg-wand" id="prof-wand" x1="196" y1="181" x2="233" y2="142" stroke="#f8fafc" stroke-width="3.2"
                                 stroke-linecap="round" />
-                            <circle id="prof-wand-tip" cx="233" cy="142" r="2.6" fill="#fbbf24" />
+                            <circle class="svg-wand" id="prof-wand-tip" cx="233" cy="142" r="2.6" fill="#fbbf24" />
+                            <g class="svg-held-prop" display="none" aria-hidden="true">
+                                <title class="svg-prop-title"></title>
+                                <circle cx="214" cy="155" r="19" fill="#fff7ed" stroke="#f59e0b" stroke-width="2" />
+                                <text x="214" y="164" text-anchor="middle" font-size="25"
+                                    font-family="'Segoe UI Emoji', 'Noto Color Emoji', sans-serif">🌍</text>
+                            </g>
                             <circle id="prof-hand" cx="197" cy="182" r="8" fill="#eab68c" />
                         </g>
 
@@ -10500,8 +10527,8 @@
                     <label for="local-ai-model"
                         style="display:block; margin-top:8px; font-size:0.83rem; font-weight:600;">Modelo (vacío para
                         autodetectar)</label>
-                    <input type="text" id="local-ai-model" value="Llama 3.2 3B Instruct"
-                        placeholder="Llama 3.2 3B Instruct" autocomplete="off">
+                    <input type="text" id="local-ai-model" value=""
+                        placeholder="Vacío para autodetectar (recomendado)" autocomplete="off">
                     <div id="local-ai-status"
                         style="font-size:0.83rem; padding:8px 10px; border-radius:8px; margin-top:8px;" role="status"
                         aria-live="polite">
@@ -16569,6 +16596,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const course = getActiveCourse();
             const les = getActiveLesson();
             cancelCurrentSpeech();
+            setTeacherPropForText('', null);
             classPlaying = false;
             classHasStarted = false;
             classIsPaused = false;
@@ -17372,6 +17400,62 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             });
         }
 
+        function findTeacherProp(text) {
+            const normalized = String(text || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+            const rules = [
+                [/\b(volcan|lava|magma|erupcion)\w*/, '🌋', 'un volcán'],
+                [/\b(nucleo|manto|mesosfera|litosfera|tectonic|geosfera|tierra|planeta|terremoto|roca|mineral)\w*/, '🌍', 'el planeta Tierra'],
+                [/\b(galaxia|universo|nebulosa|constelacion|agujero negro)\w*/, '🌌', 'una galaxia'],
+                [/\b(sistema solar|orbita|astronomia|astronomico)\w*/, '🪐', 'un planeta'],
+                [/\b(sol|soles|solar|estrella|estelar)\b/, '☀️', 'el Sol'],
+                [/\b(dna|adn|genet|cromosom|herencia)\w*/, '🧬', 'una molécula de ADN'],
+                [/\b(celula|celular|microscop|bacteria|microorganismo)\w*/, '🔬', 'un microscopio'],
+                [/\b(planta|fotosintesis|hoja|bosque|ecosistema)\w*/, '🌱', 'una planta'],
+                [/\b(corazon|sangre|pulmon|cuerpo humano|anatomia)\w*/, '🫀', 'un corazón'],
+                [/\b(animal|especie|evolucion|biodiversidad|zoologia)\w*/, '🐾', 'huellas de animales'],
+                [/\b(atom|molecul|quimic|reaccion|elemento quimico|enlace quimico)\w*/, '⚛️', 'un átomo'],
+                [/\b(electric|electron|corriente|circuito|voltaje)\w*/, '⚡', 'un rayo eléctrico'],
+                [/\b(magnet|campo magnetico)\w*/, '🧲', 'un imán'],
+                [/\b(luz|optica|lente|reflexion|refraccion)\w*/, '🔭', 'un telescopio'],
+                [/\b(geometr|triangulo|angulo|poligono|area|perimetro)\w*/, '📐', 'una escuadra'],
+                [/\b(calculo|derivada|integral|algebra|ecuacion|funcion matematica)\w*/, '∑', 'un símbolo matemático'],
+                [/\b(probabilidad|estadistic|grafica|datos|porcentaje)\w*/, '📊', 'una gráfica'],
+                [/\b(historia|civilizacion|antiguedad|arqueolog|imperio)\w*/, '🏺', 'una pieza histórica'],
+                [/\b(mapa|geografia|continente|paisaje|cartografia)\w*/, '🗺️', 'un mapa'],
+                [/\b(musica|ritmo|melodia|instrumento musical)\w*/, '🎼', 'una partitura'],
+                [/\b(dibujo|pintura|arte|color|escultura)\w*/, '🎨', 'una paleta de pintura'],
+                [/\b(libro|literatura|poema|lectura|escritura|gramatica|idioma)\w*/, '📖', 'un libro'],
+                [/\b(economia|dinero|mercado|comercio|presupuesto)\w*/, '💰', 'una moneda'],
+                [/\b(cocina|receta|alimento|nutricion|comida)\w*/, '🍎', 'una manzana'],
+                [/\b(comput|programacion|software|algoritmo|robot|inteligencia artificial)\w*/, '💻', 'una computadora']
+            ];
+            const match = rules.find(([pattern]) => pattern.test(normalized));
+            return match ? { icon: match[1], label: match[2] } : null;
+        }
+
+        function setTeacherPropForText(text, lesson) {
+            const prop = text ? (findTeacherProp(text) || findTeacherProp(lesson?.title)) : null;
+            const actors = [
+                document.querySelector('#avatar-stage .prof-svg'),
+                document.querySelector('#board-teacher-walker .prof-svg')
+            ].filter(Boolean);
+
+            actors.forEach(svg => {
+                const propGroup = svg.querySelector('.svg-held-prop');
+                if (!propGroup) return;
+                const icon = propGroup.querySelector('text');
+                const title = propGroup.querySelector('title');
+                if (icon) icon.textContent = prop ? prop.icon : '';
+                if (title) title.textContent = prop ? `La profesora muestra ${prop.label}` : '';
+                propGroup.setAttribute('display', prop ? 'inline' : 'none');
+                propGroup.setAttribute('aria-hidden', prop ? 'false' : 'true');
+                svg.classList.toggle('has-teacher-prop', Boolean(prop));
+            });
+        }
+
         function setMouthShape(shape) {
             document.querySelectorAll('#avatar-stage .prof-svg, #board-teacher-walker .prof-svg').forEach(svg => {
                 svg.querySelectorAll('[data-mouth]').forEach(mouth => {
@@ -17763,7 +17847,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let localAiEnabled = localStorage.getItem('aula_local_ai_enabled') === 'true';
         let localAiUrl = localStorage.getItem('aula_local_ai_url') || 'http://localhost:4891/v1';
         let localAiModel = localStorage.getItem('aula_local_ai_model');
-        if (localAiModel === null) localAiModel = 'Llama 3.2 3B Instruct';
+        if (localAiModel === null || localAiModel.trim() === 'Llama 3.2 3B Instruct') {
+            localAiModel = '';
+            localStorage.setItem('aula_local_ai_model', '');
+        }
         if (savedGroqModel === 'llama-3.3-70b-versatile') savedGroqModel = 'openai/gpt-oss-20b';
         let lastAiProvider = '';
 
@@ -18444,6 +18531,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             const lessonForRender = getActiveLesson();
             const phaseForRender = lessonForRender?.activePhase || 1;
+            setTeacherPropForText(
+                phaseForRender === 1 ? (classBlocks[classIndex] || '') : '',
+                lessonForRender
+            );
             const unchangedBlocks = board._renderedClassBlocks &&
                 board._renderedClassBlocks.length === classBlocks.length &&
                 board._renderedClassBlocks.every((block, index) => block === classBlocks[index]);
@@ -18939,6 +19030,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             hideContextualNextAction();
             if (!classBlocks.length) return;
             if (classIndex >= classBlocks.length) {
+                setTeacherPropForText('', null);
                 classPlaying = false;
                 classIsPaused = false;
                 if (!classroomEntered) hideTeacherAtBoard();
@@ -21795,9 +21887,16 @@ Reglas estrictas:
             } catch (error) {
                 throw new Error(formatLocalAiConnectionError(error));
             }
-            const data = await response.json().catch(() => ({}));
+            const responseText = await response.text();
+            let data = {};
+            try {
+                data = responseText ? JSON.parse(responseText) : {};
+            } catch (_) {
+                data = {};
+            }
             if (!response.ok) {
-                throw new Error(`POST /chat/completions respondió HTTP ${response.status}${data?.error?.message ? `: ${data.error.message}` : '.'}`);
+                const detail = data?.error?.message || responseText.trim().slice(0, 300);
+                throw new Error(`POST /chat/completions respondió HTTP ${response.status}${detail ? `: ${detail}` : '.'}`);
             }
             const content = data?.choices?.[0]?.message?.content;
             const answer = Array.isArray(content)
@@ -22004,7 +22103,9 @@ Reglas estrictas:
 
             const enabledKeys = getActiveAiKeys();
             if (!enabledKeys.length) {
-                if (fallbackErrors.length) throw new Error(`${fallbackErrors.join('; ')}. No hay llaves de conexión activas.`);
+                if (fallbackErrors.length) {
+                    throw new Error(`${fallbackErrors.join('; ')}. No hay llaves Gemini/Groq activas para usar como respaldo.`);
+                }
                 openModal('modal-api');
                 throw new Error('Activa una llave de Gemini o Groq en ⚙️ IA, o configura GPT4All local.');
             }
