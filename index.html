@@ -19881,14 +19881,42 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             const expectedNumbers = sectionName === 'CRITERIOS' ? [1, 2] : [1, 2, 3, 4, 5];
             const questionIndex = expectedNumbers.indexOf(Number(questionNumber));
-            if (questionIndex < 0 || numberedEntries.length !== expectedNumbers.length) return '';
+            if (questionIndex < 0) return '';
             const usesExpectedNumbers = numberedEntries.every((entry, index) => entry.number === expectedNumbers[index]);
             const usesConsecutiveNumbers = numberedEntries.every((entry, index) =>
                 entry.number === numberedEntries[0].number + index
             );
+            if (sectionName === 'CRITERIOS' && numberedEntries.length === 5 && usesConsecutiveNumbers) {
+                return numberedEntries[questionIndex].text;
+            }
+            if (numberedEntries.length !== expectedNumbers.length) return '';
             return usesExpectedNumbers || usesConsecutiveNumbers
                 ? numberedEntries[questionIndex].text
                 : '';
+        }
+
+        function parsePhase2OptionLine(line) {
+            const parts = String(line || '').trim().replace(/^[-*]\s*/, '').split(/\s*\|\s*(?=[A-C]\)\s*)/);
+            const options = parts.map(part => {
+                const match = part.match(/^([A-C])\)\s*(.+)$/);
+                return match
+                    ? { letter: match[1], text: match[2].trim() }
+                    : null;
+            });
+            return options.every(Boolean) ? options : [];
+        }
+
+        function splitPhase2PromptAndOptions(text) {
+            const prompt = String(text || '').trim();
+            const marker = /\sA\)\s/g;
+            let match;
+            while ((match = marker.exec(prompt)) !== null) {
+                const options = parsePhase2OptionLine(prompt.slice(match.index + 1).trim());
+                if (options.length) {
+                    return { prompt: prompt.slice(0, match.index).trim(), options };
+                }
+            }
+            return { prompt, options: [] };
         }
 
         function parsePhase2Challenge(lesson) {
@@ -19903,14 +19931,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             let current = null;
             lines.forEach(line => {
                 const questionMatch = line.match(/^\s*(?:#{1,4}\s*)?(?:pregunta\s*)?(\d+)[.)]\s*(.+)$/i);
-                const optionMatch = line.match(/^\s*(?:[-*]\s*)?([A-D])[).:]\s*(.+)$/i);
+                const options = parsePhase2OptionLine(line);
                 if (questionMatch) {
                     if (current) questions.push(current);
                     const rawPrompt = questionMatch[2].trim();
                     const typeMarker = rawPrompt.match(/^\[(OPCION_MULTIPLE|RESPUESTA_ABIERTA|RESPUESTA_CORTA|VERDADERO_FALSO)\]\s*/i);
+                    const promptAndOptions = splitPhase2PromptAndOptions(
+                        typeMarker ? rawPrompt.slice(typeMarker[0].length).trim() : rawPrompt
+                    );
                     current = {
                         number: Number(questionMatch[1]),
-                        prompt: typeMarker ? rawPrompt.slice(typeMarker[0].length).trim() : rawPrompt,
+                        prompt: promptAndOptions.prompt,
                         type: typeMarker
                             ? ({
                                 OPCION_MULTIPLE: 'opcion_multiple',
@@ -19919,10 +19950,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                                 VERDADERO_FALSO: 'verdadero_falso'
                             }[typeMarker[1].toUpperCase()])
                             : '',
-                        options: []
+                        options: promptAndOptions.options
                     };
-                } else if (current && optionMatch) {
-                    current.options.push({ letter: optionMatch[1].toUpperCase(), text: optionMatch[2].trim() });
+                } else if (current && options.length) {
+                    current.options.push(...options);
                 }
             });
             if (current) questions.push(current);
@@ -20006,6 +20037,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const questionMatch = line.match(/^([1-5])\.\s+\[(OPCION_MULTIPLE|RESPUESTA_ABIERTA|RESPUESTA_CORTA|VERDADERO_FALSO)\]\s+(.+)$/);
                 if (questionMatch) {
                     if (current) questions.push(current);
+                    const promptAndOptions = splitPhase2PromptAndOptions(questionMatch[3]);
                     current = {
                         number: Number(questionMatch[1]),
                         type: ({
@@ -20014,8 +20046,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                             RESPUESTA_CORTA: 'respuesta_corta',
                             VERDADERO_FALSO: 'verdadero_falso'
                         }[questionMatch[2]]),
-                        prompt: questionMatch[3].trim(),
-                        options: []
+                        prompt: promptAndOptions.prompt,
+                        options: promptAndOptions.options
                     };
                     continue;
                 }
@@ -20024,9 +20056,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
                 if (!current) return fail('No agregues texto introductorio dentro del cuestionario antes de la pregunta 1.');
                 if (current.type === 'opcion_multiple' || current.type === 'verdadero_falso') {
-                    const option = line.match(/^([A-C])\)\s+(.+)$/);
-                    if (!option) return fail(`La pregunta ${current.number} solo admite opciones separadas "A) ...", "B) ..." y, en opción múltiple, "C) ...".`);
-                    current.options.push({ letter: option[1], text: option[2].trim() });
+                    const options = parsePhase2OptionLine(line);
+                    if (!options.length) return fail(`La pregunta ${current.number} solo admite opciones "A) ...", "B) ..." y, en opción múltiple, "C) ...", en líneas separadas o delimitadas por "|".`);
+                    current.options.push(...options);
                 } else {
                     return fail(`La pregunta abierta ${current.number} debe ocupar una sola línea y no puede incluir opciones.`);
                 }
@@ -20099,9 +20131,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hints = readNumberedSection('PISTAS', allNumbers);
             const topics = readNumberedSection('TEMAS', allNumbers);
             const explanations = readNumberedSection('EXPLICACIONES', allNumbers);
-            const criteria = readNumberedSection('CRITERIOS', openNumbers);
+            const criteria = readNumberedSection('CRITERIOS', openNumbers)
+                || readNumberedSection('CRITERIOS', allNumbers);
             if (!answers || !hints || !topics || !explanations || !criteria) {
-                return fail('RESPUESTAS, PISTAS, TEMAS y EXPLICACIONES deben tener una línea numerada para cada pregunta; CRITERIOS debe cubrir únicamente las preguntas abiertas 1 y 2.');
+                return fail('RESPUESTAS, PISTAS, TEMAS y EXPLICACIONES deben tener una línea numerada para cada pregunta; CRITERIOS debe incluir las preguntas abiertas 1 y 2 (se aceptan dos o cinco entradas).');
             }
             for (const question of questions) {
                 const answer = answers[question.number];
@@ -20706,7 +20739,7 @@ ${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInst
 CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
 ${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
 
-La salida debe comenzar exactamente con "## Paso 4. Ahora te toca: caso nuevo" y contener únicamente ese encabezado, "## Cuestionario final" y el bloque [CLAVE_OCULTA] final. No escribas "Aquí tienes", saludos, introducciones, explicaciones del formato, despedidas, otros encabezados ni cercas de código. Después del encabezado del caso, plantea una situación hipotética distinta al ejemplo modelo para que {Nombre} aplique las ideas de Fase 1; no la resuelvas. Después escribe "## Cuestionario final" con exactamente cinco preguntas nuevas basadas en el caso y el ejemplo. Usa este orden: 1 respuesta abierta de razonamiento en palabras propias; 2 respuesta corta de un concepto o frase breve (una o dos palabras); 3 y 4 opción múltiple; 5 verdadero o falso. Escribe cada pregunta en una sola línea con el formato "1. [RESPUESTA_ABIERTA] Enunciado", "2. [RESPUESTA_CORTA] Enunciado", "3. [OPCION_MULTIPLE] Enunciado" o "5. [VERDADERO_FALSO] Enunciado". Las preguntas 1 y 2 no llevan opciones; la 1 pide explicar el razonamiento aplicado al caso y la 2 solo identificar un término o concepto. Cada pregunta de opción múltiple lleva inmediatamente debajo exactamente tres opciones A), B) y C). La pregunta 5 lleva exactamente dos opciones: "A) Verdadero" y "B) Falso". No muestres respuestas, pistas ni explicaciones en las secciones visibles.
+La salida debe comenzar exactamente con "## Paso 4. Ahora te toca: caso nuevo" y contener únicamente ese encabezado, "## Cuestionario final" y el bloque [CLAVE_OCULTA] final. No escribas "Aquí tienes", saludos, introducciones, explicaciones del formato, despedidas, otros encabezados ni cercas de código. Después del encabezado del caso, plantea una situación hipotética distinta al ejemplo modelo para que {Nombre} aplique las ideas de Fase 1; no la resuelvas. Después escribe "## Cuestionario final" con exactamente cinco preguntas nuevas basadas en el caso y el ejemplo. Usa este orden: 1 respuesta abierta de razonamiento en palabras propias; 2 respuesta corta de un concepto o frase breve (una o dos palabras); 3 y 4 opción múltiple; 5 verdadero o falso. Escribe cada pregunta en una sola línea con el formato "1. [RESPUESTA_ABIERTA] Enunciado", "2. [RESPUESTA_CORTA] Enunciado", "3. [OPCION_MULTIPLE] Enunciado" o "5. [VERDADERO_FALSO] Enunciado". Las preguntas 1 y 2 no llevan opciones; la 1 pide explicar el razonamiento aplicado al caso y la 2 solo identificar un término o concepto. Cada pregunta de opción múltiple lleva inmediatamente debajo exactamente tres opciones A), B) y C), ya sea una por línea o en una sola línea separadas por "|". La pregunta 5 lleva exactamente dos opciones: "A) Verdadero" y "B) Falso". No muestres respuestas, pistas ni explicaciones en las secciones visibles.
 
 Basa el caso, las opciones, las respuestas modelo, los criterios y la retroalimentación exclusivamente en las IDEAS CLAVE de Fase 1 y en el material de clase indicado. Los pasos 2 y 3 ayudan a contextualizar la aplicación, pero no autorizan conceptos nuevos. No preguntes por temas de otras clases, conocimientos supuestos, hitos futuros ni contenidos posteriores. Avanza de comprensión a aplicación sin superar el nivel ni la progresión indicada. Ajusta el caso al campo de la materia. La respuesta 1 debe pedir que {Nombre} explique con sus propias palabras cómo aplica el ejemplo y las ideas clave; la 2 debe pedir una palabra o frase corta con un concepto central. En ciencias y matemáticas, las fórmulas deben corresponder a las enseñadas y la rúbrica debe aceptar expresiones equivalentes; en historia, humanidades, artes y filosofía, evalúa interpretación, razonamiento o creación según el tema. Refleja la personalidad del docente sin alterar el nivel ni los criterios.
 
