@@ -20720,6 +20720,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const challengeStart = findPhase2ChallengeStart(phase2);
             const stepsTwoAndThree = (challengeStart >= 0 ? phase2.slice(0, challengeStart) : phase2).trim();
             const phase1Ideas = getLessonContextDigest(lesson) || lesson.phase1 || '';
+            const classDoubts = Array.isArray(lesson.doubts) && lesson.doubts.length
+                ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
+                : '(No hay preguntas o dudas registradas en esta clase.)';
             const customInstructions = document.getElementById('phase2-challenge-custom-instructions')?.value.trim();
             return `Genera únicamente un reemplazo del caso nuevo y el cuestionario final de la Fase 2. No reescribas ni incluyas los Pasos 2 y 3, la Fase 1, la Fase 3 ni comentarios adicionales.
 CONTEXTO DEL ESTUDIANTE: nivel ${student.educationLevel || 'no indicado'}; estilo personal ${student.learningStyle || 'no indicado'}; estilo efectivo para esta materia ${getEffectiveLearningStyle(course) || 'no indicado'}; intereses ${student.interests || 'no indicados'}; preferencias ${student.learningPreferences || 'no indicadas'}.
@@ -20738,6 +20741,10 @@ ${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInst
 
 CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
 ${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
+
+PREGUNTAS Y DUDAS REGISTRADAS EN ESTA CLASE (APOYO COMPLEMENTARIO):
+${classDoubts}
+Mantén el tema completo y las ideas clave como eje. Si una duda refuerza el tema, úsala para reforzarlo; si revela una dificultad importante y pertinente al objetivo, puedes reflejarla en el caso o en alguna pregunta. Ignora las dudas ajenas al objetivo o que requieran contenido no enseñado. Conserva exactamente la estructura, cantidad, orden y formato de salida solicitados.
 
 La salida debe comenzar exactamente con "## Paso 4. Ahora te toca: caso nuevo" y contener únicamente ese encabezado, "## Cuestionario final" y el bloque [CLAVE_OCULTA] final. No escribas "Aquí tienes", saludos, introducciones, explicaciones del formato, despedidas, otros encabezados ni cercas de código. Después del encabezado del caso, plantea una situación hipotética distinta al ejemplo modelo para que {Nombre} aplique las ideas de Fase 1; no la resuelvas. Después escribe "## Cuestionario final" con exactamente cinco preguntas nuevas basadas en el caso y el ejemplo. Usa este orden: 1 respuesta abierta de razonamiento en palabras propias; 2 respuesta corta de un concepto o frase breve (una o dos palabras); 3 y 4 opción múltiple; 5 verdadero o falso. Escribe cada pregunta en una sola línea con el formato "1. [RESPUESTA_ABIERTA] Enunciado", "2. [RESPUESTA_CORTA] Enunciado", "3. [OPCION_MULTIPLE] Enunciado" o "5. [VERDADERO_FALSO] Enunciado". Las preguntas 1 y 2 no llevan opciones; la 1 pide explicar el razonamiento aplicado al caso y la 2 solo identificar un término o concepto. Cada pregunta de opción múltiple lleva inmediatamente debajo exactamente tres opciones A), B) y C), ya sea una por línea o en una sola línea separadas por "|". La pregunta 5 lleva exactamente dos opciones: "A) Verdadero" y "B) Falso". No muestres respuestas, pistas ni explicaciones en las secciones visibles.
 
@@ -27279,9 +27286,17 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
             if (phase === 2 && course.courseMode === 'research') {
                 return `FASE 2 — ENTREGA Y EVALUACIÓN DE INVESTIGACIÓN${common}IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay guía metodológica guardada; limita los criterios al tema y objetivo de la materia.]'}\nNo generes un quiz de opción múltiple, preguntas de examen ni bloques [CLAVE_OCULTA]. Redacta una guía clara para la entrega de un trabajo de investigación. Indica: objetivo de la entrega; estructura esperada (título y tema, problema y objetivo, hipótesis o tesis central, marco teórico y desarrollo, conclusiones y referencias); criterios de evaluación académica que aplicará el profesor (delimitación y coherencia del problema, rigor metodológico, fundamentación y uso verificable de fuentes, análisis, conclusiones y presentación); y qué debe revisar el estudiante antes de entregar. La Biblioteca sirve para investigar y redactar; la entrega y evaluación suceden únicamente en el salón con el profesor. Devuelve únicamente la guía en texto con encabezados Markdown ## claros, sin dictamen ni nota final: el dictamen lo asentará el profesor en el panel de investigación.`;
             }
-            if (phase === 2) return `${common}
+            if (phase === 2) {
+                const classDoubts = Array.isArray(lesson.doubts) && lesson.doubts.length
+                    ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
+                    : '(No hay preguntas o dudas registradas en esta clase.)';
+                return `${common}
 IDEAS CLAVE ENSEÑADAS EN LA FASE 1:
 ${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay fase 1 guardada; limita la práctica al título y objetivo.]'}
+
+PREGUNTAS Y DUDAS REGISTRADAS EN ESTA CLASE (APOYO COMPLEMENTARIO):
+${classDoubts}
+Mantén el tema completo y las ideas clave como eje. Si una duda refuerza el tema, úsala para reforzarlo; si revela una dificultad importante y pertinente al objetivo, puedes reflejarla en el caso o en alguna pregunta. Ignora las dudas ajenas al objetivo o que requieran contenido no enseñado. Conserva exactamente la estructura, cantidad, orden y formato de salida solicitados.
 
 AJUSTE DEL NIVEL: usa el nivel educativo, estilo efectivo de aprendizaje, perfil curricular y progresión indicados al inicio. Mantén la dificultad en el mismo nivel que la Fase 1; no des un salto a tecnicismos ni conocimientos más avanzados. Usa palabras ya explicadas y, si un término técnico es indispensable, acláralo brevemente. Evalúa comprensión, razonamiento y aplicación, no memoria de vocabulario difícil.
 
@@ -27330,6 +27345,7 @@ EXPLICACIONES:
 4) por qué la opción correcta aplica
 5) por qué es verdadero o falso
 [/CLAVE_OCULTA]`;
+            }
             const doubts = Array.isArray(lesson.doubts) && lesson.doubts.length
                 ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
                 : 'No hay dudas guardadas.';
