@@ -2035,6 +2035,12 @@
             accent-color: #a16207;
         }
 
+        .phase2-quiz-option > span {
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
         .phase2-quiz-short-answer {
             width: 100%;
             min-height: 110px;
@@ -17965,6 +17971,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 'doubt-input': 'doubt-recording-status',
                 'grade-answer-input': 'grade-answer-recording-status',
                 'dyn-short-input': 'dyn-short-recording-status',
+                'phase2-open-answer-input': 'phase2-open-answer-recording-status',
                 'phase2-challenge-custom-instructions': 'phase2-challenge-custom-instructions-recording-status',
                 'phase2-challenge-replacement-input': 'phase2-challenge-replacement-input-recording-status',
                 'course-profile-scope': 'course-profile-scope-recording-status',
@@ -20293,12 +20300,28 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const aiResult = aiResults.get(question.number);
                     const normalizedAnswer = dynamicNormalizePlain(answers[questionIndex]);
                     const criteria = question.criteria || [];
+                    const normalizedExpectedShortAnswer = question.type === 'respuesta_corta'
+                        ? dynamicNormalizePlain(question.correct)
+                        : '';
+                    const containsExpectedShortAnswer = normalizedExpectedShortAnswer
+                        && (` ${normalizedAnswer} `).includes(` ${normalizedExpectedShortAnswer} `);
+                    const expectedShortAnswerCriterion = containsExpectedShortAnswer
+                        ? criteria.length === 1
+                            ? 0
+                            : criteria.findIndex(group => group.some(phrase => {
+                                const normalizedPhrase = dynamicNormalizePlain(phrase);
+                                return (` ${normalizedPhrase} `).includes(` ${normalizedExpectedShortAnswer} `);
+                            }))
+                        : -1;
                     const matchedCriteria = aiResult
                         ? criteria.filter((_, criterionIndex) => aiResult.matchedCriteria.includes(criterionIndex))
-                        : criteria.filter(group => group.some(phrase => {
-                            const normalizedPhrase = dynamicNormalizePlain(phrase);
-                            return normalizedPhrase && normalizedAnswer.includes(normalizedPhrase);
-                        }));
+                        : criteria.filter((group, criterionIndex) =>
+                            criterionIndex === expectedShortAnswerCriterion
+                            || group.some(phrase => {
+                                const normalizedPhrase = dynamicNormalizePlain(phrase);
+                                return normalizedPhrase && normalizedAnswer.includes(normalizedPhrase);
+                            })
+                        );
                     const missingCriteria = criteria.filter(group => !matchedCriteria.includes(group));
                     const earned = criteria.length
                         ? matchedCriteria.length / criteria.length
@@ -20443,6 +20466,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             const renderStep = () => {
                 root.replaceChildren();
+                const answerIndex = index;
+                let answerDictationButton = null;
+                const stopAnswerDictation = () => {
+                    if (activeRecordingTargetId !== 'phase2-open-answer-input' || !answerDictationButton) return;
+                    toggleContinuousVoiceDictation('phase2-open-answer-input', answerDictationButton);
+                };
                 const sheet = document.createElement('div');
                 sheet.className = 'phase2-quiz-sheet';
                 addReference(sheet);
@@ -20457,7 +20486,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 closeButton.className = 'btn';
                 closeButton.textContent = 'Cerrar';
                 closeButton.setAttribute('aria-label', 'Cerrar cuestionario y volver al pizarrón');
-                closeButton.addEventListener('click', closeGradeDrawer);
+                closeButton.addEventListener('click', () => {
+                    stopAnswerDictation();
+                    closeGradeDrawer();
+                });
                 headingRow.append(heading, closeButton);
                 paper.appendChild(headingRow);
 
@@ -20493,27 +20525,53 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                             updateFinishButton();
                         });
                         const text = document.createElement('span');
-                        text.textContent = resolveStudentName(`${option.letter}) ${option.text}`);
+                        text.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(
+                            resolveStudentName(`${option.letter}) ${option.text}`)
+                        ));
                         label.append(radio, text);
                         options.appendChild(label);
+                        renderMathSmart(text);
                     });
                     paper.appendChild(options);
                 } else {
                     const answer = document.createElement('textarea');
-                    answer.className = 'phase2-quiz-short-answer';
+                    answer.id = 'phase2-open-answer-input';
+                    answer.className = 'phase2-quiz-short-answer voice-dictation-input';
                     const isBriefAnswer = questions[index].type === 'respuesta_corta';
                     answer.rows = isBriefAnswer ? 2 : 5;
                     answer.maxLength = isBriefAnswer ? 160 : 3000;
                     answer.placeholder = isBriefAnswer
                         ? 'Escribe el concepto o una respuesta breve…'
                         : 'Explica tu razonamiento con tus propias palabras…';
-                    answer.value = answers[index];
+                    answer.value = answers[answerIndex];
                     answer.setAttribute('aria-label', `Respuesta abierta a la pregunta ${index + 1}`);
                     answer.addEventListener('input', () => {
-                        answers[index] = answer.value.trim();
+                        answers[answerIndex] = answer.value.trim();
                         updateFinishButton();
                     });
-                    paper.appendChild(answer);
+                    const answerRow = document.createElement('div');
+                    answerRow.className = 'voice-dictation-control-row';
+                    answerRow.appendChild(answer);
+                    const microphone = document.createElement('button');
+                    microphone.type = 'button';
+                    microphone.className = 'btn';
+                    microphone.textContent = '🎤';
+                    microphone.setAttribute('aria-label', `Dictar respuesta de la pregunta ${index + 1}`);
+                    microphone.title = 'Dictar respuesta por voz';
+                    answerDictationButton = microphone;
+                    microphone.addEventListener('click', () =>
+                        toggleContinuousVoiceDictation(answer.id, microphone)
+                    );
+                    answerRow.appendChild(microphone);
+                    paper.appendChild(answerRow);
+                    const recordingStatus = document.createElement('div');
+                    recordingStatus.id = 'phase2-open-answer-recording-status';
+                    recordingStatus.className = 'voice-dictation-status';
+                    recordingStatus.setAttribute('role', 'status');
+                    recordingStatus.setAttribute('aria-live', 'polite');
+                    recordingStatus.hidden = true;
+                    recordingStatus.textContent = '🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente';
+                    paper.appendChild(recordingStatus);
                     const scoringNote = document.createElement('p');
                     scoringNote.className = 'phase2-quiz-reminder';
                     scoringNote.textContent = isBriefAnswer
@@ -20540,7 +20598,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 previous.className = 'btn';
                 previous.textContent = '← Anterior';
                 previous.disabled = index === 0;
-                previous.addEventListener('click', () => { index--; renderStep(); });
+                previous.addEventListener('click', () => {
+                    stopAnswerDictation();
+                    index--;
+                    renderStep();
+                });
                 navigation.appendChild(previous);
 
                 if (index < questions.length - 1) {
@@ -20548,7 +20610,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     next.type = 'button';
                     next.className = 'btn btn-cyan';
                     next.textContent = 'Siguiente pregunta →';
-                    next.addEventListener('click', () => { index++; renderStep(); });
+                    next.addEventListener('click', () => {
+                        stopAnswerDictation();
+                        index++;
+                        renderStep();
+                    });
                     navigation.appendChild(next);
                 } else {
                     const finish = document.createElement('button');
