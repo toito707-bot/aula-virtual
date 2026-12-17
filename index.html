@@ -1879,6 +1879,167 @@
             border-color: #a78bfa;
         }
 
+        .phase2-example-reference {
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 9px;
+            padding: 8px 10px;
+            background: rgba(15, 23, 42, 0.72);
+        }
+
+        .phase2-example-reference summary {
+            cursor: pointer;
+            font-weight: 700;
+            color: #fde68a;
+        }
+
+        .phase2-example-text {
+            margin-top: 8px;
+            max-height: 210px;
+            overflow: auto;
+            white-space: pre-wrap;
+            line-height: 1.5;
+            font-size: 0.8rem;
+            color: #e2e8f0;
+        }
+
+        .phase2-quiz-paper {
+            border: 1px solid #d6c6a5;
+            border-left: 5px solid #eab308;
+            border-radius: 8px;
+            padding: 14px;
+            background: #fffdf6;
+            color: #1f2937;
+            box-shadow: 0 5px 16px rgba(0, 0, 0, 0.22);
+        }
+
+        .phase2-quiz-paper h3 {
+            margin: 0 0 9px;
+            color: #3f3a2f;
+            font-size: 1rem;
+        }
+
+        .phase2-quiz-progress {
+            width: 100%;
+            height: 7px;
+            margin: 0 0 7px;
+            accent-color: #ca8a04;
+        }
+
+        .phase2-quiz-prompt {
+            margin: 9px 0 12px;
+            line-height: 1.5;
+            font-weight: 650;
+        }
+
+        .phase2-quiz-options {
+            display: grid;
+            gap: 7px;
+        }
+
+        .phase2-quiz-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 9px 10px;
+            border: 1px solid #d6d3c8;
+            border-radius: 7px;
+            background: #fff;
+            cursor: pointer;
+            line-height: 1.45;
+        }
+
+        .phase2-quiz-option:has(input:checked) {
+            border-color: #ca8a04;
+            background: #fef3c7;
+        }
+
+        .phase2-quiz-option input {
+            flex: 0 0 auto;
+            margin-top: 3px;
+            accent-color: #a16207;
+        }
+
+        .phase2-quiz-short-answer {
+            width: 100%;
+            min-height: 110px;
+            border: 1px solid #d6d3c8;
+            border-radius: 7px;
+            padding: 10px;
+            background: #fff;
+            color: #1f2937;
+            font: inherit;
+            line-height: 1.5;
+            resize: vertical;
+        }
+
+        .phase2-quiz-hint {
+            margin-top: 10px;
+            padding: 8px 10px;
+            border: 1px solid #d6d3c8;
+            border-radius: 7px;
+            background: #fff;
+        }
+
+        .phase2-quiz-hint summary {
+            cursor: pointer;
+            color: #854d0e;
+            font-weight: 700;
+        }
+
+        .phase2-quiz-hint p,
+        .phase2-answer-review-content p {
+            margin: 7px 0 0;
+            line-height: 1.5;
+        }
+
+        .phase2-quiz-actions {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 12px;
+        }
+
+        .phase2-quiz-reminder,
+        .phase2-quiz-save-warning {
+            margin: 9px 0 0;
+            font-size: 0.78rem;
+            color: #57534e;
+        }
+
+        .phase2-quiz-save-warning {
+            color: #b91c1c;
+        }
+
+        .phase2-quiz-score {
+            margin: 6px 0 12px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: #166534;
+        }
+
+        .phase2-answer-review {
+            margin-top: 8px;
+            padding: 8px 9px;
+            border: 1px solid #e7e5e4;
+            border-radius: 7px;
+            background: #fff;
+        }
+
+        .phase2-answer-review summary {
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        .phase2-quiz-review-topics {
+            margin: 12px 0 0;
+            padding: 10px;
+            border-radius: 7px;
+            background: #fef3c7;
+            color: #713f12;
+            font-weight: 700;
+        }
+
         .aux-drawer.log-drawer {
             border-color: #38bdf8;
         }
@@ -8952,6 +9113,9 @@
                                 aria-label="Bloque anterior" title="Bloque anterior">⏮</button>
                             <button class="expanded-control-btn" id="btn-expanded-play" type="button"
                                 onclick="toggleExpandedPlayback()" aria-label="Reanudar clase" title="Reanudar clase">▶</button>
+                            <button class="expanded-control-btn" id="btn-expanded-grade" type="button"
+                                onclick="openGradeDrawer()" aria-label="Responder el reto de Fase 2"
+                                title="Responder el reto de Fase 2" hidden>📝 Reto</button>
                             <button class="expanded-control-btn" type="button" onclick="navigateExpandedBlock(1)"
                                 aria-label="Bloque siguiente" title="Bloque siguiente">⏭</button>
                             <button class="expanded-control-btn expanded-hand-btn" type="button"
@@ -9297,7 +9461,7 @@
                 <!-- RINCÓN AUXILIAR 2: CALIFICAR EJERCICIO (OFFLINE CON CLAVE OCULTA + ONLINE CON IA) -->
                 <div class="aux-drawer grade-drawer" id="grade-drawer">
                     <div class="aux-header">
-                        <strong style="color:#ddd6fe;">📝 Calificar Ejercicio / Reto (Offline y Online)</strong>
+                        <strong style="color:#ddd6fe;">📝 Responder y calificar el reto</strong>
                         <button class="b-btn" onclick="closeGradeDrawer()">✕ Cerrar</button>
                     </div>
                     <div class="aux-body">
@@ -16526,6 +16690,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     document.getElementById(id).disabled = true;
                 });
                 document.getElementById('btn-class-play').disabled = true;
+                document.getElementById('btn-expanded-grade').hidden = true;
                 document.getElementById('doubts-count-chip').textContent = '0';
                 document.getElementById('banner-doubts-num').textContent = '0';
                 document.getElementById('doubts-summary-banner').classList.remove('visible');
@@ -16567,6 +16732,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('ptab-1').classList.toggle('active', phase === 1);
             document.getElementById('ptab-2').classList.toggle('active', phase === 2);
             document.getElementById('ptab-3').classList.toggle('active', phase === 3);
+            document.getElementById('btn-expanded-grade').hidden =
+                phase !== 2 || c.courseMode === 'research';
 
             // Dudas
             const dCount = (les.doubts || []).length;
@@ -16656,7 +16823,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             } else {
                 appMode = 'class';
                 applyModeVisuals('class');
-                classRawText = phase === 1 ? (les.phase1 || '') : (les.phase2 || '');
+                classRawText = phase === 1 ? (les.phase1 || '') : getPhase2NarrativeText(les.phase2 || '');
                 classBlocks = parseClassBlocks(classRawText);
                 classIndex = (phase === 1 && les.savedBlockIndex < classBlocks.length) ? (les.savedBlockIndex || 0) : 0;
                 if (classIndex > 0 && classIndex < classBlocks.length) {
@@ -19037,10 +19204,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 updatePlayButtons();
                 updateProgressUI();
                 const les = getActiveLesson();
-                if ((les.activePhase || 1) === 1) {
+                const phase = les.activePhase || 1;
+                if (phase === 1) {
                     document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Pasa a Fase 2 (Reto) o levanta la mano';
                 } else {
-                    document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Abre "📝 Calificar Ejercicio" arriba';
+                    document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Responde el cuestionario para revisar cómo vas.';
+                    if (phase === 2 && getActiveCourse()?.courseMode !== 'research' && parsePhase2Challenge(les).length) {
+                        openGradeDrawer();
+                        return;
+                    }
                 }
                 const upcoming = getNextEvaluationForLesson(getActiveCourse(), les);
                 if (upcoming && upcoming.distance > 0 && upcoming.distance <= 2) {
@@ -19472,7 +19644,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 !isPhaseTwo || getActiveCourse()?.courseMode === 'research';
             document.getElementById('grade-written-controls').hidden = isPhaseTwo;
             if (isPhaseTwo) {
-                hintEl.textContent = 'Responde paso a paso. La retroalimentación aparece al instante y la pregunta conceptual final no afecta tu puntuación.';
+                hintEl.textContent = 'Lee el ejemplo de referencia si lo necesitas y responde el cuestionario. Puedes volver a preguntas anteriores; verás tu calificación al finalizar.';
                 renderPhase2InteractiveChallenge(les);
             }
             if ((les.answerKey || '').trim()) {
@@ -19490,16 +19662,44 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!isPhaseTwo) document.getElementById('grade-answer-input').focus();
         }
 
+        function getPhase2KeySection(answerKey, sectionName) {
+            const lines = String(answerKey || '').replace(/\r/g, '').split('\n');
+            const headerPattern = new RegExp(`^\\s*${sectionName}\\s*:\\s*(.*)$`, 'i');
+            const start = lines.findIndex(line => headerPattern.test(line));
+            if (start < 0) return '';
+            const headerMatch = lines[start].match(headerPattern);
+            const sectionLines = headerMatch[1] ? [headerMatch[1]] : [];
+            for (let index = start + 1; index < lines.length; index++) {
+                if (/^\s*[A-ZÁÉÍÓÚÜ_][A-ZÁÉÍÓÚÜ_ ]{2,}\s*:/.test(lines[index])) break;
+                sectionLines.push(lines[index]);
+            }
+            return sectionLines.join('\n').trim();
+        }
+
+        function getPhase2KeyEntry(answerKey, sectionName, questionNumber) {
+            const section = getPhase2KeySection(answerKey, sectionName);
+            if (!section) return '';
+            if (sectionName === 'RESPUESTAS') {
+                const legacyPair = section.match(new RegExp(`(?:^|[,;\\s])${questionNumber}\\s*=\\s*([A-D])\\b`, 'i'));
+                if (legacyPair) return legacyPair[1].toUpperCase();
+                const legacyDelimitedPair = section.match(new RegExp(`(?:^|[,;\\s])${questionNumber}\\s*[).:\\-]\\s*([A-D])\\b`, 'i'));
+                if (legacyDelimitedPair) return legacyDelimitedPair[1].toUpperCase();
+            }
+            const entry = section.split('\n').find(line =>
+                new RegExp(`^\\s*${questionNumber}\\s*[).:=\\-]\\s*`, 'i').test(line)
+            );
+            if (entry) return entry.replace(new RegExp(`^\\s*${questionNumber}\\s*[).:=\\-]\\s*`, 'i'), '').trim();
+            return '';
+        }
+
         function parsePhase2Challenge(lesson) {
             const key = String(lesson.answerKey || '');
-            const answerLine = key.match(/RESPUESTAS\s*:\s*([^\r\n]+)/i)?.[1] || '';
-            const answers = {};
-            answerLine.replace(/(\d+)\s*=\s*([A-D])|(\d+)\s*[:,.)-]\s*([A-D])/gi, (match, n1, a1, n2, a2) => {
-                answers[n1 || n2] = (a1 || a2).toUpperCase();
-                return match;
-            });
             const visible = String(lesson.phase2 || '').replace(/\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/gi, '');
-            const lines = visible.split(/\r?\n/);
+            const quizHeading = visible.match(/^#{1,4}\s*(?:cuestionario(?:\s+final)?|preguntas\s+del\s+reto)\b[^\r\n]*/im);
+            const challengeStart = findPhase2ChallengeStart(visible);
+            const questionStart = quizHeading ? quizHeading.index : challengeStart;
+            const questionText = questionStart >= 0 ? visible.slice(questionStart) : visible;
+            const lines = questionText.split(/\r?\n/);
             const questions = [];
             let current = null;
             lines.forEach(line => {
@@ -19507,14 +19707,70 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const optionMatch = line.match(/^\s*(?:[-*]\s*)?([A-D])[).:]\s*(.+)$/i);
                 if (questionMatch) {
                     if (current) questions.push(current);
-                    current = { number: Number(questionMatch[1]), prompt: questionMatch[2].trim(), options: [] };
+                    const rawPrompt = questionMatch[2].trim();
+                    const typeMarker = rawPrompt.match(/^\[(OPCION_MULTIPLE|RESPUESTA_ABIERTA)\]\s*/i);
+                    current = {
+                        number: Number(questionMatch[1]),
+                        prompt: typeMarker ? rawPrompt.slice(typeMarker[0].length).trim() : rawPrompt,
+                        type: typeMarker
+                            ? (typeMarker[1].toUpperCase() === 'OPCION_MULTIPLE' ? 'opcion_multiple' : 'respuesta_corta')
+                            : '',
+                        options: []
+                    };
                 } else if (current && optionMatch) {
                     current.options.push({ letter: optionMatch[1].toUpperCase(), text: optionMatch[2].trim() });
                 }
             });
             if (current) questions.push(current);
-            return questions.filter(question => answers[question.number] && question.options.length >= 2)
-                .map(question => ({ ...question, correct: answers[question.number] }));
+            return questions.map(question => {
+                const keyedAnswer = getPhase2KeyEntry(key, 'RESPUESTAS', question.number);
+                const answerType = keyedAnswer.match(/^(OPCION_MULTIPLE|RESPUESTA_ABIERTA|ABIERTA)\s*:\s*/i);
+                const correct = answerType ? keyedAnswer.slice(answerType[0].length).trim() : keyedAnswer;
+                const type = question.type
+                    || (answerType
+                        ? (/OPCION_MULTIPLE/i.test(answerType[1]) ? 'opcion_multiple' : 'respuesta_corta')
+                        : (question.options.length ? 'opcion_multiple' : 'respuesta_corta'));
+                return {
+                    ...question,
+                    type,
+                    correct: type === 'opcion_multiple' ? (correct.match(/^[A-D]/i)?.[0] || '').toUpperCase() : correct,
+                    hint: getPhase2KeyEntry(key, 'PISTAS', question.number),
+                    criteria: getPhase2KeyEntry(key, 'CRITERIOS', question.number)
+                        .split(';').map(group => group.split('|').map(value => value.trim()).filter(Boolean)).filter(group => group.length),
+                    topics: (getPhase2KeyEntry(key, 'TEMAS', question.number)
+                        || getPhase2KeyEntry(key, 'CRITERIOS', question.number)
+                        || getPhase2KeySection(key, 'CONCEPTOS_CLAVE'))
+                        .split(/[;,]/).map(value => value.trim()).filter(Boolean),
+                    explanation: getPhase2KeyEntry(key, 'EXPLICACIONES', question.number)
+                        || getPhase2QuestionExplanation(key, question.number)
+                };
+            }).filter(question => question.correct
+                && (question.type === 'opcion_multiple' ? question.options.length >= 2 : question.options.length === 0));
+        }
+
+        function getPhase2NarrativeText(phase2Text) {
+            const visible = String(phase2Text || '')
+                .replace(/\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/gi, '')
+                .trim();
+            const quizHeading = /^(?:#{1,4}\s*)?(?:cuestionario(?:\s+final)?|preguntas\s+del\s+reto)\b[^\r\n]*/im;
+            const legacyQuizHeading = /^#{1,4}\s*paso\s*4\b[^\r\n]*(?:reto\s+autocalificable|cuestionario|preguntas)[^\r\n]*/im;
+            const starts = [quizHeading, legacyQuizHeading]
+                .map(pattern => visible.search(pattern))
+                .filter(index => index >= 0);
+            return (starts.length ? visible.slice(0, Math.min(...starts)) : visible).trim();
+        }
+
+        function getPhase2QuestionExplanation(answerKey, questionNumber) {
+            const specificExplanation = getPhase2KeyEntry(answerKey, 'EXPLICACIONES', questionNumber);
+            if (specificExplanation) return specificExplanation;
+            const explanationText = String(answerKey || '').match(/EXPLICACI[ÓO]N\s*:\s*([\s\S]+)/i)?.[1] || '';
+            const numbered = Array.from(explanationText.matchAll(/(?:^|\s)([1-4])[.)]\s*/g));
+            const matchIndex = numbered.findIndex(item => Number(item[1]) === questionNumber);
+            if (matchIndex < 0) return '';
+            return explanationText.slice(
+                numbered[matchIndex].index + numbered[matchIndex][0].length,
+                numbered[matchIndex + 1]?.index ?? explanationText.length
+            ).trim();
         }
 
         function renderPhase2InteractiveChallenge(lesson) {
@@ -19524,105 +19780,279 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 renderResearchEvaluationPanel(root);
                 return;
             }
+
             const questions = parsePhase2Challenge(lesson);
-            if (!questions.length) {
+            const missingShortAnswerCriteria = questions.some(question =>
+                question.type === 'respuesta_corta' && !question.criteria.length
+            );
+            if (!questions.length || missingShortAnswerCriteria) {
                 const notice = document.createElement('p');
-                notice.textContent = 'No se encontró un reto de opción múltiple legible con [CLAVE_OCULTA]. Conserva la clave y el formato actual o prepara nuevamente la Fase 2.';
+                notice.textContent = missingShortAnswerCriteria
+                    ? 'La clave no incluye criterios para calificar las respuestas abiertas. Renueva el cuestionario con el formato completo para evitar una calificación imprecisa.'
+                    : 'No se encontró un cuestionario compatible con la clave guardada. Puedes conservar la Fase 2 o generar/pegar un reto nuevo.';
                 root.appendChild(notice);
                 return;
             }
+
+            const answers = new Array(questions.length).fill('');
+            const exampleText = getPhase2NarrativeText(lesson.phase2)
+                || 'El ejemplo y el caso de práctica se leen en el pizarrón antes de este cuestionario.';
             let index = 0;
-            let score = 0;
+            let referenceExpanded = true;
+
+            const addReference = () => {
+                const reference = document.createElement('details');
+                reference.className = 'phase2-example-reference';
+                reference.open = referenceExpanded;
+                reference.addEventListener('toggle', () => { referenceExpanded = reference.open; });
+                const summary = document.createElement('summary');
+                summary.textContent = '📌 Ejemplo y caso de referencia · Mostrar / ocultar';
+                const content = document.createElement('div');
+                content.className = 'phase2-example-text';
+                content.textContent = exampleText;
+                reference.append(summary, content);
+                root.appendChild(reference);
+            };
+
+            const finishAttempt = () => {
+                const results = questions.map((question, questionIndex) => {
+                    if (question.type === 'opcion_multiple') {
+                        const correct = answers[questionIndex] === question.correct;
+                        return { earned: correct ? 1 : 0, correct, matchedCriteria: [], missingCriteria: [] };
+                    }
+                    const normalizedAnswer = dynamicNormalizePlain(answers[questionIndex]);
+                    const criteria = question.criteria || [];
+                    const matchedCriteria = criteria.filter(group =>
+                        group.some(phrase => {
+                            const normalizedPhrase = dynamicNormalizePlain(phrase);
+                            return normalizedPhrase && normalizedAnswer.includes(normalizedPhrase);
+                        })
+                    );
+                    const missingCriteria = criteria.filter(group => !matchedCriteria.includes(group));
+                    const earned = criteria.length
+                        ? matchedCriteria.length / criteria.length
+                        : (normalizedAnswer && dynamicNormalizePlain(question.correct)
+                            && normalizedAnswer.includes(dynamicNormalizePlain(question.correct)) ? 1 : 0);
+                    return { earned, correct: earned === 1, matchedCriteria, missingCriteria };
+                });
+                const pointsEarned = results.reduce((total, result) => total + result.earned, 0);
+                const fullyCorrect = results.filter(result => result.correct).length;
+                const partial = results.filter(result => result.earned > 0 && !result.correct).length;
+                const percentage = Math.round(pointsEarned / questions.length * 100);
+                const attempt = {
+                    completedAt: new Date().toISOString(),
+                    correct: fullyCorrect,
+                    total: questions.length,
+                    pointsEarned: Number(pointsEarned.toFixed(2)),
+                    percentage
+                };
+                if (!Array.isArray(lesson.challengeAttempts)) lesson.challengeAttempts = [];
+                lesson.challengeAttempts.push(attempt);
+                lesson.lastChallengeResult = attempt;
+                lesson.lastGrade = `Reto completado: ${pointsEarned.toFixed(2)} de ${questions.length} puntos (${percentage}%).`;
+                const saved = saveNotebookToBrowser(true);
+
+                root.replaceChildren();
+                addReference();
+                const paper = document.createElement('section');
+                paper.className = 'phase2-quiz-paper phase2-quiz-results';
+                const heading = document.createElement('h3');
+                heading.textContent = 'Resultado de la evaluación';
+                const score = document.createElement('p');
+                score.className = 'phase2-quiz-score';
+                score.textContent = `Obtuviste ${pointsEarned.toFixed(2)} de ${questions.length} puntos (${percentage}%).`;
+                paper.append(heading, score);
+
+                const topicsToReview = new Set();
+                questions.forEach((question, questionIndex) => {
+                    const correctOption = question.options.find(option => option.letter === question.correct);
+                    const review = document.createElement('details');
+                    review.className = 'phase2-answer-review';
+                    const summary = document.createElement('summary');
+                    const result = results[questionIndex];
+                    const resultLabel = result.correct ? 'Correcta' : result.earned > 0 ? 'Parcial' : 'Por revisar';
+                    summary.textContent = `${result.correct ? '✅' : result.earned > 0 ? '🟡' : '↩️'} Pregunta ${questionIndex + 1} · ${resultLabel}`;
+                    const details = document.createElement('div');
+                    details.className = 'phase2-answer-review-content';
+                    const response = document.createElement('p');
+                    response.textContent = `Tu respuesta: ${answers[questionIndex]}`;
+                    details.appendChild(response);
+                    const expected = document.createElement('p');
+                    expected.textContent = `Respuesta esperada: ${question.type === 'opcion_multiple'
+                        ? `${question.correct}) ${correctOption?.text || ''}`
+                        : question.correct}`;
+                    details.appendChild(expected);
+                    if (question.type === 'respuesta_corta' && question.criteria.length) {
+                        const matched = document.createElement('p');
+                        matched.textContent = `Criterios logrados: ${result.matchedCriteria.length} de ${question.criteria.length}.`;
+                        details.appendChild(matched);
+                        if (result.missingCriteria.length) {
+                            const missing = document.createElement('p');
+                            missing.textContent = `Ideas que faltó incluir: ${result.missingCriteria.map(group => group[0]).join('; ')}.`;
+                            details.appendChild(missing);
+                        }
+                    }
+                    const explanationText = question.explanation || getPhase2QuestionExplanation(lesson.answerKey, question.number);
+                    if (explanationText) {
+                        const explanation = document.createElement('p');
+                        explanation.textContent = `Retroalimentación: ${explanationText}`;
+                        details.appendChild(explanation);
+                    }
+                    review.append(summary, details);
+                    paper.appendChild(review);
+                    if (!result.correct) {
+                        question.topics.forEach(topic => topicsToReview.add(topic));
+                    }
+                });
+
+                if (topicsToReview.size) {
+                    const topics = document.createElement('p');
+                    topics.className = 'phase2-quiz-review-topics';
+                    topics.textContent = `Temas para reforzar: ${Array.from(topicsToReview).join(', ')}.`;
+                    paper.appendChild(topics);
+                } else {
+                    const topics = document.createElement('p');
+                    topics.className = 'phase2-quiz-review-topics';
+                    topics.textContent = '¡Muy bien! Aplicaste correctamente los conceptos evaluados.';
+                    paper.appendChild(topics);
+                }
+
+                if (!saved) {
+                    const warning = document.createElement('p');
+                    warning.className = 'phase2-quiz-save-warning';
+                    warning.textContent = '⚠️ La calificación se muestra, pero no se pudo guardar en el cuaderno.';
+                    paper.appendChild(warning);
+                }
+
+                const actions = document.createElement('div');
+                actions.className = 'phase2-quiz-actions';
+                const closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'btn btn-cyan';
+                closeButton.textContent = 'Terminar y volver al pizarrón';
+                closeButton.addEventListener('click', () => {
+                    closeGradeDrawer();
+                    showContextualNextAction('✍️ Ir a Fase 3: Resumen ➔', 'phase3');
+                });
+                actions.appendChild(closeButton);
+                paper.appendChild(actions);
+                root.appendChild(paper);
+                renderMathSmart(paper);
+                speakWithTeacher(`Terminaste el reto con ${percentage} por ciento.`, { pointToBoard: false });
+            };
+
             const renderStep = () => {
                 root.replaceChildren();
-                const heading = document.createElement('strong');
-                heading.textContent = index < questions.length
-                    ? `Pregunta ${index + 1} de ${questions.length}`
-                    : 'Pregunta conceptual opcional';
-                root.appendChild(heading);
+                addReference();
+                const paper = document.createElement('section');
+                paper.className = 'phase2-quiz-paper';
+                const heading = document.createElement('h3');
+                heading.textContent = `Cuestionario · Pregunta ${index + 1} de ${questions.length}`;
+                paper.appendChild(heading);
+
+                const progress = document.createElement('progress');
+                progress.className = 'phase2-quiz-progress';
+                progress.max = questions.length;
+                progress.value = index + 1;
+                progress.setAttribute('aria-label', `Pregunta ${index + 1} de ${questions.length}`);
+                paper.appendChild(progress);
+
                 const prompt = document.createElement('p');
-                prompt.textContent = index < questions.length
-                    ? resolveStudentName(questions[index].prompt)
-                    : `¿Qué idea clave de esta clase te gustaría explicar con tus propias palabras?`;
+                prompt.className = 'phase2-quiz-prompt';
+                prompt.textContent = resolveStudentName(questions[index].prompt);
                 renderMathSmart(prompt);
-                root.appendChild(prompt);
-                const options = index < questions.length
-                    ? questions[index].options
-                    : (String(lesson.keyIdeas || lesson.phase1 || '').match(/(?:^|\n)\s*(?:[-*•]|\d+[.)])\s*(.+)/g) || [])
-                        .map(text => text.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).slice(0, 5);
-                if (index >= questions.length && !options.length) options.push('Una idea central de la explicación');
-                const feedback = document.createElement('p');
-                feedback.setAttribute('aria-live', 'polite');
-                options.forEach((option, optionIndex) => {
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.className = 'btn';
-                    button.style.cssText = 'display:block; width:100%; min-height:48px; margin:7px 0; text-align:left; white-space:normal;';
-                    button.textContent = resolveStudentName(index < questions.length ? `${option.letter}) ${option.text}` : option);
-                    renderMathSmart(button);
-                    button.addEventListener('click', () => {
-                        if (index < questions.length) {
-                            const correct = option.letter === questions[index].correct;
-                            if (correct) score++;
-                            const correctOption = questions[index].options.find(item => item.letter === questions[index].correct);
-                            const explanationText = String(lesson.answerKey || '').match(/EXPLICACI[ÓO]N\s*:\s*([\s\S]+)/i)?.[1] || '';
-                            const numberedExplanations = Array.from(explanationText.matchAll(/(?:^|\s)([1-4])[.)]\s*/g));
-                            const questionNumber = questions[index].number;
-                            const explanationMatchIndex = numberedExplanations.findIndex(item => Number(item[1]) === questionNumber);
-                            const explanation = explanationMatchIndex < 0
-                                ? ''
-                                : explanationText.slice(
-                                    numberedExplanations[explanationMatchIndex].index + numberedExplanations[explanationMatchIndex][0].length,
-                                    numberedExplanations[explanationMatchIndex + 1]?.index ?? explanationText.length
-                                ).trim();
-                            feedback.textContent = resolveStudentName(correct
-                                ? `✅ ¡Correcto! ${explanation}`.trim()
-                                : `💡 La respuesta correcta es ${correctOption?.letter}) ${correctOption?.text || ''}.${explanation ? ` ${explanation}` : ''}`.trim());
-                        } else {
-                            feedback.textContent = resolveStudentName('🧠 Buena elección. Intenta explicar esa idea con tus propias palabras al repasar.');
-                        }
-                        renderMathSmart(feedback);
-                        speakWithTeacher(textToClassSpeech(feedback.textContent), { pointToBoard: false });
-                        Array.from(root.querySelectorAll('button')).forEach(item => { item.disabled = true; });
-                        button.dataset.answer = 'selected';
-                        const next = document.createElement('button');
-                        next.type = 'button';
-                        next.className = 'btn btn-cyan';
-                        const isLastQuestion = index === questions.length - 1;
-                        next.textContent = index < questions.length
-                            ? (isLastQuestion ? '✅ Terminar intento' : 'Siguiente pregunta ➔')
-                            : 'Terminar reto';
-                        next.addEventListener('click', () => {
-                            cancelCurrentSpeech();
-                            if (isLastQuestion) {
-                                const completedAt = new Date().toISOString();
-                                const attempt = { completedAt, correct: score, total: questions.length };
-                                if (!Array.isArray(lesson.challengeAttempts)) lesson.challengeAttempts = [];
-                                lesson.challengeAttempts.push(attempt);
-                                lesson.lastChallengeResult = attempt;
-                                lesson.lastGrade = `Reto completado: ${score} de ${questions.length} respuestas correctas.`;
-                                saveNotebookToBrowser(true);
-                                closeGradeDrawer();
-                                showContextualNextAction('✍️ Ir a Fase 3: Resumen ➔', 'phase3');
-                                return;
-                            }
-                            index++;
-                            if (index > questions.length) {
-                                root.replaceChildren();
-                                const result = document.createElement('p');
-                                result.textContent = `Reto completado: ${score} de ${questions.length} respuestas correctas.`;
-                                renderMathSmart(result);
-                                root.appendChild(result);
-                                lesson.lastGrade = result.textContent;
-                                saveNotebookToBrowser(true);
-                                return;
-                            }
-                            renderStep();
+                paper.appendChild(prompt);
+
+                let updateFinishButton = () => {};
+                if (questions[index].type === 'opcion_multiple') {
+                    const options = document.createElement('div');
+                    options.className = 'phase2-quiz-options';
+                    options.setAttribute('role', 'group');
+                    options.setAttribute('aria-label', `Opciones de la pregunta ${index + 1}`);
+                    questions[index].options.forEach(option => {
+                        const label = document.createElement('label');
+                        label.className = 'phase2-quiz-option';
+                        const radio = document.createElement('input');
+                        radio.type = 'radio';
+                        radio.name = `phase2-answer-${index}`;
+                        radio.value = option.letter;
+                        radio.checked = answers[index] === option.letter;
+                        radio.addEventListener('change', () => {
+                            answers[index] = option.letter;
+                            updateFinishButton();
                         });
-                        root.append(feedback, next);
+                        const text = document.createElement('span');
+                        text.textContent = resolveStudentName(`${option.letter}) ${option.text}`);
+                        label.append(radio, text);
+                        options.appendChild(label);
                     });
-                    root.appendChild(button);
-                });
+                    paper.appendChild(options);
+                } else {
+                    const answer = document.createElement('textarea');
+                    answer.className = 'phase2-quiz-short-answer';
+                    answer.rows = 5;
+                    answer.placeholder = 'Escribe tu razonamiento con tus propias palabras…';
+                    answer.value = answers[index];
+                    answer.setAttribute('aria-label', `Respuesta abierta a la pregunta ${index + 1}`);
+                    answer.addEventListener('input', () => {
+                        answers[index] = answer.value.trim();
+                        updateFinishButton();
+                    });
+                    paper.appendChild(answer);
+                    const scoringNote = document.createElement('p');
+                    scoringNote.className = 'phase2-quiz-reminder';
+                    scoringNote.textContent = 'La respuesta se revisará por las ideas clave; puedes expresarlas con tus propias palabras.';
+                    paper.appendChild(scoringNote);
+                }
+
+                if (questions[index].hint) {
+                    const hint = document.createElement('details');
+                    hint.className = 'phase2-quiz-hint';
+                    const hintTitle = document.createElement('summary');
+                    hintTitle.textContent = '💡 Mostrar una pista';
+                    const hintContent = document.createElement('p');
+                    hintContent.textContent = resolveStudentName(questions[index].hint);
+                    hint.append(hintTitle, hintContent);
+                    paper.appendChild(hint);
+                }
+
+                const navigation = document.createElement('div');
+                navigation.className = 'phase2-quiz-actions';
+                const previous = document.createElement('button');
+                previous.type = 'button';
+                previous.className = 'btn';
+                previous.textContent = '← Anterior';
+                previous.disabled = index === 0;
+                previous.addEventListener('click', () => { index--; renderStep(); });
+                navigation.appendChild(previous);
+
+                if (index < questions.length - 1) {
+                    const next = document.createElement('button');
+                    next.type = 'button';
+                    next.className = 'btn btn-cyan';
+                    next.textContent = 'Siguiente pregunta →';
+                    next.addEventListener('click', () => { index++; renderStep(); });
+                    navigation.appendChild(next);
+                } else {
+                    const finish = document.createElement('button');
+                    finish.type = 'button';
+                    finish.className = 'btn btn-cyan';
+                    finish.textContent = '✅ Calificar y ver resultados';
+                    finish.addEventListener('click', finishAttempt);
+                    navigation.appendChild(finish);
+                    updateFinishButton = () => {
+                        const unanswered = answers.filter(answer => !answer).length;
+                        finish.disabled = unanswered > 0;
+                        finish.title = unanswered ? `Responde las ${unanswered} preguntas pendientes para finalizar.` : '';
+                    };
+                    updateFinishButton();
+                    const reminder = document.createElement('p');
+                    reminder.className = 'phase2-quiz-reminder';
+                    reminder.textContent = 'Puedes volver a una pregunta anterior antes de finalizar.';
+                    paper.appendChild(reminder);
+                }
+                paper.appendChild(navigation);
+                root.appendChild(paper);
             };
             renderStep();
         }
@@ -19634,27 +20064,65 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function buildPhase2ChallengeRenewalPrompt(lesson) {
             const course = getActiveCourse();
+            const student = notebook.studentProfile || {};
+            const lessons = Array.isArray(course?.lessons) ? course.lessons : [];
+            const lessonIndex = lessons.findIndex(item => item.id === lesson.id);
+            const previousLesson = lessonIndex > 0 ? lessons[lessonIndex - 1] : null;
+            const nextLesson = lessonIndex >= 0 && lessonIndex < lessons.length - 1 ? lessons[lessonIndex + 1] : null;
+            const hierarchy = getLessonHierarchy(course, lesson);
+            const teacher = TEACHERS[course?.teacherKey] || TEACHERS.mateo;
             const phase2 = String(lesson.phase2 || '');
             const challengeStart = findPhase2ChallengeStart(phase2);
             const stepsTwoAndThree = (challengeStart >= 0 ? phase2.slice(0, challengeStart) : phase2).trim();
+            const phase1Ideas = getLessonContextDigest(lesson) || lesson.phase1 || '';
             const customInstructions = document.getElementById('phase2-challenge-custom-instructions')?.value.trim();
-            return `Genera únicamente un reemplazo del Paso 4 de la Fase 2. No reescribas ni incluyas los Pasos 2 y 3, la Fase 1, la Fase 3 ni comentarios adicionales.
-Materia: ${getActiveCourse()?.name || ''}
-Título de la clase: ${lesson.title || ''}
-Objetivo de la clase: ${lesson.objective || '(sin objetivo registrado)'}
-${teacherTeachingStylePromptContext(course)}
-${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInstructions}\n` : ''}
+            return `Genera únicamente un reemplazo del caso nuevo y el cuestionario final de la Fase 2. No reescribas ni incluyas los Pasos 2 y 3, la Fase 1, la Fase 3 ni comentarios adicionales.
+CONTEXTO DEL ESTUDIANTE: nivel ${student.educationLevel || 'no indicado'}; estilo personal ${student.learningStyle || 'no indicado'}; estilo efectivo para esta materia ${getEffectiveLearningStyle(course) || 'no indicado'}; intereses ${student.interests || 'no indicados'}; preferencias ${student.learningPreferences || 'no indicadas'}.
+MATERIA: ${course?.name || 'no indicada'}; nivel ${course?.level || 'no indicado'}; programa ${course?.programType || 'no indicado'}; país ${course?.country || 'no especificado'}; currículo/institución ${course?.curriculum || 'no especificado'}.
+${courseProfilePromptContext(course)}
+${buildStudyPlanContextForCourse(course)}
+UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title || 'Clase sin título'}.
+OBJETIVO DE APRENDIZAJE: ${lesson.objective || '(sin objetivo registrado)'}
+CLASE ANTERIOR: ${previousLesson?.title || 'ninguna'}. CLASE SIGUIENTE: ${nextLesson?.title || 'ninguna'}.
+PROFESORA/PROFESOR ACTUAL: ${teacher.name}, ${teacher.role}.${teacherTeachingStylePromptContext(course)}
+${lessonSourceMaterialPromptContext(lesson)}
+IDEAS CLAVE DE LA FASE 1 (fuente principal y límite de lo evaluable; no agregues otros temas):
+${phase1Ideas || '(No hay explicación de Fase 1 guardada; limita el reto al objetivo, título y material proporcionado.)'}
+
+${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInstructions}\nAplícala solo si respeta el nivel, el objetivo, el estilo docente y los conceptos de la Fase 1.\n` : ''}
 
 CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
 ${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
 
-Escribe un nuevo bloque titulado exactamente "## Paso 4. Reto Autocalificable", con exactamente 4 preguntas nuevas de opción múltiple numeradas "1." a "4.". Cada pregunta debe tener tres opciones, cada una en su propia línea y con el formato "A) ...", "B) ..." y "C) ...". Basa los reactivos en el contexto de los Pasos 2 y 3, con preguntas y escenarios distintos a los retos anteriores. Aplica la personalidad del profesor en la redacción de consignas y explicaciones, sin alterar los conceptos evaluados, la respuesta correcta ni el formato. No muestres respuestas correctas fuera de la clave.
+Escribe un bloque "## Paso 4. Ahora te toca: caso nuevo" con una situación hipotética distinta al ejemplo modelo para que {Nombre} aplique y explique las ideas de la Fase 1. No resuelvas el caso. Después escribe "## Cuestionario final" con exactamente 4 preguntas nuevas sobre cómo analizar y resolver ese caso. Incluye al menos una pregunta de opción múltiple y una de respuesta abierta. Las preguntas abiertas deben pedir una respuesta breve con razonamiento; las de opción múltiple deben tener tres opciones en líneas separadas con el formato "A) ...", "B) ...", "C) ...". Usa para cada pregunta el marcador [OPCION_MULTIPLE] o [RESPUESTA_ABIERTA] justo después de su número. No muestres respuestas, pistas ni explicaciones en las secciones visibles.
 
-Al final agrega exactamente un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] con este formato:
+Basa el caso, las opciones, las respuestas modelo, los criterios y la retroalimentación exclusivamente en las IDEAS CLAVE de Fase 1 y en el material de clase indicado. Los pasos 2 y 3 ayudan a contextualizar la aplicación, pero no autorizan conceptos nuevos. No preguntes por temas de otras clases, conocimientos supuestos, hitos futuros ni contenidos posteriores. Avanza de comprensión a aplicación sin superar el nivel ni la progresión indicada. Ajusta la situación al campo de la materia: en ciencias/matemáticas, muestra un uso o decisión real con procesos, datos o fórmulas pertinentes; en historia y humanidades, plantea interpretar fuentes, perspectivas, causas, consecuencias o patrimonio en un contexto actual; en música y artes, aplicar conceptos al crear, interpretar o analizar una obra; en psicología, analizar una situación cotidiana sin diagnosticar; en filosofía, argumentar o tomar una decisión usando el concepto. No fuerces fórmulas ni una aplicación práctica literal en materias donde corresponde interpretar, argumentar o crear. Refleja la personalidad y la manera de enseñar del docente en tono, explicación y pistas, pero no alteres el contenido, el nivel ni el criterio de evaluación.
+
+Al final agrega exactamente un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] con estas secciones, una entrada numerada por pregunta. En CRITERIOS, separa con punto y coma cada idea esencial que se calificará por separado; dentro de una idea usa | para aceptar sinónimos o formulaciones equivalentes. Las respuestas abiertas obtienen crédito parcial por las ideas correctas, no por repetir literalmente el modelo:
 [CLAVE_OCULTA]
-RESPUESTAS: 1=A, 2=B, 3=C, 4=A
-CONCEPTOS_CLAVE: concepto1, concepto2, concepto3
-EXPLICACION: 1) Explicación de la respuesta 1. 2) Explicación de la respuesta 2. 3) Explicación de la respuesta 3. 4) Explicación de la respuesta 4.
+RESPUESTAS:
+1) OPCION_MULTIPLE: B
+2) RESPUESTA_ABIERTA: respuesta modelo que aplica el concepto al caso
+3) OPCION_MULTIPLE: A
+4) RESPUESTA_ABIERTA: respuesta modelo que aplica otro concepto al caso
+CRITERIOS:
+2) idea obligatoria (sinónimo válido|otra forma equivalente); segunda idea obligatoria (sinónimo válido)
+4) idea obligatoria; relación o razonamiento esperado
+PISTAS:
+1) pista que orienta sin revelar la opción
+2) pregunta guía breve sin incluir la respuesta
+3) pista que orienta sin revelar la opción
+4) pregunta guía breve sin incluir la respuesta
+TEMAS:
+1) tema específico evaluado
+2) tema específico evaluado
+3) tema específico evaluado
+4) tema específico evaluado
+EXPLICACIONES:
+1) Explica por qué la opción correcta aplica al caso.
+2) Explica qué ideas de los criterios debe contener la respuesta.
+3) Explica por qué la opción correcta aplica al caso.
+4) Explica qué ideas de los criterios debe contener la respuesta.
 [/CLAVE_OCULTA]`;
         }
 
@@ -19669,7 +20137,7 @@ EXPLICACION: 1) Explicación de la respuesta 1. 2) Explicación de la respuesta 
             try {
                 if (!navigator.clipboard?.writeText) throw new Error('El portapapeles no está disponible.');
                 await navigator.clipboard.writeText(prompt);
-                status.textContent = 'Prompt copiado. Pégalo en Gemini y luego pega aquí el Paso 4 nuevo con su clave.';
+                status.textContent = 'Prompt copiado. Pégalo en Gemini y luego pega aquí el caso nuevo y el cuestionario final con su clave.';
             } catch (error) {
                 preview.focus();
                 preview.select();
@@ -19689,22 +20157,23 @@ EXPLICACION: 1) Explicación de la respuesta 1. 2) Explicación de la respuesta 
             }
             const newChallengeStart = findPhase2ChallengeStart(extracted.cleanText);
             if (newChallengeStart < 0) {
-                status.textContent = 'No se reemplazó el reto: incluye el encabezado "## Paso 4. Reto Autocalificable".';
+                status.textContent = 'No se reemplazó el reto: incluye el encabezado "## Paso 4. Ahora te toca: caso nuevo".';
                 return;
             }
-            const challengeRemainder = extracted.cleanText.slice(newChallengeStart);
-            const nextSectionOffset = challengeRemainder.slice(1).search(/^##\s+/m);
-            const newChallenge = (nextSectionOffset < 0
-                ? challengeRemainder
-                : challengeRemainder.slice(0, nextSectionOffset + 1)).trim();
+            const newChallenge = extracted.cleanText.slice(newChallengeStart).trim();
             const parsedQuestions = parsePhase2Challenge({
                 phase2: newChallenge,
                 answerKey: extracted.extractedKey
             });
-            if (parsedQuestions.length !== 4 || parsedQuestions.some((question, index) =>
-                question.number !== index + 1 || question.options.length !== 3
-                || question.options.map(option => option.letter).join('') !== 'ABC')) {
-                status.textContent = 'No se reemplazó el reto: verifica que incluya las 4 preguntas numeradas, tres opciones A/B/C por pregunta y sus respuestas en la clave.';
+            if (parsedQuestions.length !== 4
+                || !parsedQuestions.some(question => question.type === 'opcion_multiple')
+                || !parsedQuestions.some(question => question.type === 'respuesta_corta')
+                || parsedQuestions.some((question, index) =>
+                    question.number !== index + 1
+                    || (question.type === 'opcion_multiple'
+                        ? question.options.length !== 3 || question.options.map(option => option.letter).join('') !== 'ABC'
+                        : question.options.length !== 0 || !question.criteria.length))) {
+                status.textContent = 'No se reemplazó el reto: incluye 4 preguntas consecutivas, al menos una de opción múltiple y una abierta. Cada opción múltiple requiere A/B/C; cada pregunta abierta, respuesta modelo y criterios.';
                 return;
             }
             const existingChallengeStart = findPhase2ChallengeStart(lesson.phase2);
@@ -19732,7 +20201,7 @@ EXPLICACION: 1) Explicación de la respuesta 1. 2) Explicación de la respuesta 
             }
             if ((lesson.activePhase || 1) === 2) refreshAllLessonViews();
             renderPhase2InteractiveChallenge(lesson);
-            status.textContent = 'Reto del Paso 4 y clave renovados. Los Pasos 2 y 3 se conservaron intactos.';
+            status.textContent = 'Caso nuevo, cuestionario final y clave renovados. Los Pasos 2 y 3 se conservaron intactos.';
         }
 
         function renderResearchEvaluationPanel(root, preferredWorkId = '') {
@@ -23409,28 +23878,14 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
 
         async function generatePhase2() {
             const les = getActiveLesson();
-            const course = getActiveCourse();
             const statusEl = document.getElementById('ai-gen-status');
             const btn = document.getElementById('btn-gen-p2');
             btn.disabled = true;
             statusEl.style.display = 'block';
-            statusEl.textContent = '⏳ Generando Fase 2 con ejercicio y clave oculta para calificar Offline...';
+            statusEl.textContent = '⏳ Preparando el repaso, los ejemplos y el cuestionario de Fase 2...';
 
             try {
-                const res = await callGeminiAPI(
-                    PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
-- ## Paso 2. Síntesis de Puntos Clave: resume los conceptos fundamentales sin crear un glosario separado.
-- ## Paso 3. Escenario Real de Aplicación: desarrolla una situación concreta y verificable relacionada con la materia.
-- ## Paso 4. Reto Autocalificable: propón exactamente 4 preguntas breves de opción múltiple A, B, C basadas solo en la clase. Usa situaciones reales, cálculos o decisiones aplicables; evita preguntas de memoria aislada y no muestres las respuestas correctas fuera de la clave.
-- Basa estrictamente la síntesis, el escenario y las preguntas en las IDEAS CLAVE anteriores.
-- AL FINAL, incluye OBLIGATORIAMENTE este bloque exacto para que el Aula Virtual pueda calificar sin internet:
-[CLAVE_OCULTA]
-RESPUESTAS: 1=B, 2=A, 3=B, 4=C
-CONCEPTOS_CLAVE: palabra1, palabra2, palabra3
-EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación completa de la respuesta 2. 3) Explicación completa de la respuesta 3. 4) Explicación completa de la respuesta 4.
-[/CLAVE_OCULTA]`
-                );
+                const res = await callGeminiAPI(PROFESOR_PERSONAL_SYSTEM, buildStrictPhasePrompt(2));
                 const { cleanText, extractedKey } = extractHiddenAnswerKey(res);
                 les.phase2 = cleanText;
                 if (extractedKey) les.answerKey = extractedKey;
@@ -26140,10 +26595,51 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
             if (phase === 2 && course.courseMode === 'research') {
                 return `FASE 2 — ENTREGA Y EVALUACIÓN DE INVESTIGACIÓN${common}IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay guía metodológica guardada; limita los criterios al tema y objetivo de la materia.]'}\nNo generes un quiz de opción múltiple, preguntas de examen ni bloques [CLAVE_OCULTA]. Redacta una guía clara para la entrega de un trabajo de investigación. Indica: objetivo de la entrega; estructura esperada (título y tema, problema y objetivo, hipótesis o tesis central, marco teórico y desarrollo, conclusiones y referencias); criterios de evaluación académica que aplicará el profesor (delimitación y coherencia del problema, rigor metodológico, fundamentación y uso verificable de fuentes, análisis, conclusiones y presentación); y qué debe revisar el estudiante antes de entregar. La Biblioteca sirve para investigar y redactar; la entrega y evaluación suceden únicamente en el salón con el profesor. Devuelve únicamente la guía en texto con encabezados Markdown ## claros, sin dictamen ni nota final: el dictamen lo asentará el profesor en el panel de investigación.`;
             }
-            if (phase === 2) return `FASE 2 — SÍNTESIS Y RETO${common}IDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay fase 1 guardada; limita el reto al título y objetivo.]'}\nBasa estrictamente la síntesis, el escenario real y las 4 preguntas solo en ese contenido. Entrega síntesis, escenario real y reto de exactamente 4 preguntas de opción múltiple A/B/C. Escribe cada pregunta en su propia línea con numeración "1. Enunciado" y las opciones en líneas separadas con "A) ...", "B) ...", "C) ...". No muestres las respuestas correctas fuera de la clave. Dentro de [CLAVE_OCULTA]...[/CLAVE_OCULTA] exige y conserva exactamente este formato:
-RESPUESTAS: 1=B, 2=A, 3=B, 4=C
-CONCEPTOS_CLAVE: concepto1, concepto2, concepto3
-EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación completa de la respuesta 2. 3) Explicación completa de la respuesta 3. 4) Explicación completa de la respuesta 4.`;
+            if (phase === 2) return `FASE 2 — CONCEPTOS CLAVE, APLICACIÓN REAL Y RETO${common}
+IDEAS CLAVE ENSEÑADAS EN LA FASE 1:
+${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay fase 1 guardada; limita la práctica al título y objetivo.]'}
+
+AJUSTE DEL NIVEL: usa el nivel educativo, estilo efectivo de aprendizaje, perfil curricular y progresión indicados al inicio. Mantén la dificultad en el mismo nivel que la Fase 1; no des un salto a tecnicismos ni conocimientos más avanzados. Usa palabras ya explicadas y, si un término técnico es indispensable, acláralo brevemente. Evalúa comprensión, razonamiento y aplicación, no memoria de vocabulario difícil.
+
+Entrega estas secciones, en este orden y con estos encabezados exactos:
+## Paso 2. Ideas clave que debes recordar
+Recupera de 3 a 6 conceptos, reglas, fórmulas o distinciones centrales de la explicación de Fase 1 que serán necesarios para entender el ejemplo y resolver el reto. Preséntalos claramente, cada uno en una viñeta breve con su significado o cuándo se usa. No lo conviertas en un resumen general ni agregues conocimientos nuevos.
+
+## Paso 3. Ejemplo real resuelto
+Elige una situación real y concreta, adecuada a la materia y al tema de esta clase. Explica qué ocurre, cuál de las ideas clave sirve, cómo se aplica paso a paso y qué resultado o interpretación se obtiene. En ciencias o matemáticas, muestra el procedimiento y las unidades/datos relevantes cuando correspondan; en historia y humanidades, modela una interpretación basada en contexto, fuentes, perspectivas, causas o consecuencias; en música y artes, muestra cómo se usa al crear, interpretar o analizar; en psicología, analiza una situación cotidiana sin diagnosticar; en filosofía, demuestra cómo el concepto apoya un argumento o decisión. No fuerces fórmulas ni una aplicación literal donde corresponde interpretar o crear. Usa solo conceptos de la Fase 1 y explica completamente el ejemplo modelo.
+
+## Paso 4. Ahora te toca: caso nuevo
+Plantea una situación hipotética distinta al ejemplo, adecuada a la materia, con un problema o decisión que {Nombre} pueda resolver aplicando las ideas de la Fase 1. Da los datos o contexto necesarios, lee el caso como una consigna y no lo resuelvas. Las preguntas aparecerán después de que termine de leerse esta sección.
+
+## Cuestionario final
+Basa las cuatro preguntas en el caso hipotético: pide analizarlo, elegir o escribir cómo resolverlo y justificar la aplicación de los conceptos. Incluye al menos una de opción múltiple y una abierta; combina ambas según el tema. Numera "1." a "4." y marca cada enunciado con [OPCION_MULTIPLE] o [RESPUESTA_ABIERTA]. Las preguntas abiertas solicitan una respuesta breve con razonamiento. Las de opción múltiple tienen exactamente tres opciones A/B/C en líneas separadas y una correcta. No muestres respuestas, pistas ni explicaciones en esta sección.
+
+Adapta los ejemplos al campo de la materia, no al mismo molde genérico: los cálculos/procedimientos son adecuados para ciencias y matemáticas; fuentes, perspectivas, causas y consecuencias para historia/humanidades; creación, interpretación o análisis para música/artes; situaciones cotidianas sin diagnóstico para psicología; argumentos y decisiones para filosofía. Usa solo conceptos de la Fase 1, con dificultad equivalente y lenguaje accesible. La voz del profesor puede dar calidez, pero no elevar la dificultad. En CRITERIOS, separa con punto y coma cada idea esencial que se calificará por separado; dentro de una idea usa | para aceptar sinónimos o formulaciones equivalentes. Las respuestas abiertas obtienen crédito parcial por las ideas correctas, no por repetir literalmente el modelo. Al final incluye exactamente este bloque y no reveles su contenido antes:
+[CLAVE_OCULTA]
+RESPUESTAS:
+1) OPCION_MULTIPLE: B
+2) RESPUESTA_ABIERTA: respuesta modelo completa
+3) OPCION_MULTIPLE: A
+4) RESPUESTA_ABIERTA: respuesta modelo completa
+CRITERIOS:
+2) idea necesaria (sinónimo aceptable|otra formulación); segunda idea
+4) idea necesaria; razonamiento esperado
+PISTAS:
+1) pista breve que no revela la respuesta
+2) pregunta guía breve
+3) pista breve que no revela la respuesta
+4) pregunta guía breve
+TEMAS:
+1) tema específico evaluado
+2) tema específico evaluado
+3) tema específico evaluado
+4) tema específico evaluado
+EXPLICACIONES:
+1) por qué la respuesta correcta aplica
+2) qué ideas esenciales debe incluir la respuesta
+3) por qué la respuesta correcta aplica
+4) qué ideas esenciales debe incluir la respuesta
+[/CLAVE_OCULTA]`;
             const doubts = Array.isArray(lesson.doubts) && lesson.doubts.length
                 ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
                 : 'No hay dudas guardadas.';
@@ -26487,7 +26983,11 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
                     document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Pasa a Fase 2 (Reto) o levanta la mano';
                     showContextualNextAction('⚡ Ir a Fase 2: Reto ➔', 'phase2');
                 } else if (lessonPhase === 2) {
-                    document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Abre "📝 Calificar Ejercicio" arriba';
+                    document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Responde el cuestionario para revisar cómo vas.';
+                    if (getActiveCourse()?.courseMode !== 'research' && parsePhase2Challenge(lesson).length) {
+                        openGradeDrawer();
+                        return;
+                    }
                     showContextualNextAction('📝 Calificar Ejercicio', 'grade');
                 } else {
                     document.getElementById('teacher-state-bar').textContent = '✅ Fin de la fase';
