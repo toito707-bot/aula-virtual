@@ -19961,24 +19961,33 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const end = sectionHeaders[index + 1]?.index ?? keyLines.length;
                 sectionEntries[section.name] = keyLines.slice(section.index + 1, end).map(line => line.trim()).filter(Boolean);
             });
-            const readNumberedSection = (sectionName, expectedNumbers, expression) => {
+            const readNumberedSection = (sectionName, expectedNumbers) => {
                 const entries = sectionEntries[sectionName];
                 if (!entries || entries.length !== expectedNumbers.length) return null;
                 const values = {};
+                const parsedEntries = [];
                 for (let index = 0; index < expectedNumbers.length; index++) {
-                    const match = entries[index].match(expression);
-                    if (!match || Number(match[1]) !== expectedNumbers[index] || !match[2].trim()) return null;
-                    values[expectedNumbers[index]] = match[2].trim();
+                    const match = entries[index].match(/^(\d+)[.)]\s+(.+)$/);
+                    if (!match || !match[2].trim()) return null;
+                    parsedEntries.push({ number: Number(match[1]), text: match[2].trim() });
+                }
+                const usesExpectedNumbers = parsedEntries.every((entry, index) => entry.number === expectedNumbers[index]);
+                const usesConsecutiveNumbers = parsedEntries.every((entry, index) =>
+                    entry.number === parsedEntries[0].number + index
+                );
+                if (!usesExpectedNumbers && !usesConsecutiveNumbers) return null;
+                for (let index = 0; index < expectedNumbers.length; index++) {
+                    values[expectedNumbers[index]] = parsedEntries[index].text;
                 }
                 return values;
             };
             const allNumbers = [1, 2, 3, 4];
             const openNumbers = [2, 4];
-            const answers = readNumberedSection('RESPUESTAS', allNumbers, /^([1-4])\) (.+)$/);
-            const hints = readNumberedSection('PISTAS', allNumbers, /^([1-4])\) (.+)$/);
-            const topics = readNumberedSection('TEMAS', allNumbers, /^([1-4])\) (.+)$/);
-            const explanations = readNumberedSection('EXPLICACIONES', allNumbers, /^([1-4])\) (.+)$/);
-            const criteria = readNumberedSection('CRITERIOS', openNumbers, /^([24])\) (.+)$/);
+            const answers = readNumberedSection('RESPUESTAS', allNumbers);
+            const hints = readNumberedSection('PISTAS', allNumbers);
+            const topics = readNumberedSection('TEMAS', allNumbers);
+            const explanations = readNumberedSection('EXPLICACIONES', allNumbers);
+            const criteria = readNumberedSection('CRITERIOS', openNumbers);
             if (!answers || !hints || !topics || !explanations || !criteria) {
                 return fail('RESPUESTAS, PISTAS, TEMAS y EXPLICACIONES deben tener una línea numerada para cada pregunta; CRITERIOS debe tener líneas solo para las preguntas 2 y 4.');
             }
