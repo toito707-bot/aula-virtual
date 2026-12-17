@@ -14,6 +14,7 @@
 
     <style>
         :root {
+            --app-viewport-height: 100vh;
             --bg-app: #080f1d;
             --bg-header: #0d172a;
             --bg-panel: #101c30;
@@ -117,7 +118,7 @@
             font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
             background-color: var(--bg-app);
             color: var(--text-main);
-            height: 100vh;
+            height: var(--app-viewport-height, 100vh);
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -366,6 +367,40 @@
         body.expanded-cinema .workspace {
             padding: 8px 10px 4px 10px;
             grid-template-columns: 276px 1fr;
+        }
+
+        body.expanded-cinema .board-header {
+            gap: 8px;
+            padding: 5px 12px;
+        }
+
+        body.expanded-cinema .bh-left {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        body.expanded-cinema .bh-left > :not(#board-lesson-btn),
+        body.expanded-cinema .room-action-buttons > :not(#btn-room-expand),
+        body.expanded-cinema .bh-right,
+        body.expanded-cinema .lesson-context,
+        body.expanded-cinema .doubts-summary-banner,
+        body.expanded-cinema .bottom-bar,
+        body.expanded-cinema #contextual-next-action-btn,
+        body.expanded-cinema #backpack-toggle,
+        body.expanded-cinema #mobile-hand-toggle {
+            display: none !important;
+        }
+
+        body.expanded-cinema .room-action-buttons {
+            flex: 0 0 auto;
+            margin-left: auto;
+        }
+
+        body.expanded-cinema #board-lesson-btn {
+            max-width: min(75vw, 900px);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap !important;
         }
 
         body.classroom-mode .topbar {
@@ -656,8 +691,11 @@
             flex: 0 0 222px;
             position: relative;
             overflow: hidden;
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-            background: linear-gradient(180deg, rgba(0, 0, 0, 0.09), rgba(0, 0, 0, 0.2));
+            border-top: 2px solid rgba(83, 61, 43, 0.34);
+            background:
+                linear-gradient(180deg, rgba(255, 249, 235, 0.16), rgba(68, 51, 35, 0.12)),
+                repeating-linear-gradient(90deg, transparent 0 184px, rgba(78, 59, 41, 0.09) 185px 187px),
+                #b8aa94;
         }
 
         .board-teacher-lane::after {
@@ -676,13 +714,8 @@
                     #60483a 76px);
         }
 
-        body.board-white .board-teacher-lane {
-            border-top-color: rgba(15, 23, 42, 0.14);
-            background: linear-gradient(180deg, rgba(15, 23, 42, 0.025), rgba(15, 23, 42, 0.09));
-        }
-
         body.board-white .board-teacher-lane::after {
-            border-top-color: rgba(15, 23, 42, 0.16);
+            border-top-color: rgba(255, 226, 190, 0.2);
         }
 
         .board-teacher-walker {
@@ -1442,6 +1475,11 @@
         .board-scroll {
             flex: 1;
             overflow-y: auto;
+            margin: 0 8px 8px;
+            border: 10px ridge #8b5a35;
+            border-radius: 7px;
+            background: var(--board-bg-grad);
+            box-shadow: inset 0 0 0 2px rgba(48, 30, 19, 0.62), 0 4px 12px rgba(0, 0, 0, 0.3);
             padding: 16px 24px 28px 24px;
             font-size: 1.08rem;
             line-height: 1.72;
@@ -8851,7 +8889,8 @@
                             onclick="openDoubtsLogDrawer()">💡 (<span id="doubts-count-chip">0</span>)</button>
                         <button class="b-btn" id="btn-room-bruno-help" onclick="openBrunoHelp()"
                             title="Consultar la ayuda de la escuela con Bruno">❓ Ayuda</button>
-                        <button class="b-btn" id="btn-room-expand" onclick="toggleExpandCinema()">⛶ Expandir</button>
+                        <button class="b-btn" id="btn-room-expand" onclick="toggleExpandCinema()"
+                            title="Ocultar controles y ampliar el pizarrón">🖼️ Modo pizarrón</button>
                         <button class="b-btn" id="btn-room-ai" onclick="openModal('modal-api')"
                             title="Configurar Gemini y Groq" aria-label="Configuración de IA">⚙️ IA</button>
                         <button class="b-btn" type="button" data-local-ai-toggle onclick="toggleLocalAiEnabled()"
@@ -9127,13 +9166,16 @@
                                 title="Guarda la participación en esta clase sin pedir respuesta a una IA">📌 Solo
                                 anotar</button>
                         </div>
-                        <details class="doubt-external-details">
+                        <details class="doubt-external-details" id="doubt-external-details">
                             <summary>📥 Pegar respuesta de tu IA externa</summary>
                             <div class="doubt-external-body">
                                 <textarea id="doubt-external-response" rows="4"
                                     placeholder="Pega aquí la respuesta de tu IA externa"></textarea>
-                                <button class="btn btn-cyan" type="button" onclick="saveExternalDoubtResponse()">💾
+                                <button class="btn btn-cyan" id="btn-save-external-doubt-response" type="button"
+                                    onclick="saveExternalDoubtResponse()">💾
                                     Guardar y Escuchar al Profesor</button>
+                                <button class="btn btn-amber-outline" id="btn-cancel-doubt-answer-edit" type="button"
+                                    onclick="cancelDoubtAnswerEdit()" hidden>Cancelar corrección</button>
                                 <textarea id="doubt-external-prompt" rows="5" readonly hidden
                                     aria-label="Prompt para copiar manualmente"></textarea>
                                 <div id="doubt-external-prompt-status" class="doubt-prompt-status" aria-live="polite">
@@ -11669,6 +11711,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         let libraryLastRoute = null;
         let doubtReferenceChoices = new Map();
         let doubtPreviousLessonRef = null;
+        let lastCopiedDoubtPrompt = '';
+        let editingDoubtId = null;
+        let editingDoubtIndex = null;
         let claraMouthInterval = null;
         let claraBlinkTimeout = null;
         let claraSpeechQueue = [];
@@ -13896,10 +13941,7 @@ ${objectiveHtml}
             }
             const exitButton = document.getElementById('btn-room-exit');
             if (exitButton) exitButton.disabled = false;
-            ['btn-expand-top', 'btn-room-expand'].forEach(id => {
-                const button = document.getElementById(id);
-                if (button) button.textContent = '⛶ Expandir';
-            });
+            updateExpandButtonLabels(false);
             if (document.fullscreenElement && document.exitFullscreen) {
                 document.exitFullscreen().catch(err => {
                     alert('No se pudo salir de pantalla completa: ' + err.message);
@@ -19837,7 +19879,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
             const previousLesson = doubt.previousLessonRef
                 ? `\nClase anterior relacionada: ${doubt.previousLessonRef.title || doubt.previousLessonRef.lessonId || 'Clase anterior'}`
                 : '';
-            return `Participación ${index + 1} · ${getDoubtParticipationLabel(doubt.participationType)}: ${doubt.question}\nRespuesta del profesor: ${doubt.answer || '(pendiente)'}${reference}${previousLesson}`;
+            return `Participación ${index + 1} · ${getDoubtParticipationLabel(doubt.participationType)}: ${doubt.question}\nRespuesta del profesor: ${resolveStudentName(doubt.answer || '(pendiente)')}${reference}${previousLesson}`;
         }
 
         function addDoubtToActiveLesson(question, answer, metadata = {}) {
@@ -19846,7 +19888,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
             const doubt = {
                 id: createUniqueId('doubt'),
                 question: String(question || '').trim(),
-                answer: String(answer || '').trim(),
+                answer: resolveStudentName(String(answer || '').trim()),
                 time: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }),
                 participationType: ['question', 'opinion', 'reading', 'explain_better', 'illustrate'].includes(metadata.participationType)
                     ? metadata.participationType
@@ -20224,11 +20266,16 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             const course = getActiveCourse();
             const lesson = getActiveLesson();
             const teacher = TEACHERS[currentTeacherKey];
+            const student = notebook.studentProfile;
             const currentBlock = submission.participationType === 'explain_better'
                 ? getDoubtFocusedBoardContext()
                 : (appMode === 'class' ? (classBlocks[classIndex] || '') : (dictChunks[dictIndex] || ''));
             const boardText = cleanLocalBoardText(currentBlock || getLessonContextDigest(lesson) || lesson.phase1, 450);
-            const sections = [`TEMA: ${lesson.title}`, `PUNTO ACTUAL DEL PIZARRÓN:\n${boardText || '(sin punto activo disponible)'}`];
+            const sections = [
+                `PERFIL DE APRENDIZAJE (úsalo solo para adaptar la explicación; no lo repitas):\nNivel educativo: ${student.educationLevel || 'No indicado'}\nEstilo: ${getEffectiveLearningStyle(course) || 'No indicado'}\nPreferencias: ${student.learningPreferences || 'No indicadas'}\nIntereses: ${student.interests || 'No indicados'}`,
+                `TEMA: ${lesson.title}`,
+                `PUNTO ACTUAL DEL PIZARRÓN:\n${boardText || '(sin punto activo disponible)'}`
+            ];
             if (submission.reference) {
                 const referenceText = `${submission.reference.title || ''}${submission.reference.text ? ': ' + submission.reference.text : ''}`.trim();
                 if (referenceText) sections.push(`REFERENCIA ADJUNTADA:\n${referenceText.slice(0, 350)}`);
@@ -20251,7 +20298,8 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             } else {
                 finalInstruction = `MENSAJE DEL ESTUDIANTE: "${msg}"\nExplica claramente cómo se conecta con el punto actual.`;
             }
-            const prompt = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Dirígete usando literalmente {Nombre} cada vez que hables a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\n\n${sections.join('\n\n')}\n\n${finalInstruction}`;
+            const prompt = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Adapta la claridad, profundidad y ejemplos al perfil de aprendizaje, sin salirte de la duda ni alargar la respuesta. Dirígete usando literalmente {Nombre} cada vez que hables a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\n\n${sections.join('\n\n')}\n\n${finalInstruction}`;
+            lastCopiedDoubtPrompt = prompt;
             let copied = true;
             try {
                 await navigator.clipboard.writeText(prompt);
@@ -20274,13 +20322,14 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
         }
 
         function persistDoubtParticipation(submission, answer) {
-            addDoubtToActiveLesson(submission.question, answer, {
+            const resolvedAnswer = resolveStudentName(answer);
+            addDoubtToActiveLesson(submission.question, resolvedAnswer, {
                 participationType: submission.participationType,
                 reference: submission.reference,
                 previousLessonRef: submission.previousLessonRef
             });
             const box = document.getElementById('doubt-answer-box');
-            box.innerHTML = `<strong>Respuesta del profesor · ${escapeHtml(getDoubtParticipationLabel(submission.participationType))}</strong><br>${safeLibraryHtml(answer)}<div style="margin-top:8px;font-size:.76rem;color:#6ee7b7;">✅ Participación guardada en <strong>💡 Mis Dudas</strong> para incluirla en el resumen del Paso 6.</div>`;
+            box.innerHTML = `<strong>Respuesta del profesor · ${escapeHtml(getDoubtParticipationLabel(submission.participationType))}</strong><br>${safeLibraryHtml(resolvedAnswer)}<div style="margin-top:8px;font-size:.76rem;color:#6ee7b7;">✅ Participación guardada en <strong>💡 Mis Dudas</strong> para incluirla en el resumen del Paso 6.</div>`;
             renderMathSmart(box);
             document.getElementById('doubt-input').value = '';
             document.getElementById('doubt-external-response').value = '';
@@ -20288,7 +20337,8 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             doubtPreviousLessonRef = null;
             document.getElementById('btn-remove-previous-lesson-ref').hidden = true;
             updateDoubtLibraryReferencePreview();
-            speakWithTeacher(textToClassSpeech(answer), { pointToBoard: false });
+            lastCopiedDoubtPrompt = '';
+            speakWithTeacher(textToClassSpeech(resolvedAnswer), { pointToBoard: false });
         }
 
         function raiseHand() {
@@ -20425,21 +20475,109 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             }
         }
 
+        function resetDoubtAnswerEditMode(clearFields = false) {
+            editingDoubtId = null;
+            editingDoubtIndex = null;
+            document.getElementById('btn-save-external-doubt-response').textContent = '💾 Guardar y Escuchar al Profesor';
+            document.getElementById('btn-cancel-doubt-answer-edit').hidden = true;
+            document.getElementById('btn-ask-doubt').disabled = false;
+            document.getElementById('btn-copy-doubt-prompt').disabled = false;
+            if (!clearFields) return;
+            document.getElementById('doubt-input').value = '';
+            document.getElementById('doubt-external-response').value = '';
+            document.getElementById('doubt-participation-type').value = 'question';
+            document.getElementById('doubt-library-reference').value = '';
+            doubtPreviousLessonRef = null;
+            document.getElementById('btn-remove-previous-lesson-ref').hidden = true;
+            updateDoubtLibraryReferencePreview();
+        }
+
+        function editSavedDoubtAnswer(doubtIndex) {
+            const lesson = getActiveLesson();
+            const doubt = lesson?.doubts?.[doubtIndex];
+            if (!doubt) return;
+            editingDoubtId = doubt.id || null;
+            editingDoubtIndex = doubtIndex;
+            document.getElementById('doubt-input').value = doubt.question || '';
+            document.getElementById('doubt-participation-type').value = doubt.participationType || 'question';
+            document.getElementById('doubt-external-response').value = '';
+            document.getElementById('doubt-external-details').open = true;
+            document.getElementById('doubt-external-prompt-status').textContent =
+                'Modo de corrección: pega la respuesta correcta. La pregunta original se conservará.';
+            document.getElementById('btn-save-external-doubt-response').textContent = '💾 Reemplazar respuesta guardada';
+            document.getElementById('btn-cancel-doubt-answer-edit').hidden = false;
+            document.getElementById('btn-ask-doubt').disabled = true;
+            document.getElementById('btn-copy-doubt-prompt').disabled = true;
+            document.getElementById('doubts-log-drawer').classList.remove('open');
+            document.getElementById('doubt-drawer').classList.add('open');
+            document.getElementById('doubt-external-response').focus();
+        }
+
+        function cancelDoubtAnswerEdit() {
+            resetDoubtAnswerEditMode(true);
+            lastCopiedDoubtPrompt = '';
+            document.getElementById('doubt-external-prompt-status').textContent = 'Corrección cancelada; la respuesta guardada no cambió.';
+        }
+
+        function isPastedPromptInsteadOfAnswer(answer) {
+            const normalizedAnswer = String(answer || '').replace(/\s+/g, ' ').trim();
+            const normalizedPrompt = String(lastCopiedDoubtPrompt || '').replace(/\s+/g, ' ').trim();
+            if (normalizedPrompt && normalizedAnswer === normalizedPrompt) return 'exact';
+            if (answer.length > 1000 && /(?:\[PLAN_ESTUDIO_JSON\]|\[TEMARIO\]|\bENTREVISTA\b|PUNTO ACTUAL DEL PIZARRÓN:|PERFIL DEL ESTUDIANTE)/i.test(answer)) {
+                return 'possible';
+            }
+            return '';
+        }
+
         function saveExternalDoubtResponse() {
-            const submission = getDoubtSubmission();
             const answer = document.getElementById('doubt-external-response').value.trim();
             const box = document.getElementById('doubt-answer-box');
-            if (!submission) {
-                box.textContent = 'Escribe primero tu duda, opinión o relación con una lectura.';
-                return;
-            }
+            const status = document.getElementById('doubt-external-prompt-status');
             if (!answer) {
                 box.textContent = 'Pega primero la respuesta de tu IA externa.';
                 return;
             }
+            const promptMatch = isPastedPromptInsteadOfAnswer(answer);
+            if (promptMatch === 'exact') {
+                status.textContent = 'Ese texto coincide con el prompt que copiaste. No se guardó ni se borró tu pregunta; pega aquí la respuesta de la IA.';
+                return;
+            }
+            if (promptMatch === 'possible' &&
+                !window.confirm('El texto parece ser un prompt o instrucciones, no la respuesta de la IA. ¿Quieres guardarlo de todos modos?')) {
+                status.textContent = 'No se guardó. Revisa el texto pegado; tu pregunta y la respuesta siguen disponibles para corregirlas.';
+                return;
+            }
             try {
+                if (editingDoubtId || editingDoubtIndex !== null) {
+                    const lesson = getActiveLesson();
+                    const doubtIndex = editingDoubtId
+                        ? (lesson.doubts || []).findIndex(doubt => doubt.id === editingDoubtId)
+                        : editingDoubtIndex;
+                    const doubt = (lesson.doubts || [])[doubtIndex];
+                    if (!doubt) throw new Error('No encontré la participación que ibas a corregir.');
+                    const previousAnswer = doubt.answer;
+                    doubt.answer = resolveStudentName(answer);
+                    if (!saveNotebookToBrowser(true)) {
+                        doubt.answer = previousAnswer;
+                        throw new Error('No se pudo guardar la corrección en esta clase.');
+                    }
+                    const resolvedAnswer = doubt.answer;
+                    const participationType = doubt.participationType;
+                    resetDoubtAnswerEditMode(true);
+                    lastCopiedDoubtPrompt = '';
+                    box.innerHTML = `<strong>Respuesta corregida · ${escapeHtml(getDoubtParticipationLabel(participationType))}</strong><br>${safeLibraryHtml(resolvedAnswer)}<div style="margin-top:8px;font-size:.76rem;color:#6ee7b7;">✅ Se reemplazó la respuesta anterior; la pregunta se conservó.</div>`;
+                    renderMathSmart(box);
+                    status.textContent = 'Respuesta corregida y guardada.';
+                    speakWithTeacher(textToClassSpeech(resolvedAnswer), { pointToBoard: false });
+                    return;
+                }
+                const submission = getDoubtSubmission();
+                if (!submission) {
+                    box.textContent = 'Escribe primero tu duda, opinión o relación con una lectura.';
+                    return;
+                }
                 persistDoubtParticipation(submission, answer);
-                document.getElementById('doubt-external-prompt-status').textContent = 'Respuesta externa guardada y leída por el profesor.';
+                status.textContent = 'Respuesta externa guardada y leída por el profesor.';
                 const doubtBody = document.querySelector('#doubt-drawer .aux-body');
                 const answerBox = document.getElementById('doubt-answer-box');
                 doubtBody.scrollTo({
@@ -20465,10 +20603,13 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                     <div style="background:#080f1d; border:1px solid var(--border); border-radius:9px; padding:9px 11px;">
                         <div style="display:flex; justify-content:space-between; gap:8px;">
                             <strong style="color:#fcd34d;">${i + 1}. ${escapeHtml(getDoubtParticipationLabel(d.participationType))}: ${escapeHtml(d.question)}</strong>
-                            <button class="b-btn" style="padding:1px 6px; font-size:0.7rem;" aria-label="Borrar duda" title="Borrar duda" onclick="${d.id ? `deleteLessonDoubt('${escapeHtml(d.id)}')` : `deleteLessonDoubt(null, ${i})`}">🗑️</button>
+                            <span style="display:flex;gap:4px;flex-shrink:0;">
+                                <button class="b-btn" style="padding:1px 6px;font-size:.7rem;" aria-label="Corregir respuesta" title="Corregir respuesta" onclick="editSavedDoubtAnswer(${i})">✏️</button>
+                                <button class="b-btn" style="padding:1px 6px;font-size:0.7rem;" aria-label="Borrar duda" title="Borrar duda" onclick="${d.id ? `deleteLessonDoubt('${escapeHtml(d.id)}')` : `deleteLessonDoubt(null, ${i})`}">🗑️</button>
+                            </span>
                         </div>
                         ${d.reference ? `<div style="margin-top:5px;font-size:.78rem;color:#93c5fd;">📎 ${escapeHtml(d.reference.title || 'Referencia citada')}${d.reference.text ? `<br>${safeLibraryHtml(d.reference.text)}` : ''}</div>` : ''}
-                        <div style="margin-top:5px; font-size:0.82rem; color:#cbd5e1;">${safeLibraryHtml(d.answer || '(Respuesta pendiente)')}</div>
+                        <div style="margin-top:5px; font-size:0.82rem; color:#cbd5e1;">${safeLibraryHtml(resolveStudentName(d.answer || '(Respuesta pendiente)'))}</div>
                     </div>
                 `).join('');
                 renderMathSmart(listEl);
@@ -20618,46 +20759,55 @@ Reglas estrictas:
             document.getElementById('sw-white').classList.toggle('active', theme === 'white');
         }
 
+        function updateExpandButtonLabels(isExpanded) {
+            const topButton = document.getElementById('btn-expand-top');
+            const roomButton = document.getElementById('btn-room-expand');
+            if (topButton) topButton.textContent = isExpanded ? '🗗 Salir de expandir' : '⛶ Expandir';
+            if (roomButton) roomButton.textContent = isExpanded ? '↙ Salir del pizarrón' : '🖼️ Modo pizarrón';
+        }
+
         function toggleExpandCinema() {
             const exp = document.body.classList.toggle('expanded-cinema');
-            const label = exp ? '🗗 Salir de expandir' : '⛶ Expandir';
-            ['btn-expand-top', 'btn-room-expand'].forEach(id => {
-                const button = document.getElementById(id);
-                if (button) button.textContent = label;
-            });
+            updateExpandButtonLabels(exp);
 
             if (exp) {
                 if (!document.documentElement.requestFullscreen) {
                     document.body.classList.remove('expanded-cinema');
-                    ['btn-expand-top', 'btn-room-expand'].forEach(id => {
-                        const button = document.getElementById(id);
-                        if (button) button.textContent = '⛶ Expandir';
-                    });
+                    updateExpandButtonLabels(false);
                     alert('Tu navegador no permite activar la pantalla completa.');
                     return;
                 }
                 document.documentElement.requestFullscreen().catch((err) => {
                     document.body.classList.remove('expanded-cinema');
-                    ['btn-expand-top', 'btn-room-expand'].forEach(id => {
-                        const button = document.getElementById(id);
-                        if (button) button.textContent = '⛶ Expandir';
-                    });
+                    updateExpandButtonLabels(false);
                     alert('No se pudo activar la pantalla completa: ' + err.message);
                 });
             } else if (document.fullscreenElement) {
                 document.exitFullscreen().catch((err) => {
+                    document.body.classList.add('expanded-cinema');
+                    updateExpandButtonLabels(true);
                     alert('No se pudo salir de la pantalla completa: ' + err.message);
                 });
             }
         }
 
+        function syncAppViewportHeight() {
+            const viewportHeight = window.innerHeight;
+            if (viewportHeight > 0) {
+                document.documentElement.style.setProperty('--app-viewport-height', `${viewportHeight}px`);
+            }
+        }
+
+        window.addEventListener('resize', syncAppViewportHeight);
+        syncAppViewportHeight();
+
         document.addEventListener('fullscreenchange', () => {
-            if (document.fullscreenElement) return;
-            document.body.classList.remove('expanded-cinema');
-            ['btn-expand-top', 'btn-room-expand'].forEach(id => {
-                const button = document.getElementById(id);
-                if (button) button.textContent = '⛶ Expandir';
-            });
+            syncAppViewportHeight();
+            const isExpanded = Boolean(document.fullscreenElement);
+            document.body.classList.toggle('expanded-cinema', isExpanded);
+            updateExpandButtonLabels(isExpanded);
+            if (isExpanded) return;
+            window.requestAnimationFrame(syncAppViewportHeight);
         });
 
         function toggleCustomModelBox() {
