@@ -9321,6 +9321,12 @@
                             title="Califica tu ejercicio Offline (con clave oculta de Gemini) o en línea con IA">
                             📝 Calificar Ejercicio
                         </button>
+                        <button class="btn btn-amber-outline" id="btn-renew-phase2-challenge"
+                            style="padding:4px 10px; font-size:0.75rem;" onclick="openPhase2ChallengeRenewal()"
+                            title="Genera un prompt para cambiar únicamente el Paso 4, sin contestar el reto actual"
+                            hidden>
+                            🔄 Cambiar Reto
+                        </button>
                         <button class="btn" style="padding:4px 10px; font-size:0.75rem;" onclick="openExamModal()"
                             title="Ver exámenes e hitos de esta materia">
                             📝 Exámenes
@@ -16841,6 +16847,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 });
                 document.getElementById('btn-class-play').disabled = true;
                 document.getElementById('btn-expanded-grade').hidden = true;
+                document.getElementById('btn-renew-phase2-challenge').hidden = true;
                 document.getElementById('doubts-count-chip').textContent = '0';
                 document.getElementById('banner-doubts-num').textContent = '0';
                 document.getElementById('doubts-summary-banner').classList.remove('visible');
@@ -16883,6 +16890,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('ptab-2').classList.toggle('active', phase === 2);
             document.getElementById('ptab-3').classList.toggle('active', phase === 3);
             document.getElementById('btn-expanded-grade').hidden =
+                phase !== 2 || c.courseMode === 'research';
+            document.getElementById('btn-renew-phase2-challenge').hidden =
                 phase !== 2 || c.courseMode === 'research';
 
             // Dudas
@@ -20423,7 +20432,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 renewButton.type = 'button';
                 renewButton.className = 'btn btn-amber-outline';
                 renewButton.textContent = '🔄 Crear otro reto (solo Paso 4)';
-                renewButton.addEventListener('click', openPhase2ChallengeRenewalFromResults);
+                renewButton.addEventListener('click', showPhase2ChallengeRenewal);
                 actions.append(closeButton, renewButton);
                 paper.appendChild(actions);
                 sheet.appendChild(paper);
@@ -20686,7 +20695,14 @@ EXPLICACIONES:
             }
         }
 
-        function openPhase2ChallengeRenewalFromResults() {
+        function openPhase2ChallengeRenewal() {
+            const lesson = getActiveLesson();
+            if (!lesson || (lesson.activePhase || 1) !== 2 || getActiveCourse()?.courseMode === 'research') return;
+            openGradeDrawer();
+            showPhase2ChallengeRenewal();
+        }
+
+        function showPhase2ChallengeRenewal() {
             const root = document.getElementById('phase2-interactive-challenge');
             const renewal = document.getElementById('phase2-challenge-renewal');
             if (!getActiveLesson() || !root || !renewal) return;
