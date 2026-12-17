@@ -1495,6 +1495,8 @@
 
         .class-table-wrap {
             width: 100%;
+            min-width: 0;
+            max-width: 100%;
             margin: 8px 0;
             overflow-x: auto;
         }
@@ -1531,6 +1533,20 @@
         .class-table th:last-child,
         .class-table td:last-child {
             border-right: 0;
+        }
+
+        @media (min-width: 769px) {
+            .class-table {
+                width: 100%;
+                min-width: 0;
+                table-layout: fixed;
+            }
+
+            .class-table th,
+            .class-table td {
+                white-space: normal;
+                overflow-wrap: anywhere;
+            }
         }
 
         .class-visual-resources {
@@ -7497,9 +7513,9 @@
                             todo</button>
                     </article>
                     <article class="director-cork-card">
-                        <strong>🗣️ Voces de los Profesores y Asistentes</strong>
+                        <strong>🗣️ Currículum de profesores</strong>
                         <span>Asigna y prueba una voz para cada profesor o asistente.</span>
-                        <button class="btn btn-cyan" type="button" onclick="openTeacherVoicesModal()">Configurar voces</button>
+                        <button class="btn btn-cyan" type="button" onclick="openTeacherVoicesModal()">Abrir currículum</button>
                     </article>
                 </div>
             </aside>
@@ -8167,6 +8183,46 @@
                     <span class="t-initial" style="background:#b45309;">C</span>
                     <span class="t-name">Profa. Claudia</span>
                 </button>
+                <button class="t-card" data-prof="marina" onclick="selectTeacher('marina')">
+                    <span class="t-initial" style="background:#0f766e;">M</span>
+                    <span class="t-name">Dra. Marina</span>
+                </button>
+                <button class="t-card" data-prof="andres" onclick="selectTeacher('andres')">
+                    <span class="t-initial" style="background:#7c3aed;">A</span>
+                    <span class="t-name">Dr. Andrés</span>
+                </button>
+                <button class="t-card" data-prof="ines" onclick="selectTeacher('ines')">
+                    <span class="t-initial" style="background:#b45309;">I</span>
+                    <span class="t-name">Dra. Inés</span>
+                </button>
+                <button class="t-card" data-prof="rafael" onclick="selectTeacher('rafael')">
+                    <span class="t-initial" style="background:#2563eb;">R</span>
+                    <span class="t-name">Ing. Rafael</span>
+                </button>
+                <button class="t-card" data-prof="paula" onclick="selectTeacher('paula')">
+                    <span class="t-initial" style="background:#db2777;">P</span>
+                    <span class="t-name">Dra. Paula</span>
+                </button>
+                <button class="t-card" data-prof="diego" onclick="selectTeacher('diego')">
+                    <span class="t-initial" style="background:#334155;">D</span>
+                    <span class="t-name">Dr. Diego</span>
+                </button>
+                <button class="t-card" data-prof="renata" onclick="selectTeacher('renata')">
+                    <span class="t-initial" style="background:#9333ea;">R</span>
+                    <span class="t-name">Dra. Renata</span>
+                </button>
+                <button class="t-card" data-prof="emilio" onclick="selectTeacher('emilio')">
+                    <span class="t-initial" style="background:#c2410c;">E</span>
+                    <span class="t-name">Mtro. Emilio</span>
+                </button>
+                <button class="t-card" data-prof="lucia" onclick="selectTeacher('lucia')">
+                    <span class="t-initial" style="background:#be185d;">L</span>
+                    <span class="t-name">Profa. Lucía</span>
+                </button>
+                <button class="t-card" data-prof="teresa" onclick="selectTeacher('teresa')">
+                    <span class="t-initial" style="background:#65a30d;">T</span>
+                    <span class="t-name">Dra. Teresa</span>
+                </button>
             </div>
 
             <div class="teacher-state-bar" id="teacher-state-bar">
@@ -8298,6 +8354,70 @@
                             <path d="M104 160q16 4 32 0l-5 11 8 10-18 17-18-17 8-10z" fill="#f0d7b1" stroke="#875927"
                                 stroke-width="1.5" />
                             <path d="M106 174l8 3m12-3-8 4m-10 8 8-2m10-1 7 3" stroke="#8f4e52" stroke-width="2" />
+                        </g>
+                        <g id="outfit-marina" display="none">
+                            <path d="M63 242l12-76q21-12 45-12t45 12l12 76z" fill="#0f766e" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#ccfbf1" />
+                            <path d="M104 156l-17 31 27 38-9 17-29-76zm32 0 17 31-27 38 9 17 29-76z" fill="#115e59" />
+                            <path d="M110 174q10-8 20 0l-4 12h-12z" fill="#5eead4" />
+                        </g>
+                        <g id="outfit-andres" display="none">
+                            <path d="M62 242l12-76q22-12 46-12t46 12l12 76z" fill="#7c3aed" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#f5f3ff" />
+                            <path d="M104 156l-17 31 27 40-9 15-29-76zm32 0 17 31-27 40 9 15 29-76z" fill="#5b21b6" />
+                            <path d="M120 170l8 11-8 11-8-11z" fill="#c4b5fd" />
+                        </g>
+                        <g id="outfit-ines" display="none">
+                            <path d="M64 242l13-75q21-12 43-12t43 12l13 75z" fill="#b45309" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#fef3c7" />
+                            <path d="M104 156l-17 31 27 38-9 17-29-76zm32 0 17 31-27 38 9 17 29-76z" fill="#92400e" />
+                            <path d="M107 179h26m-26 8h26m-26 8h26" stroke="#fcd34d" stroke-width="2" />
+                        </g>
+                        <g id="outfit-rafael" display="none">
+                            <path d="M62 242l12-76q22-12 46-12t46 12l12 76z" fill="#2563eb" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#dbeafe" />
+                            <path d="M104 156l-17 31 27 40-9 15-29-76zm32 0 17 31-27 40 9 15 29-76z" fill="#1e40af" />
+                            <rect x="134" y="185" width="17" height="22" rx="3" fill="#0f172a" />
+                            <path d="M138 190h9m-9 5h9m-9 5h6" stroke="#7dd3fc" stroke-width="1.5" />
+                        </g>
+                        <g id="outfit-paula" display="none">
+                            <path d="M64 242l13-75q21-12 43-12t43 12l13 75z" fill="#db2777" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#fdf2f8" />
+                            <path d="M104 156l-17 31 27 39-10 16-28-76zm32 0 17 31-27 39 10 16 28-76z" fill="#be185d" />
+                            <path d="M120 170c-11 0-13 12 0 19 13-7 11-19 0-19zm0 4v11m-5-6h10" fill="#f9a8d4" />
+                        </g>
+                        <g id="outfit-diego" display="none">
+                            <path d="M62 242l12-76q22-12 46-12t46 12l12 76z" fill="#334155" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#e2e8f0" />
+                            <path d="M104 156l-17 31 27 38-9 17-29-76zm32 0 17 31-27 38 9 17 29-76z" fill="#1e293b" />
+                            <path d="M116 159h8l6 54-10 15-10-15z" fill="#38bdf8" />
+                        </g>
+                        <g id="outfit-renata" display="none">
+                            <path d="M64 242l13-75q21-12 43-12t43 12l13 75z" fill="#9333ea" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#fae8ff" />
+                            <path d="M104 156l-17 31 27 38-9 17-29-76zm32 0 17 31-27 38 9 17 29-76z" fill="#6b21a8" />
+                            <circle cx="120" cy="184" r="7" fill="#f0abfc" />
+                            <path d="M120 180v8m-4-4h8" stroke="#701a75" stroke-width="1.5" />
+                        </g>
+                        <g id="outfit-emilio" display="none">
+                            <path d="M62 242l12-76q22-12 46-12t46 12l12 76z" fill="#c2410c" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#ffedd5" />
+                            <path d="M104 156l-17 31 27 38-9 17-29-76zm32 0 17 31-27 38 9 17 29-76z" fill="#9a3412" />
+                            <path d="M108 178h24v4h-24zm0 9h24v4h-24zm0 9h24v4h-24z" fill="#fdba74" />
+                        </g>
+                        <g id="outfit-lucia" display="none">
+                            <path d="M64 242l13-75q21-12 43-12t43 12l13 75z" fill="#be185d" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#fce7f3" />
+                            <path d="M104 156l-17 31 27 39-10 16-28-76zm32 0 17 31-27 39 10 16 28-76z" fill="#831843" />
+                            <path d="M109 177c6-11 16-11 22 0-6 10-16 10-22 0z" fill="#f9a8d4" />
+                            <path d="M109 177h22m-11-8v17" stroke="#701a75" stroke-width="1.5" />
+                        </g>
+                        <g id="outfit-teresa" display="none">
+                            <path d="M64 242l13-75q21-12 43-12t43 12l13 75z" fill="#65a30d" />
+                            <path d="M103 155h34l-12 87h-10z" fill="#ecfccb" />
+                            <path d="M104 156l-17 31 27 39-10 16-28-76zm32 0 17 31-27 39 10 16 28-76z" fill="#3f6212" />
+                            <path d="M110 185q10-15 20 0-10 11-20 0zm10 0v18m0-10-8-6m8 10 8-7" fill="none" stroke="#bef264"
+                                stroke-width="2" />
                         </g>
 
                         <!-- Brazo derecho que señala al pizarrón con puntero -->
@@ -8472,6 +8592,36 @@
                                 <path d="M146 56l3 6 7 1-5 5 1 7-6-4-6 4 2-7-5-5 7-1z" fill="#d6b66f" stroke="#fff0bd"
                                     stroke-width="1.2" />
                             </g>
+                            <path id="hair-marina" display="none"
+                                d="M83 94q-9-45 22-52 31-8 49 18 7 13 1 35-8-18-20-24-18 17-52 23z"
+                                fill="#1f2937" />
+                            <path id="hair-andres" display="none"
+                                d="M84 88q-7-38 17-43 7-14 18-3 10-13 20 1 18 2 17 45-12-19-27-23-23-7-45 23z"
+                                fill="#33251f" />
+                            <path id="hair-ines" display="none"
+                                d="M83 94q-8-46 25-51 34-7 48 25l-2 27q-11-18-25-25-20 18-46 24z"
+                                fill="#7c2d12" />
+                            <path id="hair-rafael" display="none"
+                                d="M84 88q-5-37 27-43 30-5 45 18 5 10 1 25-13-19-33-20-21-1-40 20z"
+                                fill="#1f2937" />
+                            <path id="hair-paula" display="none"
+                                d="M83 94q-9-46 24-52 34-6 49 27l-2 27q-12-19-25-25-22 17-46 23z"
+                                fill="#3f1d2e" />
+                            <path id="hair-diego" display="none"
+                                d="M84 88q-5-36 24-42 28-6 44 14 8 11 4 28-13-18-33-19-18-1-39 19z"
+                                fill="#5b5148" />
+                            <path id="hair-renata" display="none"
+                                d="M83 94q-9-45 23-52 33-7 49 25l-2 28q-10-19-25-25-20 17-45 24z"
+                                fill="#211b1b" />
+                            <path id="hair-emilio" display="none"
+                                d="M84 88q-6-38 25-44 27-5 44 15 7 10 3 29-12-20-33-20-19-1-39 20z"
+                                fill="#573624" />
+                            <path id="hair-lucia" display="none"
+                                d="M83 94q-9-48 26-53 34-4 47 29l-2 24q-10-19-26-25-20 17-45 25z"
+                                fill="#8a3d24" />
+                            <path id="hair-teresa" display="none"
+                                d="M84 89q-6-39 24-44 30-6 45 16 6 10 2 27-13-18-32-19-20-1-39 20z"
+                                fill="#45372e" />
                         </g>
                     </g>
                 </svg>
@@ -9076,7 +9226,7 @@
     <div class="modal-backdrop" id="modal-teacher-voices">
         <section class="modal-card" style="width:min(720px, 100%);" role="dialog" aria-modal="true" aria-labelledby="modal-teacher-voices-title">
             <header class="modal-header">
-                <h3 id="modal-teacher-voices-title">🗣️ Voces de los Profesores y Asistentes</h3>
+                <h3 id="modal-teacher-voices-title">🗣️ Currículum de profesores</h3>
                 <button class="btn" type="button" onclick="closeModal('modal-teacher-voices')" aria-label="Cerrar">✕</button>
             </header>
             <div class="modal-body" id="teacher-voice-list"></div>
@@ -10516,6 +10666,146 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 pitch: 1.05,
                 rateFactor: 1.05,
                 voicePriority: ["claudia", "paulina", "andrea", "salome", "salomé", "dalia", "paloma", "google"]
+            },
+            marina: {
+                name: "Dra. Marina",
+                role: "Ecóloga y bióloga marina",
+                profile: "Bióloga especializada en ecosistemas marinos y conservación; conecta la biodiversidad con el cuidado responsable del planeta.",
+                phrases: [
+                    "Cada organismo forma parte de una historia más grande.",
+                    "Observemos el ecosistema completo antes de sacar conclusiones.",
+                    "La biodiversidad nos enseña cómo se sostiene la vida."
+                ],
+                sleeve: "#0f766e", wandColor: "#a7f3d0", pants: "#134e4a",
+                face: "#d8a47f", neck: "#c58d68", brows: "#3d3027",
+                gender: "female", pitch: 1.04, rateFactor: 1.02,
+                voicePriority: ["marina", "laura", "andrea", "camila", "dalia", "salome", "salomé"]
+            },
+            andres: {
+                name: "Dr. Andrés",
+                role: "Químico y científico de materiales",
+                profile: "Químico dedicado a explicar las propiedades de la materia y las reacciones mediante experimentos seguros y evidencia.",
+                phrases: [
+                    "La materia cambia, pero siempre deja pistas que podemos medir.",
+                    "Primero observamos el fenómeno; después proponemos una explicación.",
+                    "Una reacción bien entendida empieza con una buena pregunta."
+                ],
+                sleeve: "#7c3aed", wandColor: "#ddd6fe", pants: "#4c1d95",
+                face: "#e7b287", neck: "#d8a074", brows: "#33251f",
+                gender: "male", pitch: 0.97, rateFactor: 0.98,
+                voicePriority: ["andres", "andrés", "diego", "jorge", "alonso", "gonzalo", "carlos"]
+            },
+            ines: {
+                name: "Dra. Inés",
+                role: "Geóloga y paleoclimatóloga",
+                profile: "Geóloga especializada en rocas, fósiles y cambios del clima; interpreta las huellas de la Tierra a través del tiempo.",
+                phrases: [
+                    "Las rocas guardan registros que podemos aprender a leer.",
+                    "Un paisaje actual también cuenta capítulos de un pasado profundo.",
+                    "Comparemos las evidencias antes de reconstruir la historia del planeta."
+                ],
+                sleeve: "#b45309", wandColor: "#fde68a", pants: "#78350f",
+                face: "#efbf9c", neck: "#e0aa83", brows: "#4a3024",
+                gender: "female", pitch: 1.02, rateFactor: 1.01,
+                voicePriority: ["ines", "inés", "elena", "paloma", "salome", "salomé", "dalia"]
+            },
+            rafael: {
+                name: "Ing. Rafael",
+                role: "Ingeniero en computación y robótica",
+                profile: "Ingeniero en computación que enseña programación, inteligencia artificial y robótica con proyectos claros y responsables.",
+                phrases: [
+                    "Dividamos el reto en pasos pequeños que podamos probar.",
+                    "Un programa también es una explicación precisa de nuestras ideas.",
+                    "Construyamos, probemos y mejoremos con cada resultado."
+                ],
+                sleeve: "#2563eb", wandColor: "#bfdbfe", pants: "#1e3a8a",
+                face: "#d6a17b", neck: "#c58c69", brows: "#34251f",
+                gender: "male", pitch: 0.98, rateFactor: 1,
+                voicePriority: ["rafael", "rodrigo", "pablo", "jorge", "alonso", "emilio", "juan"]
+            },
+            paula: {
+                name: "Dra. Paula",
+                role: "Nutrióloga y educadora en salud",
+                profile: "Profesional de la nutrición que aborda alimentación y bienestar con pensamiento crítico, evidencia y hábitos sostenibles.",
+                phrases: [
+                    "La salud se construye con información confiable y decisiones posibles.",
+                    "Revisemos qué dice la evidencia, sin perder de vista a cada persona.",
+                    "Los hábitos pequeños también pueden ser parte de un cambio duradero."
+                ],
+                sleeve: "#db2777", wandColor: "#fbcfe8", pants: "#831843",
+                face: "#e8b896", neck: "#d8a17e", brows: "#34251f",
+                gender: "female", pitch: 1.05, rateFactor: 1.03,
+                voicePriority: ["paula", "paulina", "camila", "laura", "andrea", "dalia", "paloma"]
+            },
+            diego: {
+                name: "Dr. Diego",
+                role: "Estadístico y analista de datos",
+                profile: "Estadístico que ayuda a interpretar datos, reconocer incertidumbre y explicar con claridad qué conclusiones sí respaldan.",
+                phrases: [
+                    "Un dato aislado no cuenta toda la historia: revisemos el contexto.",
+                    "La incertidumbre también se puede describir y medir.",
+                    "Antes de concluir, miremos cómo se obtuvieron los datos."
+                ],
+                sleeve: "#334155", wandColor: "#7dd3fc", pants: "#1e293b",
+                face: "#d7a27b", neck: "#c58c69", brows: "#3d3027",
+                gender: "male", pitch: 0.96, rateFactor: 0.97,
+                voicePriority: ["diego", "gerardo", "carlos", "sergio", "luis", "enrique", "jorge"]
+            },
+            renata: {
+                name: "Dra. Renata",
+                role: "Socióloga y antropóloga",
+                profile: "Investigadora social que explora culturas, comunidades e instituciones escuchando diversas perspectivas y contrastando fuentes.",
+                phrases: [
+                    "Comprender una comunidad requiere escuchar más de una voz.",
+                    "Preguntemos cómo influye el contexto en lo que observamos.",
+                    "Las experiencias humanas son diversas y merecen análisis cuidadoso."
+                ],
+                sleeve: "#9333ea", wandColor: "#f5d0fe", pants: "#581c87",
+                face: "#e9b995", neck: "#d6a17b", brows: "#3f2920",
+                gender: "female", pitch: 1.03, rateFactor: 1.02,
+                voicePriority: ["renata", "claudia", "andrea", "salome", "salomé", "dalia", "elvira"]
+            },
+            emilio: {
+                name: "Mtro. Emilio",
+                role: "Ingeniero civil y ambiental",
+                profile: "Ingeniero que relaciona estructuras, materiales e infraestructura con seguridad, diseño y responsabilidad ambiental.",
+                phrases: [
+                    "Un diseño sólido considera tanto las cargas como su entorno.",
+                    "Usemos medidas y modelos para anticipar cómo se comportará una estructura.",
+                    "La ingeniería busca soluciones útiles, seguras y sostenibles."
+                ],
+                sleeve: "#c2410c", wandColor: "#fed7aa", pants: "#7c2d12",
+                face: "#d8a47f", neck: "#c58d68", brows: "#3d3027",
+                gender: "male", pitch: 1, rateFactor: 1.01,
+                voicePriority: ["emilio", "tomas", "tomás", "rodrigo", "pablo", "jorge", "alonso"]
+            },
+            lucia: {
+                name: "Profa. Lucía",
+                role: "Musicóloga y docente de artes",
+                profile: "Musicóloga que acerca ritmo, escucha e historia del arte con actividades creativas y ejemplos de distintas tradiciones.",
+                phrases: [
+                    "Escuchemos con atención: el ritmo también organiza una idea.",
+                    "Una obra puede cambiar de sentido cuando conocemos su contexto.",
+                    "Experimentar con sonidos es otra forma de aprender."
+                ],
+                sleeve: "#be185d", wandColor: "#fbcfe8", pants: "#701a75",
+                face: "#f3c39c", neck: "#e5b289", brows: "#432312",
+                gender: "female", pitch: 1.04, rateFactor: 1.04,
+                voicePriority: ["lucia", "lucía", "paloma", "salome", "salomé", "camila", "andrea"]
+            },
+            teresa: {
+                name: "Dra. Teresa",
+                role: "Agrónoma y especialista en suelos",
+                profile: "Agrónoma que estudia suelos, cultivos y sistemas agroalimentarios para explicar cómo se relacionan ciencia y campo.",
+                phrases: [
+                    "El suelo es un sistema vivo que podemos estudiar con cuidado.",
+                    "Cada práctica agrícola tiene efectos que vale la pena observar.",
+                    "Conectemos el conocimiento científico con las decisiones del campo."
+                ],
+                sleeve: "#65a30d", wandColor: "#d9f99d", pants: "#365314",
+                face: "#e8b896", neck: "#d8a17e", brows: "#34251f",
+                gender: "female", pitch: 1.02, rateFactor: 1.02,
+                voicePriority: ["teresa", "elena", "dalia", "paloma", "camila", "andrea", "salome"]
             }
         };
         const CLARA_VOICE_PROFILE = {
@@ -10544,6 +10834,16 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 .replace(/[\u0300-\u036f]/g, '')
                 .toLocaleLowerCase();
             const specialties = [
+                { key: 'lucia', terms: ['musicologia', 'instrumentos musicales', 'teoria musical', 'apreciacion musical'] },
+                { key: 'renata', terms: ['sociologia', 'antropologia', 'etnografia', 'comunidades', 'cultura y sociedad'] },
+                { key: 'teresa', terms: ['agronomia', 'suelos', 'cultivos', 'agricultura', 'sistemas agroalimentarios'] },
+                { key: 'marina', terms: ['biologia marina', 'ecologia marina', 'conservacion', 'biodiversidad', 'medio ambiente', 'ecosistemas marinos', 'genetica', 'microbiologia'] },
+                { key: 'ines', terms: ['geologia', 'paleontologia', 'paleoclimatologia', 'ciencias de la tierra', 'minerales', 'volcanologia'] },
+                { key: 'andres', terms: ['quimica', 'quimica organica', 'quimica inorganica', 'materiales', 'ciencia de materiales'] },
+                { key: 'rafael', terms: ['computacion', 'informatica', 'inteligencia artificial', 'robotica', 'ciberseguridad', 'desarrollo de software', 'programacion'] },
+                { key: 'paula', terms: ['nutricion', 'enfermeria', 'salud publica', 'alimentacion', 'bienestar'] },
+                { key: 'diego', terms: ['analisis de datos', 'ciencia de datos', 'estadistica aplicada', 'probabilidad y estadistica'] },
+                { key: 'emilio', terms: ['ingenieria civil', 'construccion', 'estructuras', 'ingenieria ambiental'] },
                 { key: 'claudia', terms: ['historia del arte', 'literatura', 'idiomas', 'ingles', 'frances', 'japones', 'aleman', 'italiano', 'portugues', 'coreano', 'chino', 'redaccion', 'gramatica', 'musica', 'cine', 'diseno', 'artes'] },
                 { key: 'valeria', terms: ['historia', 'geografia', 'antropologia', 'civismo', 'ciencias sociales'] },
                 { key: 'gabriel', terms: ['filosofia', 'etica', 'teologia', 'religion', 'biblia', 'logica argumentativa', 'humanidades clasicas'] },
