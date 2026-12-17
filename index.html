@@ -4392,7 +4392,7 @@
         }
 
         .director-corkboard-grid {
-            height: 100%;
+            min-width: 0;
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             align-content: center;
@@ -4401,11 +4401,16 @@
 
         .teacher-voice-row {
             display: grid;
-            grid-template-columns: minmax(150px, 1fr) minmax(180px, 1.5fr) auto;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) auto;
             align-items: center;
             gap: 10px;
             padding: 10px 0;
             border-bottom: 1px solid var(--border);
+        }
+
+        .teacher-voice-row > div {
+            min-width: 0;
+            overflow-wrap: anywhere;
         }
 
         .teacher-voice-row select {
@@ -4414,15 +4419,17 @@
 
         @media (max-width: 620px) {
             .teacher-voice-row {
-                grid-template-columns: 1fr auto;
+                grid-template-columns: minmax(0, 1fr) auto;
             }
             .teacher-voice-row select {
                 grid-column: 1 / -1;
                 grid-row: 2;
+                width: 100%;
             }
         }
 
         .director-cork-card {
+            min-width: 0;
             min-height: 132px;
             position: relative;
             display: flex;
@@ -4444,15 +4451,29 @@
 
         .director-cork-card:nth-child(5) {
             grid-column: 1 / -1;
-            min-height: auto;
-            flex-direction: row;
+            min-height: 112px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+            grid-template-rows: auto auto;
             align-items: center;
             padding: 12px 16px;
             transform: none;
         }
 
         .director-cork-card:nth-child(5) span {
-            flex: 1;
+            min-width: 0;
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        .director-cork-card:nth-child(5) strong {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .director-cork-card:nth-child(5) button {
+            grid-column: 1 / -1;
+            grid-row: 2;
         }
 
         .director-cork-card::before {
@@ -4474,6 +4495,9 @@
 
         .director-cork-card button {
             width: 100%;
+            min-width: 0;
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
 
         @keyframes directorBreathe {
@@ -5064,6 +5088,18 @@
 
             .director-corkboard-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .director-cork-card:nth-child(5) {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: auto;
+            }
+
+            .director-cork-card:nth-child(5) strong,
+            .director-cork-card:nth-child(5) span,
+            .director-cork-card:nth-child(5) button {
+                grid-column: 1;
+                grid-row: auto;
             }
 
             .director-character {
@@ -8117,20 +8153,7 @@
                     <button class="btn" onclick="openHierarchyEditor('subunit')">+ Subunidad</button>
                     <button class="btn" onclick="toggleBulkSyllabusBox()">📋 Pegar Temario Completo</button>
                     <button class="btn btn-syllabus" onclick="addSingleLessonPrompt()">+ Agregar clase</button>
-                    <button class="btn btn-amber-outline" type="button" onclick="planCourseEvaluations()">📊 Planear Evaluaciones</button>
                 </div>
-
-                <details id="evaluation-plan-import-box" class="info-box" style="margin:8px 0; padding:9px 12px;">
-                    <summary>📥 Pegar plan de evaluaciones de Gemini (JSON)</summary>
-                    <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
-                        <textarea id="evaluation-plan-json-input" rows="5"
-                            placeholder='[{"title":"Parcial 1","kind":"parcial","unitCodes":["0","1"]}]'></textarea>
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <button class="btn btn-cyan" type="button" onclick="importEvaluationPlanFromJson()">💾 Aplicar plan de evaluaciones pegado</button>
-                            <div id="evaluation-plan-import-status" class="backpack-status" aria-live="polite"></div>
-                        </div>
-                    </div>
-                </details>
 
                 <div id="course-profile-panel" class="info-box" style="border-color:rgba(52,211,153,0.45);">
                     <strong style="display:block; margin-bottom:8px; color:#166534;">🎯 Perfil de la materia</strong>
@@ -9787,7 +9810,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                 .map(item => ({
                     milestoneId: String(item.milestoneId || ''),
                     title: String(item.title || 'Evaluación'),
-                    kind: item.kind === 'Final' ? 'Final' : 'Parcial',
+                    kind: item.kind === 'Final' ? 'Final'
+                        : item.kind === 'Práctica Integradora' ? 'Práctica Integradora' : 'Parcial',
                     score: item.score !== null && item.score !== '' && Number.isFinite(Number(item.score))
                         ? Math.max(0, Math.min(10, Number(item.score))) : null,
                     completedAt: String(item.completedAt || '')
@@ -11078,170 +11102,6 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
             return normalized;
         }
 
-        function planCourseEvaluations() {
-            const course = getActiveCourse();
-            if (!course) return;
-            const units = (course.units || []).filter(unit => (course.lessons || []).some(lesson => lesson.unitId === unit.id));
-            if (!units.length) {
-                alert('Agrega unidades y clases antes de planear evaluaciones.');
-                return;
-            }
-            const linkedPlan = (notebook.studyPlans || []).find(plan => plan.id === course.studyPlanId);
-            const subjectProgramType = String(course.programType || '').toLocaleLowerCase();
-            const inferredProgramType = /maestr|posgrado/.test(subjectProgramType) ? 'maestria'
-                : /diplomado|especializaci/.test(subjectProgramType) ? 'diplomado'
-                    : /carrera t[eé]cnica|\btsu\b/.test(subjectProgramType) ? 'carrera_tecnica'
-                        : /universitari|semestral|licenciatura|carrera/.test(subjectProgramType) ? 'carrera'
-                            : /curso|taller/.test(subjectProgramType) ? 'curso' : 'estudio_personal';
-            const programType = linkedPlan?.structure || inferredProgramType;
-            const unitCount = units.length;
-            const classCount = course.lessons.length;
-            const subunitCount = units.reduce((sum, unit) => sum + (unit.subunits || []).length, 0);
-            const programWeight = ['diplomado', 'carrera_tecnica', 'carrera', 'maestria'].includes(programType) ? 0.25 : 0;
-            const pedagogicalSize = unitCount + programWeight + Math.max(0, subunitCount - 4) * 0.08 + Math.max(0, classCount - 12) * 0.025;
-            const milestoneCount = pedagogicalSize <= 3.5 ? 1 : pedagogicalSize <= 6.5 ? 2 : 3;
-            const partialCount = Math.min(Math.max(0, milestoneCount - 1), Math.floor(units.length / 2));
-            const balancedPartials = [];
-            let cursor = 0;
-            for (let index = 0; index < partialCount; index++) {
-                const remainingUnits = units.length - cursor;
-                const remainingBlocks = partialCount - index;
-                const size = Math.ceil(remainingUnits / remainingBlocks);
-                balancedPartials.push(units.slice(cursor, cursor + size));
-                cursor += size;
-            }
-            const automaticPlan = balancedPartials.map((block, index) => ({
-                id: createUniqueId('evaluation'),
-                title: `Evaluación Parcial ${index + 1}`,
-                kind: 'Parcial',
-                unitIds: block.map(unit => unit.id),
-                lessonCutoffId: ''
-            }));
-            automaticPlan.push({
-                id: createUniqueId('evaluation'),
-                title: 'Evaluación Final Integradora',
-                kind: 'Final',
-                unitIds: units.map(unit => unit.id),
-                lessonCutoffId: ''
-            });
-            course.evaluationPlan = automaticPlan;
-            normalizeCourseEvaluationPlan(course);
-            saveNotebookToBrowser(true);
-            renderSyllabusModalList();
-            const evaluationPlanImportBox = document.getElementById('evaluation-plan-import-box');
-            if (evaluationPlanImportBox) evaluationPlanImportBox.open = true;
-            const importStatus = document.getElementById('evaluation-plan-import-status');
-            if (importStatus) importStatus.textContent = '';
-            const unitDescriptions = units.map(unit => {
-                const lessons = course.lessons.filter(lesson => lesson.unitId === unit.id);
-                const classTopics = lessons.map(lesson => {
-                    const title = String(lesson.title || lesson.topic || 'Clase sin título').trim();
-                    const topic = String(lesson.topic || '').trim();
-                    return topic && topic.toLocaleLowerCase() !== title.toLocaleLowerCase()
-                        ? `${title} (${topic})`
-                        : title;
-                });
-                return `Unidad ${unit.code || unit.number || '—'} — ${unit.title || unit.name} (${lessons.length} clases): ${classTopics.join('; ') || 'sin títulos de clase'}`;
-            });
-            const prompt = `Propón hitos pedagógicos para la materia "${course.name}" (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). REGLAS ESTRICTAS: (1) Cero solapamiento entre hitos kind "Parcial" o "Práctica Integradora": asigna cada unidad a un solo hito parcial, en orden secuencial; nunca repitas una unidad en parciales distintos. (2) Agrupa unidades ligeras o complementarias según su complejidad y carga de clases; una unidad sola solo se permite si es extensa/compleja (por ejemplo, 5 o más clases avanzadas) o si es la única unidad del temario. Cubre el 100 % de las unidades entre los parciales, sin omitir ni repetir ninguna. (3) Reserva la repetición global de todas las unidades únicamente para el último hito, "Evaluación Final Integradora" (kind: "Final"), como respaldo condicional. NO crees un hito por cada unidad individual. Usa la lista real de clases para valorar carga y dificultad. Considera progresión y dificultad. Unidad 0 es prerrequisito y debe integrarse al Parcial 1, nunca tener parcial propio. Unidades y sus clases:\n${unitDescriptions.join('\n')}\nDevuelve una propuesta editable en JSON con title, kind y unitCodes por hito.`;
-            const status = `Se propusieron ${automaticPlan.length} hitos equilibrados para ${unitCount} unidades, ${subunitCount} subunidades y ${classCount} clases (${STUDY_PLAN_STRUCTURES[programType]?.label || programType}). Puedes reordenar o cambiar el nombre desde cada tarjeta.`;
-            if (navigator.clipboard?.writeText) {
-                navigator.clipboard.writeText(prompt).then(
-                    () => alert(`${status}\n\nTambién copié un prompt pedagógico para Gemini; la propuesta local no consume tokens.`),
-                    () => alert(`${status}\n\nPrompt para Gemini:\n${prompt}`)
-                );
-            } else alert(`${status}\n\nPrompt para Gemini:\n${prompt}`);
-        }
-
-        function importEvaluationPlanFromJson() {
-            const activeCourse = getActiveCourse();
-            const status = document.getElementById('evaluation-plan-import-status');
-            if (!activeCourse) {
-                status.textContent = 'Crea o selecciona una materia antes de importar su plan de evaluaciones.';
-                return;
-            }
-            const raw = document.getElementById('evaluation-plan-json-input').value.trim();
-            if (!raw) {
-                status.textContent = 'Pega primero el arreglo JSON con los hitos de evaluación.';
-                return;
-            }
-
-            const jsonText = raw
-                .replace(/^```(?:json)?\s*/i, '')
-                .replace(/\s*```$/, '')
-                .trim();
-            let parsed;
-            try {
-                parsed = JSON.parse(jsonText);
-            } catch (error) {
-                status.textContent = `JSON no válido: ${error.message}`;
-                return;
-            }
-            if (!Array.isArray(parsed) || !parsed.length) {
-                status.textContent = 'La respuesta debe ser un arreglo JSON no vacío de hitos.';
-                return;
-            }
-
-            const missingCodes = new Set();
-            const importedPlan = [];
-            for (let index = 0; index < parsed.length; index++) {
-                const item = parsed[index];
-                if (!item || typeof item !== 'object' || Array.isArray(item)) {
-                    status.textContent = `El elemento ${index + 1} debe ser un objeto de hito.`;
-                    return;
-                }
-                if (typeof item.title !== 'string' || !item.title.trim()) {
-                    status.textContent = `El hito ${index + 1} necesita un título de texto no vacío.`;
-                    return;
-                }
-                if (typeof item.kind !== 'string') {
-                    status.textContent = `El hito "${item.title.trim()}" necesita el campo kind como texto.`;
-                    return;
-                }
-                if (!Array.isArray(item.unitCodes)) {
-                    status.textContent = `El hito "${item.title.trim()}" necesita unitCodes como arreglo de códigos.`;
-                    return;
-                }
-
-                const unitIds = [];
-                item.unitCodes.forEach(code => {
-                    const normalizedCode = String(code).trim();
-                    const unit = activeCourse.units.find(candidate =>
-                        String(candidate.code).trim() === normalizedCode);
-                    if (!unit) missingCodes.add(normalizedCode || '(vacío)');
-                    else if (!unitIds.includes(unit.id)) unitIds.push(unit.id);
-                });
-                importedPlan.push({
-                    id: createUniqueId('evaluation'),
-                    title: item.title.trim(),
-                    kind: item.kind.trim().toLocaleLowerCase() === 'final' ? 'Final' : 'Parcial',
-                    unitIds,
-                    lessonCutoffId: ''
-                });
-            }
-
-            if (missingCodes.size) {
-                status.textContent = `No se aplicó el plan. No se encontraron estos códigos de unidad en "${activeCourse.name}": ${Array.from(missingCodes).join(', ')}.`;
-                return;
-            }
-
-            const previousPlan = activeCourse.evaluationPlan;
-            const previousAcademicStatus = activeCourse.academicStatus;
-            activeCourse.evaluationPlan = importedPlan;
-            normalizeCourseEvaluationPlan(activeCourse);
-            getCourseAcademicStatus(activeCourse);
-            if (!saveNotebookToBrowser()) {
-                activeCourse.evaluationPlan = previousPlan;
-                activeCourse.academicStatus = previousAcademicStatus;
-                status.textContent = 'No se pudo guardar el plan pegado; se restauró el plan anterior.';
-                return;
-            }
-
-            renderSyllabusModalList();
-            refreshAllLessonViews();
-            status.textContent = `✅ Se aplicaron ${importedPlan.length} hitos de evaluación a "${activeCourse.name}".`;
-        }
-
         function createEvaluationMilestoneCard(course, milestone) {
             const card = document.createElement('article');
             card.className = 'info-box';
@@ -11759,7 +11619,7 @@ ${objectiveHtml}
             if (!activeCourse.evaluationPlan.length) {
                 const hint = document.createElement('p');
                 hint.className = 'syllabus-paper-note';
-                hint.textContent = 'Sin hitos de evaluación planificados. Usa «📊 Planear Evaluaciones» para proponerlos según la extensión de esta materia.';
+                hint.textContent = 'Esta materia no tiene hitos. En nuevas materias se cargan al pegar la respuesta de creación que incluya el bloque [HITOS].';
                 listEl.appendChild(hint);
             }
 
@@ -12382,7 +12242,8 @@ ${objectiveHtml}
                 programType: course.programType || 'Curso completo de aprendizaje (10 a 16 clases)',
                 learningStyle: course.learningStyle || notebook.studentProfile.learningStyle,
                 sourcesWorkspaceUrl: course.sourcesWorkspaceUrl || '',
-                studyPlanContext: buildStudyPlanContextForCourse(course)
+                studyPlanContext: buildStudyPlanContextForCourse(course),
+                includeEvaluationPlan: false
             });
             const promptField = document.getElementById('course-profile-syllabus-prompt');
             promptField.value = prompt;
@@ -23160,6 +23021,18 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
 
         function buildStrictCoursePrompt(data) {
             const p = notebook.studentProfile;
+            const includeEvaluationPlan = data.includeEvaluationPlan !== false;
+            const evaluationPlanInstructions = !includeEvaluationPlan ? '' : `
+[HITOS]
+Incluye un arreglo JSON válido de hitos pedagógicos. Ajusta la cantidad y el tipo de hitos al temario real; agrupa unidades según su carga y progresión, sin crear un hito por cada unidad. Incluye exactamente un hito kind "Final" al final y asígnale todas las unidades. Si también incluyes hitos no finales, estos deben cubrir todas las unidades sin repetirlas. Usa kind "Parcial", "Práctica Integradora" o "Final". En unitCodes escribe exactamente los códigos numéricos de unidad del temario (por ejemplo, ["0","1"]); no agregues una U delante.
+[
+  {"title":"Parcial 1: título breve","kind":"Parcial","unitCodes":["1","2"]},
+  {"title":"Evaluación Final Integradora","kind":"Final","unitCodes":["1","2"]}
+]
+[/HITOS]`;
+            const evaluationPlanFormatRule = includeEvaluationPlan
+                ? ' En [HITOS], entrega solo JSON válido, sin cercas de código ni explicaciones.'
+                : '';
             return `Actúa como diseñador curricular experto. Diseña únicamente el perfil y temario de la materia indicada; adapta la profundidad y cantidad de clases a su extensión.
 MATERIA: ${data.name}
 NIVEL: ${data.level}
@@ -23188,12 +23061,12 @@ PROHIBIDO incluir saludos, introducciones, despedidas, explicaciones fuera de fo
 0 Nombre de unidad
 0.1 Nombre de subunidad | Intro: Introducción de 2 oraciones.
 0.1.1 Nombre de clase | Objetivo: Verbo observable + aprendizaje concreto.
-[/TEMARIO]
+[/TEMARIO]${evaluationPlanInstructions}
 Opcionalmente, al final agrega:
 [BIBLIOGRAFIA]
 Título del libro o recurso | Autor | Año | Tipo (libro/articulo_cientifico/revista) | Qué temas de la materia cubre y por qué sirve | URL oficial solo si es verificable o dejar vacío
 [/BIBLIOGRAFIA]
-Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta códigos únicos: unidad con un nivel numérico, subunidad con dos y clase con tres. No agregues nada fuera de esas etiquetas.`;
+Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta códigos únicos: unidad con un nivel numérico, subunidad con dos y clase con tres.${evaluationPlanFormatRule} No agregues nada fuera de las etiquetas.`;
         }
 
         function readNewCourseFormData() {
@@ -23298,6 +23171,132 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             return course;
         }
 
+        function extractEvaluationPlanJsonCandidates(text) {
+            const source = String(text || '');
+            const candidates = [];
+            for (let start = 0; start < source.length; start++) {
+                if (source[start] !== '[') continue;
+                let firstContent = start + 1;
+                while (/\s/.test(source[firstContent] || '')) firstContent++;
+                if (source[firstContent] !== '{') continue;
+
+                let depth = 0;
+                let inString = false;
+                let escaped = false;
+                for (let index = start; index < source.length; index++) {
+                    const character = source[index];
+                    if (inString) {
+                        if (escaped) escaped = false;
+                        else if (character === '\\') escaped = true;
+                        else if (character === '"') inString = false;
+                        continue;
+                    }
+                    if (character === '"') inString = true;
+                    else if (character === '[') depth++;
+                    else if (character === ']') {
+                        depth--;
+                        if (depth === 0) {
+                            candidates.push(source.slice(start, index + 1));
+                            start = index;
+                            break;
+                        }
+                    }
+                }
+            }
+            return candidates;
+        }
+
+        function normalizeEvaluationUnitCode(code) {
+            return String(code === null || code === undefined ? '' : code).trim()
+                .replace(/^(?:unidad\s*|u)\s*/i, '')
+                .replace(/\s+/g, '')
+                .toLocaleLowerCase();
+        }
+
+        function parseEvaluationPlanFromCourseResponse(response, units) {
+            const taggedPlan = strictTag(response, 'HITOS');
+            const candidates = extractEvaluationPlanJsonCandidates(taggedPlan || response);
+            let parsedPlan = null;
+            for (const candidate of candidates) {
+                let parsed;
+                try {
+                    parsed = JSON.parse(candidate);
+                } catch (error) {
+                    continue;
+                }
+                if (!Array.isArray(parsed) || !parsed.length) continue;
+                const hasMilestoneFields = parsed.some(item => item && typeof item === 'object'
+                    && !Array.isArray(item)
+                    && ('title' in item || 'kind' in item || 'unitCodes' in item));
+                if (!hasMilestoneFields) continue;
+                parsedPlan = parsed;
+                break;
+            }
+
+            if (!parsedPlan) {
+                if (taggedPlan) throw new Error('El bloque [HITOS] debe contener un arreglo JSON válido de hitos.');
+                return [];
+            }
+
+            const unitsByCode = new Map((units || []).map(unit => [
+                normalizeEvaluationUnitCode(unit.code),
+                unit
+            ]));
+            const importedPlan = parsedPlan.map((item, index) => {
+                if (!item || typeof item !== 'object' || Array.isArray(item)
+                    || typeof item.title !== 'string' || !item.title.trim()
+                    || typeof item.kind !== 'string' || !Array.isArray(item.unitCodes)) {
+                    throw new Error(`El hito ${index + 1} necesita title, kind y unitCodes válidos.`);
+                }
+
+                const kindText = item.kind.trim().normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+                const kind = kindText.includes('final') ? 'Final'
+                    : kindText.includes('practica') ? 'Práctica Integradora'
+                        : kindText.includes('parcial') ? 'Parcial' : '';
+                if (!kind) throw new Error(`El tipo del hito "${item.title.trim()}" debe ser Parcial, Práctica Integradora o Final.`);
+
+                const unitIds = [];
+                item.unitCodes.forEach(code => {
+                    const unit = unitsByCode.get(normalizeEvaluationUnitCode(code));
+                    if (!unit) throw new Error(`No se encontró el código de unidad "${String(code).trim()}" del hito "${item.title.trim()}".`);
+                    if (unitIds.includes(unit.id)) throw new Error(`La unidad "${unit.code}" está repetida en el hito "${item.title.trim()}".`);
+                    unitIds.push(unit.id);
+                });
+                if (!unitIds.length) throw new Error(`El hito "${item.title.trim()}" debe incluir al menos una unidad.`);
+                return {
+                    id: createUniqueId('evaluation'),
+                    title: item.title.trim(),
+                    kind,
+                    unitIds,
+                    lessonCutoffId: ''
+                };
+            });
+
+            const finals = importedPlan.filter(item => item.kind === 'Final');
+            if (finals.length !== 1) throw new Error('El plan debe incluir exactamente un hito Final.');
+            const finalUnitIds = new Set(finals[0].unitIds);
+            if (finalUnitIds.size !== units.length || units.some(unit => !finalUnitIds.has(unit.id))) {
+                throw new Error('El hito Final debe incluir todas las unidades del temario.');
+            }
+
+            const partialCoverage = new Set();
+            importedPlan.filter(item => item.kind !== 'Final').forEach(milestone => {
+                milestone.unitIds.forEach(unitId => {
+                    if (partialCoverage.has(unitId)) {
+                        const unit = units.find(candidate => candidate.id === unitId);
+                        throw new Error(`La unidad "${unit?.code || unit?.name || unitId}" aparece en más de un hito no final.`);
+                    }
+                    partialCoverage.add(unitId);
+                });
+            });
+            if (partialCoverage.size && (partialCoverage.size !== units.length
+                || units.some(unit => !partialCoverage.has(unit.id)))) {
+                throw new Error('Los hitos no finales deben cubrir todas las unidades sin repetirlas.');
+            }
+            return importedPlan;
+        }
+
         function createCourseFromStrictResponse(data, rawText) {
             const cleaned = String(rawText || '').replace(/^```[a-z]*\s*|\s*```$/gi, '').trim();
             const syllabus = strictTag(cleaned, 'TEMARIO');
@@ -23354,6 +23353,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             course.units = Array.isArray(hierarchy?.units) ? hierarchy.units : [];
             course.lessons = Array.isArray(hierarchy?.lessons) ? hierarchy.lessons : [];
             if (!course.lessons.length) throw new Error('El temario no contiene clases válidas.');
+            course.evaluationPlan = parseEvaluationPlanFromCourseResponse(cleaned, course.units);
+            normalizeCourseEvaluationPlan(course);
             course.activeLessonId = course.lessons[0].id;
             const previousCourseId = notebook.activeCourseId;
             const studyPlanLink = applyPendingStudyPlanLink(course);
@@ -23483,7 +23484,10 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
         function describeCourseCreation(course) {
             const warning = course.bibliographyImportWarning || '';
             const teacherName = TEACHERS[course.teacherKey]?.name || 'Prof. Mateo';
-            return `Materia "${course.name}" creada y activada con ${course.lessons.length} clases. ${teacherName} fue asignado al salón; se guardaron ${course.bibliography.length} referencias bibliográficas.${warning}`;
+            const evaluationNotice = course.evaluationPlan.length
+                ? ` Se cargaron ${course.evaluationPlan.length} hitos de evaluación.`
+                : ' La respuesta no incluyó el bloque [HITOS]; esta materia quedó sin hitos.';
+            return `Materia "${course.name}" creada y activada con ${course.lessons.length} clases. ${teacherName} fue asignado al salón; se guardaron ${course.bibliography.length} referencias bibliográficas.${evaluationNotice}${warning}`;
         }
 
         function renderExternalAIQuickLinks(container, workspaceUrl = '') {
@@ -23539,8 +23543,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 'new-course-ai-response',
                 'new-course-v5-status',
                 copied
-                    ? 'Prompt copiado. Pega aquí la respuesta de IA y después aplícala a la materia.'
-                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
+                    ? 'Prompt copiado. Pega aquí la respuesta completa (temario e hitos) y después aplícala a la materia.'
+                    : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta completa cuando la tengas.',
                 ['new-course-v5-prompt']
             );
             const status = document.getElementById('new-course-v5-status');
@@ -26819,7 +26823,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                     </div>
                     <div class="v5-course-actions"><div class="advisor-actions"><button class="btn btn-amber-outline" id="btn-new-course-prompt" type="button" onclick="createCourseWithExternalPrompt()">📋 Generar y Copiar Prompt Estricto</button><button class="btn btn-ai" id="btn-new-course-internal" type="button" onclick="createCourseWithInternalAI()">✨ Crear Materia con IA Interna</button></div><div class="ai-quick-links" id="new-course-ai-shortcuts"></div></div>
                     <textarea id="new-course-v5-prompt" rows="6" readonly style="display:none" aria-label="Prompt estricto para crear materia"></textarea>
-                    <div class="v5-course-response"><label style="font-size:.83rem;font-weight:700">Pega aquí la respuesta de tu IA<textarea id="new-course-ai-response" rows="7" placeholder="[ALCANCE]...[/ALCANCE]&#10;[TEMARIO]...[/TEMARIO]"></textarea></label>
+                    <div class="v5-course-response"><label style="font-size:.83rem;font-weight:700">Pega aquí la respuesta de tu IA<textarea id="new-course-ai-response" rows="7" placeholder="[ALCANCE]...[/ALCANCE]&#10;[TEMARIO]...[/TEMARIO]&#10;[HITOS]&#10;[{&quot;title&quot;:&quot;Parcial 1&quot;,&quot;kind&quot;:&quot;Parcial&quot;,&quot;unitCodes&quot;:[&quot;1&quot;]},{&quot;title&quot;:&quot;Evaluación Final Integradora&quot;,&quot;kind&quot;:&quot;Final&quot;,&quot;unitCodes&quot;:[&quot;1&quot;]}]&#10;[/HITOS]"></textarea></label>
                     <button class="btn btn-cyan" type="button" onclick="buildCourseFromPastedAIResponse()">⚡ Armar Materia Automáticamente</button><div id="new-course-v5-status" class="exam-status" aria-live="polite"></div></div>`;
                 progression.parentElement.insertAdjacentElement('afterend', tools);
                 const oldCreate = document.querySelector('#new-course-form-actions button[onclick="createNewCourseAndGeneratePrompt()"]');
