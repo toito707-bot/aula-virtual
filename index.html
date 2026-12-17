@@ -4731,7 +4731,7 @@
             position: relative;
             z-index: 3;
             display: grid;
-            grid-template-columns: 250px minmax(0, 1fr);
+            grid-template-columns: 390px minmax(0, 1fr);
             align-items: stretch;
             gap: 18px;
         }
@@ -4739,10 +4739,12 @@
         .lobby-direction-block {
             min-height: 470px;
             position: relative;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            padding: 12px 14px 36px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: end;
+            justify-items: center;
+            gap: 12px;
+            padding: 58px 12px 24px;
             border: 1px solid #c7a98a;
             border-radius: 12px 12px 4px 4px;
             background:
@@ -4753,56 +4755,70 @@
         }
 
         .lobby-direction-block::before {
-            content: "DIRECCIÓN";
+            content: "PUERTAS SIEMPRE DISPONIBLES";
             position: absolute;
             left: 50%;
-            top: 16px;
+            top: 14px;
             transform: translateX(-50%);
-            padding: 6px 12px;
+            padding: 5px 9px;
             border: 2px solid #7d684e;
             border-radius: 3px;
             background: #f8f2df;
             color: #554634;
-            font-size: 0.72rem;
+            font-size: 0.64rem;
             font-weight: 900;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.08em;
             white-space: nowrap;
         }
 
-        .lobby-direction-door {
-            width: 210px;
-            min-height: 335px;
-            margin: 0 0 0;
+        .lobby-fixed-doors .subject-door {
+            flex: 0 1 auto;
+            width: 100%;
+            min-width: 0;
+            min-height: 340px;
+            margin: 0;
+            gap: 8px;
+            padding: 10px 8px 18px;
             border: 8px solid #3f4d5a;
             border-bottom-width: 12px;
             border-radius: 8px 8px 2px 2px;
         }
 
-        .lobby-direction-floor-plant {
-            width: 55px;
-            height: 72px;
-            position: absolute;
-            right: 8px;
-            bottom: 18px;
-            z-index: 4;
-            border-radius: 50% 50% 10% 10%;
-            background:
-                radial-gradient(ellipse at 25% 30%, #73a957 0 12px, transparent 13px),
-                radial-gradient(ellipse at 70% 24%, #91b96c 0 14px, transparent 15px),
-                radial-gradient(ellipse at 48% 52%, #4f8446 0 16px, transparent 17px),
-                linear-gradient(180deg, transparent 0 58%, #a66a43 59%);
+        .lobby-fixed-doors .subject-door:hover {
+            transform: none;
         }
 
-        .lobby-direction-floor-plant::after {
-            content: "";
-            position: absolute;
-            left: 10px;
-            right: 10px;
-            bottom: -2px;
-            height: 25px;
-            border: 4px solid #775038;
-            border-radius: 3px 3px 8px 8px;
-            background: #a66a43;
+        .lobby-fixed-doors .door-window {
+            flex-basis: 50px;
+            width: min(100%, 102px);
+            border-width: 5px;
+        }
+
+        .lobby-fixed-doors .door-room-number {
+            min-width: 0;
+            max-width: 100%;
+            padding: 4px 5px;
+            font-size: .64rem;
+            letter-spacing: .04em;
+            overflow-wrap: anywhere;
+        }
+
+        .lobby-fixed-doors .door-subject-name {
+            margin: 0 0 2px;
+            padding: 6px 7px;
+            font-size: .8rem;
+            line-height: 1.15;
+        }
+
+        .lobby-fixed-doors .door-enter-btn {
+            margin-bottom: 8px;
+            padding: 6px 5px;
+            font-size: .67rem;
+            line-height: 1.15;
+        }
+
+        .lobby-fixed-doors .library-door {
+            border-color: #052e16;
         }
 
         .lobby-corridor-stage {
@@ -4925,6 +4941,41 @@
             text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
             overflow-wrap: anywhere;
             box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.48), 0 3px 7px rgba(38, 25, 15, 0.28);
+        }
+
+        .door-study-plan {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            width: 100%;
+            min-width: 0;
+            padding: 5px 7px;
+            border: 1px solid rgba(125, 211, 252, .75);
+            border-radius: 5px;
+            background: rgba(240, 249, 255, .96);
+            color: #164e63;
+            font-size: .7rem;
+            font-weight: 800;
+            line-height: 1.2;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(15, 23, 42, .2);
+        }
+
+        .door-study-plan-name {
+            display: -webkit-box;
+            max-height: 2.4em;
+            overflow: hidden;
+            -webkit-box-orient: vertical;
+            -webkit-line-clamp: 2;
+            overflow-wrap: anywhere;
+        }
+
+        .door-study-plan small {
+            color: #475569;
+            font-size: .62rem;
+            font-weight: 700;
         }
 
         .door-teacher-label {
@@ -5097,7 +5148,7 @@
             }
 
             .lobby-navigation-row {
-                grid-template-columns: 220px minmax(0, 1fr);
+                grid-template-columns: 350px minmax(0, 1fr);
                 min-height: 430px;
             }
 
@@ -5105,8 +5156,7 @@
                 min-height: 430px;
             }
 
-            .lobby-direction-door {
-                width: 190px;
+            .lobby-fixed-doors .subject-door {
                 min-height: 310px;
             }
 
@@ -5248,11 +5298,14 @@
             }
 
             .lobby-direction-block {
-                min-height: 380px;
+                min-height: 360px;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px;
+                padding: 52px 10px 18px;
             }
 
-            .lobby-direction-door {
-                width: 220px;
+            .lobby-fixed-doors .subject-door {
+                min-height: 290px;
             }
 
             .lobby-corridor-stage {
@@ -6683,7 +6736,7 @@
         </div>
 
         <div class="lobby-navigation-row">
-            <aside class="lobby-direction-block" aria-label="Dirección">
+            <aside class="lobby-direction-block lobby-fixed-doors" aria-label="Puertas siempre disponibles">
                 <article class="subject-door director-entry-door lobby-direction-door">
                     <div class="door-window" aria-hidden="true"></div>
                     <div class="door-room-number">DIRECCIÓN</div>
@@ -6691,7 +6744,13 @@
                     <button class="btn director-entry-door-enter door-enter-btn" type="button"
                         onclick="enterDirectorRoom()">🚪 Entrar a Dirección</button>
                 </article>
-                <div class="lobby-direction-floor-plant" aria-hidden="true"></div>
+                <article class="subject-door library-door lobby-library-door">
+                    <div class="door-window" aria-hidden="true"></div>
+                    <div class="door-room-number">SALA DE LECTURA</div>
+                    <h2 class="door-subject-name">📚 Biblioteca e Investigación</h2>
+                    <button class="btn btn-cyan door-enter-btn" type="button"
+                        onclick="enterLibraryRoom()">🚪 Entrar a Biblioteca</button>
+                </article>
             </aside>
 
             <div class="lobby-corridor-stage">
@@ -12309,39 +12368,48 @@ ${objectiveHtml}
                 enterButton.textContent = '🚪 Entrar al salón';
                 const plan = notebook.studyPlans.find(item => item.id === course.studyPlanId);
                 const planItem = plan?.courses?.find(item => item.createdCourseId === course.id);
+                let planBadge = null;
+                if (plan) {
+                    door.classList.add('has-study-plan');
+                    door.dataset.studyPlanId = plan.id;
+                    planBadge = document.createElement('div');
+                    planBadge.className = 'door-study-plan';
+
+                    const planName = document.createElement('span');
+                    planName.className = 'door-study-plan-name';
+                    planName.textContent = `🗺️ ${plan.goalTopic || 'Plan de Estudio'}`;
+                    planBadge.appendChild(planName);
+
+                    const planDetails = [
+                        STUDY_PLAN_STRUCTURES[plan.structure]?.label,
+                        course.studyPlanPeriodLabel || planItem?.periodLabel
+                    ].filter(Boolean);
+                    if (planDetails.length) {
+                        const planMeta = document.createElement('small');
+                        planMeta.textContent = planDetails.join(' · ');
+                        planBadge.appendChild(planMeta);
+                    }
+                    planBadge.title = [plan.goalTopic || 'Plan de Estudio', ...planDetails].join(' · ');
+                    planBadge.setAttribute('aria-label', `Plan de Estudio: ${planBadge.title}`);
+                }
                 const prerequisiteState = plan && planItem ? getStudyPlanPrerequisiteState(plan, planItem) : { blocked: false };
+                const doorContents = [doorWindow, roomNumber, subjectName];
+                if (planBadge) doorContents.push(planBadge);
+                doorContents.push(teacherLabel);
                 if (prerequisiteState.blocked) {
                     enterButton.disabled = true;
                     enterButton.textContent = '🔒 Bloqueada por seriación';
                     const lock = document.createElement('p');
                     lock.className = 'plan-viewer-lock';
                     lock.textContent = `🔒 Requiere aprobar "${planItem.prerequisiteCourseName}" (mínimo 6.0)`;
-                    door.append(doorWindow, roomNumber, subjectName, teacherLabel, lock, enterButton);
-                } else {
-                    enterButton.addEventListener('click', () => enterCourseClass(course.id));
-                    door.append(doorWindow, roomNumber, subjectName, teacherLabel, enterButton);
+                    doorContents.push(lock);
                 }
+                if (!prerequisiteState.blocked) enterButton.addEventListener('click', () => enterCourseClass(course.id));
+                doorContents.push(enterButton);
+                door.append(...doorContents);
                 doorGrid.appendChild(door);
             });
 
-            const libraryDoor = document.createElement('article');
-            libraryDoor.className = 'subject-door library-door';
-            const libraryWindow = document.createElement('div');
-            libraryWindow.className = 'door-window';
-            libraryWindow.setAttribute('aria-hidden', 'true');
-            const libraryTitle = document.createElement('h2');
-            libraryTitle.className = 'door-subject-name';
-            libraryTitle.textContent = '📚 Biblioteca e Investigación';
-            const libraryHint = document.createElement('div');
-            libraryHint.className = 'door-room-number';
-            libraryHint.textContent = 'SALA DE LECTURA';
-            const libraryButton = document.createElement('button');
-            libraryButton.className = 'btn btn-cyan door-enter-btn';
-            libraryButton.type = 'button';
-            libraryButton.textContent = '🚪 Entrar a Biblioteca';
-            libraryButton.addEventListener('click', enterLibraryRoom);
-            libraryDoor.append(libraryWindow, libraryHint, libraryTitle, libraryButton);
-            doorGrid.appendChild(libraryDoor);
             renderStudyPlanCorkboard();
         }
 
@@ -22567,19 +22635,41 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         function linkUnassignedStudyPlanCoursesByName() {
             const linkedItems = [];
             const courses = Array.isArray(notebook.courses) ? notebook.courses : [];
-            (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).forEach(plan => {
+            const plans = Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [];
+            const planItemsByName = new Map();
+            plans.forEach(plan => {
+                (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
+                    const name = normalizeCourseOptionText(item.name);
+                    if (!name) return;
+                    const matches = planItemsByName.get(name) || [];
+                    matches.push({ planId: plan.id, item });
+                    planItemsByName.set(name, matches);
+                });
+            });
+
+            plans.forEach(plan => {
                 (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
                     const targetName = normalizeCourseOptionText(item.name);
-                    const course = (item.createdCourseId
+                    const matchingPlanItems = planItemsByName.get(targetName) || [];
+                    const samePlanItems = matchingPlanItems.filter(match => match.planId === plan.id);
+                    let course = (item.createdCourseId
                         ? courses.find(candidate => candidate.id === item.createdCourseId)
-                        : null) || (targetName
-                        ? courses.find(candidate =>
+                        : null);
+                    if (!course && targetName && samePlanItems.length === 1) {
+                        const samePlanCourses = courses.filter(candidate =>
                             candidate.studyPlanId === plan.id &&
                             normalizeCourseOptionText(candidate.name) === targetName
-                        ) || courses.find(candidate =>
-                            !candidate.studyPlanId && normalizeCourseOptionText(candidate.name) === targetName
-                        )
-                        : null);
+                        );
+                        if (samePlanCourses.length === 1) {
+                            course = samePlanCourses[0];
+                        } else if (samePlanCourses.length === 0 && matchingPlanItems.length === 1) {
+                            const unassignedCourses = courses.filter(candidate =>
+                                !candidate.studyPlanId &&
+                                normalizeCourseOptionText(candidate.name) === targetName
+                            );
+                            if (unassignedCourses.length === 1) course = unassignedCourses[0];
+                        }
+                    }
                     if (!course) return;
                     const previous = {
                         item,
