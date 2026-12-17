@@ -377,9 +377,10 @@
         body.expanded-cinema .bh-left {
             flex: 1 1 auto;
             min-width: 0;
+            flex-wrap: nowrap;
         }
 
-        body.expanded-cinema .bh-left > :not(#board-lesson-btn),
+        body.expanded-cinema .bh-left > :not(#board-lesson-btn):not(.expanded-class-controls),
         body.expanded-cinema .room-action-buttons > :not(#btn-room-expand),
         body.expanded-cinema .bh-right,
         body.expanded-cinema .lesson-context,
@@ -397,10 +398,62 @@
         }
 
         body.expanded-cinema #board-lesson-btn {
-            max-width: min(75vw, 900px);
+            max-width: min(45vw, 520px);
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap !important;
+        }
+
+        .expanded-class-controls {
+            display: none;
+        }
+
+        body.expanded-cinema .expanded-class-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex: 0 0 auto;
+        }
+
+        .expanded-control-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 32px;
+            min-height: 30px;
+            padding: 3px 7px;
+            border: 1px solid rgba(226, 232, 240, 0.22);
+            border-radius: 7px;
+            background: rgba(8, 15, 29, 0.48);
+            color: #e2e8f0;
+            font-size: 0.82rem;
+            cursor: pointer;
+        }
+
+        .expanded-control-btn:hover {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(125, 211, 252, 0.65);
+        }
+
+        .expanded-hand-btn {
+            border-color: rgba(245, 158, 11, 0.5);
+            color: #fde68a;
+        }
+
+        .expanded-speed-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 0 4px;
+            color: #cbd5e1;
+            font-size: 0.7rem;
+            white-space: nowrap;
+        }
+
+        .expanded-speed-control input {
+            width: 82px;
+            margin: 0;
+            accent-color: #38bdf8;
         }
 
         body.classroom-mode .topbar {
@@ -8867,6 +8920,21 @@
                             style="white-space:normal; text-align:left; line-height:1.25;">
                             📖 Clase actual
                         </button>
+                        <div class="expanded-class-controls" aria-label="Controles compactos de la clase">
+                            <button class="expanded-control-btn" type="button" onclick="navigateExpandedBlock(-1)"
+                                aria-label="Bloque anterior" title="Bloque anterior">⏮</button>
+                            <button class="expanded-control-btn" id="btn-expanded-play" type="button"
+                                onclick="toggleExpandedPlayback()" aria-label="Reanudar clase" title="Reanudar clase">▶</button>
+                            <button class="expanded-control-btn" type="button" onclick="navigateExpandedBlock(1)"
+                                aria-label="Bloque siguiente" title="Bloque siguiente">⏭</button>
+                            <button class="expanded-control-btn expanded-hand-btn" type="button"
+                                onclick="raiseHand()" aria-label="Levantar la mano" title="Levantar la mano">✋</button>
+                            <label class="expanded-speed-control" for="speed-range-expanded" title="Velocidad de voz">
+                                <span id="speed-val-expanded">1.0x</span>
+                                <input type="range" id="speed-range-expanded" min="0.65" max="1.35" step="0.05"
+                                    value="1.0" aria-label="Velocidad de voz">
+                            </label>
+                        </div>
                         <button class="b-btn" onclick="navigateLesson(1)" title="Siguiente clase del temario">Siguiente
                             clase ▶</button>
 
@@ -17635,10 +17703,28 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             window.speechSynthesis.speak(utterance);
         }
 
-        document.getElementById('speed-range').addEventListener('input', (e) => {
-            document.getElementById('speed-val').textContent =
-                `${parseFloat(e.target.value).toFixed(2).replace(/\.00$/, '.0').replace(/0$/, '')}x`;
+        function formatSpeechSpeed(value) {
+            return `${parseFloat(value).toFixed(2).replace(/\.00$/, '.0').replace(/0$/, '')}x`;
+        }
+
+        const mainSpeedRange = document.getElementById('speed-range');
+        const expandedSpeedRange = document.getElementById('speed-range-expanded');
+        const expandedSpeedLabel = document.getElementById('speed-val-expanded');
+        mainSpeedRange.addEventListener('input', (event) => {
+            const label = formatSpeechSpeed(event.target.value);
+            document.getElementById('speed-val').textContent = label;
+            if (expandedSpeedRange) expandedSpeedRange.value = event.target.value;
+            if (expandedSpeedLabel) expandedSpeedLabel.textContent = label;
         });
+        if (expandedSpeedRange) {
+            expandedSpeedRange.addEventListener('input', (event) => {
+                mainSpeedRange.value = event.target.value;
+                mainSpeedRange.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+            if (expandedSpeedLabel) {
+                expandedSpeedLabel.textContent = formatSpeechSpeed(expandedSpeedRange.value);
+            }
+        }
 
         /* =========================================================================
            8. MOTOR MATEMÁTICO HÍBRIDO Y CURSOR DE TIZA EN VIVO
@@ -18715,8 +18801,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return section;
         }
 
+        function setExpandedPlayButton(isPlaying, label) {
+            const button = document.getElementById('btn-expanded-play');
+            if (!button) return;
+            button.textContent = isPlaying ? '⏸' : '▶';
+            button.title = label;
+            button.setAttribute('aria-label', label);
+            button.setAttribute('aria-pressed', String(isPlaying));
+        }
+
         function updatePlayButtons() {
             const btn = document.getElementById('btn-class-play');
+            const expandedPlayButton = document.getElementById('btn-expanded-play');
             const stateBar = document.getElementById('teacher-state-bar');
             const walker = document.getElementById('board-teacher-walker');
             const teacher = TEACHERS[currentTeacherKey];
@@ -18746,6 +18842,38 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             } else {
                 btn.textContent = '▶ Iniciar Clase';
                 stateBar.textContent = '⏸ Listo para comenzar';
+            }
+            const expandedIsPlaying = appMode === 'dictation'
+                ? synth.speaking && !synth.paused
+                : classPlaying;
+            const expandedPlayLabel = appMode === 'dictation'
+                ? (synth.paused ? 'Reanudar dictado' : synth.speaking ? 'Pausar dictado' : dictStarted ? 'Continuar dictado' : 'Iniciar dictado')
+                : (classPlaying ? 'Pausar clase' : (classIsPaused || currentDynamicQuestion ? 'Reanudar clase' : 'Iniciar clase'));
+            if (expandedPlayButton) setExpandedPlayButton(expandedIsPlaying, expandedPlayLabel);
+        }
+
+        function navigateExpandedBlock(delta) {
+            if (appMode === 'dictation') {
+                if (delta < 0) dictationBack();
+                else dictationNext();
+                return;
+            }
+            stepClass(delta);
+        }
+
+        function toggleExpandedPlayback() {
+            if (appMode !== 'dictation') {
+                toggleClassPlay();
+                return;
+            }
+            if (synth.paused) {
+                synth.resume();
+                setExpandedPlayButton(true, 'Pausar dictado');
+            } else if (synth.speaking) {
+                synth.pause();
+                setExpandedPlayButton(false, 'Reanudar dictado');
+            } else {
+                dictationNext();
             }
         }
 
@@ -19121,8 +19249,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 keyBadge.style.display = 'none';
                 signBadge.style.display = 'none';
                 renderDictationBoard();
+                setExpandedPlayButton(true, 'Pausar dictado');
                 speakWithTeacher('Dictado finalizado, excelente trabajo.', {
-                    onEnd: () => { if (!classroomEntered) hideTeacherAtBoard(); }
+                    onEnd: () => {
+                        setExpandedPlayButton(false, 'Dictado completado');
+                        if (!classroomEntered) hideTeacherAtBoard();
+                    }
                 });
                 return;
             }
@@ -19153,9 +19285,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             renderDictationBoard();
             const btnNext = document.getElementById('btn-dict-next');
             btnNext.textContent = '🔊 Dictando...';
+            setExpandedPlayButton(true, 'Pausar dictado');
             speakWithTeacher(processed.spoken, {
                 pointToBoard: true,
-                onEnd: () => { btnNext.textContent = '▶ Siguiente (Espacio)'; }
+                onEnd: () => {
+                    btnNext.textContent = '▶ Siguiente (Espacio)';
+                    setExpandedPlayButton(false, dictIndex < dictChunks.length ? 'Continuar dictado' : 'Dictado completado');
+                }
             });
         }
 
@@ -19175,6 +19311,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!classroomEntered) hideTeacherAtBoard();
             dictStarted = false;
             dictIndex = 0;
+            setExpandedPlayButton(false, 'Iniciar dictado');
             prepareDictationChunks();
         }
 
