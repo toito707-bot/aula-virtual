@@ -20125,25 +20125,30 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return (starts.length ? visible.slice(0, Math.min(...starts)) : visible).trim();
         }
 
-        function getPhase2ReferenceExampleText(phase2Text) {
+        function getPhase2ReferenceContent(phase2Text) {
             const visible = String(phase2Text || '')
                 .replace(/\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/gi, '')
                 .trim();
-            const exampleHeading = /^(#{1,6})\s+Paso\s*3\.\s*Ejemplo real resuelto\s*$/im.exec(visible);
-            if (!exampleHeading) return '';
-
-            const headingLevel = exampleHeading[1].length;
-            const followingHeadings = /^(#{1,6})\s+.+$/gm;
-            followingHeadings.lastIndex = exampleHeading.index + exampleHeading[0].length;
-            let endIndex = visible.length;
-            let nextHeading;
-            while ((nextHeading = followingHeadings.exec(visible))) {
-                if (nextHeading[1].length <= headingLevel) {
-                    endIndex = nextHeading.index;
-                    break;
+            const sectionPatterns = [
+                /^(#{1,6})\s+Paso\s*3\.\s*Ejemplo real resuelto\s*$/im,
+                /^(#{1,6})\s+Paso\s*4\.\s*Ahora te toca: caso nuevo\s*$/im
+            ];
+            return sectionPatterns.map(pattern => {
+                const heading = pattern.exec(visible);
+                if (!heading) return '';
+                const headingLevel = heading[1].length;
+                const followingHeadings = /^(#{1,6})\s+.+$/gm;
+                followingHeadings.lastIndex = heading.index + heading[0].length;
+                let endIndex = visible.length;
+                let nextHeading;
+                while ((nextHeading = followingHeadings.exec(visible))) {
+                    if (nextHeading[1].length <= headingLevel) {
+                        endIndex = nextHeading.index;
+                        break;
+                    }
                 }
-            }
-            return visible.slice(exampleHeading.index, endIndex).trim();
+                return visible.slice(heading.index, endIndex).trim();
+            }).filter(Boolean).join('\n\n');
         }
 
         function getPhase2QuestionExplanation(answerKey, questionNumber) {
@@ -20234,8 +20239,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const questions = parsePhase2Challenge(lesson);
 
             const answers = new Array(questions.length).fill('');
-            const exampleText = getPhase2ReferenceExampleText(lesson.phase2)
-                || 'No se encontró el ejemplo práctico en esta Fase 2.';
+            const referenceText = getPhase2ReferenceContent(lesson.phase2)
+                || 'No se encontró el ejemplo práctico ni el caso nuevo en esta Fase 2.';
             let index = 0;
             let referenceExpanded = true;
 
@@ -20248,7 +20253,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 summary.textContent = '📌 Ejemplo y caso de referencia · Mostrar / ocultar';
                 const content = document.createElement('div');
                 content.className = 'phase2-example-text';
-                content.innerHTML = exampleText.split(/\r?\n/).map(line => line.trim()
+                content.innerHTML = referenceText.split(/\r?\n/).map(line => line.trim()
                     ? `<div class="phase2-example-line">${formatMarkdownLine(normalizeExternalMathMarkup(line))}</div>`
                     : '<div class="phase2-example-spacer"></div>').join('');
                 reference.append(summary, content);
