@@ -19534,6 +19534,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function buildPhase2ChallengeRenewalPrompt(lesson) {
+            const course = getActiveCourse();
             const phase2 = String(lesson.phase2 || '');
             const challengeStart = findPhase2ChallengeStart(phase2);
             const stepsTwoAndThree = (challengeStart >= 0 ? phase2.slice(0, challengeStart) : phase2).trim();
@@ -19542,12 +19543,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 Materia: ${getActiveCourse()?.name || ''}
 Título de la clase: ${lesson.title || ''}
 Objetivo de la clase: ${lesson.objective || '(sin objetivo registrado)'}
+${teacherTeachingStylePromptContext(course)}
 ${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInstructions}\n` : ''}
 
 CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
 ${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
 
-Escribe un nuevo bloque titulado exactamente "## Paso 4. Reto Autocalificable", con exactamente 4 preguntas nuevas de opción múltiple numeradas "1." a "4.". Cada pregunta debe tener tres opciones, cada una en su propia línea y con el formato "A) ...", "B) ..." y "C) ...". Basa los reactivos en el contexto de los Pasos 2 y 3, con preguntas y escenarios distintos a los retos anteriores. No muestres respuestas correctas fuera de la clave.
+Escribe un nuevo bloque titulado exactamente "## Paso 4. Reto Autocalificable", con exactamente 4 preguntas nuevas de opción múltiple numeradas "1." a "4.". Cada pregunta debe tener tres opciones, cada una en su propia línea y con el formato "A) ...", "B) ..." y "C) ...". Basa los reactivos en el contexto de los Pasos 2 y 3, con preguntas y escenarios distintos a los retos anteriores. Aplica la personalidad del profesor en la redacción de consignas y explicaciones, sin alterar los conceptos evaluados, la respuesta correcta ni el formato. No muestres respuestas correctas fuera de la clave.
 
 Al final agrega exactamente un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] con este formato:
 [CLAVE_OCULTA]
@@ -20427,7 +20429,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             }
             const course = getActiveCourse();
             const lesson = getActiveLesson();
-            const teacher = TEACHERS[currentTeacherKey];
+            const teacher = TEACHERS[course?.teacherKey] || TEACHERS[currentTeacherKey] || TEACHERS.mateo;
             const student = notebook.studentProfile;
             const currentBlock = submission.participationType === 'explain_better'
                 ? getDoubtFocusedBoardContext()
@@ -20460,7 +20462,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             } else {
                 finalInstruction = `MENSAJE DEL ESTUDIANTE: "${msg}"\nExplica claramente cómo se conecta con el punto actual.`;
             }
-            const prompt = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Adapta la claridad, profundidad y ejemplos al perfil de aprendizaje, sin salirte de la duda ni alargar la respuesta. Dirígete usando literalmente {Nombre} cada vez que hables a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\n\n${sections.join('\n\n')}\n\n${finalInstruction}`;
+            const prompt = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Adapta la claridad, profundidad y ejemplos al perfil de aprendizaje, sin salirte de la duda ni alargar la respuesta. Dirígete usando literalmente {Nombre} cada vez que hables a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\n\n${sections.join('\n\n')}\n\n${finalInstruction}`;
             lastCopiedDoubtPrompt = prompt;
             let copied = true;
             try {
@@ -26073,7 +26075,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
         function buildDynamicBankPrompt() {
             const course = getActiveCourse();
             const lesson = getActiveLesson();
-            return `Devuelve ÚNICAMENTE un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO] con 6 a 8 preguntas sobre esta clase. No escribas diálogo ni saludos. Ancla cada pregunta a conceptos que aparecen literalmente en la explicación. Alterna opcion_multiple y respuesta_corta. Usa exactamente estos campos en líneas separadas, sin corchetes: ANCLA: término explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: letra o respuesta esperada; CONCEPTOS: términos separados por comas; PISTA: pista breve; RETRO_BIEN: explicación; RETRO_MAL: explicación. Inicia cada registro con ANCLA: en una línea nueva, separa los registros con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Evita preguntas sobre contenido no explicado.\nMateria: ${course.name}\nUnidad y subunidad: ${getLessonHierarchy(course, lesson).unit?.name || ''} / ${getLessonHierarchy(course, lesson).subunit?.name || ''}\nClase: ${lesson.title}\nObjetivo: ${lesson.objective || ''}\nFase 1:\n${lesson.phase1 || '(sin explicación guardada)'}`;
+            return `Devuelve ÚNICAMENTE un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO] con 6 a 8 preguntas sobre esta clase.${teacherTeachingStylePromptContext(course)}\nNo escribas diálogo ni saludos. Ancla cada pregunta a conceptos que aparecen literalmente en la explicación. Alterna opcion_multiple y respuesta_corta. Aplica la personalidad del profesor con discreción en la redacción de PREGUNTA, PISTA, RETRO_BIEN y RETRO_MAL, sin cambiar los conocimientos evaluados ni las respuestas correctas. Usa exactamente estos campos en líneas separadas, sin corchetes: ANCLA: término explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: letra o respuesta esperada; CONCEPTOS: términos separados por comas; PISTA: pista breve; RETRO_BIEN: explicación; RETRO_MAL: explicación. Inicia cada registro con ANCLA: en una línea nueva, separa los registros con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Evita preguntas sobre contenido no explicado.\nMateria: ${course.name}\nUnidad y subunidad: ${getLessonHierarchy(course, lesson).unit?.name || ''} / ${getLessonHierarchy(course, lesson).subunit?.name || ''}\nClase: ${lesson.title}\nObjetivo: ${lesson.objective || ''}\nFase 1:\n${lesson.phase1 || '(sin explicación guardada)'}`;
         }
 
         function saveDynamicBankFromModal() {
