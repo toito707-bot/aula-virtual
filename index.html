@@ -2428,6 +2428,7 @@
             display: flex;
             flex: 1;
             min-height: 0;
+            min-width: 0;
             overflow-y: auto;
             overscroll-behavior: contain;
             gap: 14px;
@@ -2438,6 +2439,11 @@
                 linear-gradient(rgba(85, 154, 205, 0.16) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(85, 154, 205, 0.16) 1px, transparent 1px);
             background-size: 22px 22px;
+        }
+
+        #modal-syllabus .syllabus-paper > * {
+            min-width: 0;
+            max-width: 100%;
         }
 
         #modal-syllabus .archive-panel {
@@ -2457,17 +2463,49 @@
 
         #modal-syllabus .syllabus-manager-toolbar {
             display: grid;
-            grid-template-columns: auto minmax(220px, 1fr) repeat(6, max-content);
-            align-items: center;
-            gap: 8px;
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            align-items: start;
+            gap: 10px;
             padding: 10px;
             border: 1px solid #c4d5e4;
             border-radius: 12px;
             background: rgba(255, 255, 255, 0.82);
         }
 
-        #modal-syllabus .syllabus-manager-toolbar .std-select {
+        #modal-syllabus .syllabus-course-picker {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+
+        #modal-syllabus .syllabus-course-picker label {
+            white-space: nowrap;
+        }
+
+        #modal-syllabus .syllabus-course-picker .std-select {
+            width: 100%;
+            min-width: 0;
             min-height: 38px;
+        }
+
+        #modal-syllabus .syllabus-manager-actions {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+            min-width: 0;
+        }
+
+        #modal-syllabus .syllabus-manager-actions .btn {
+            width: 100%;
+            min-width: 0;
+            min-height: 40px;
+            padding: 7px 8px;
+            line-height: 1.2;
+            text-align: center;
+            white-space: normal;
+            overflow-wrap: anywhere;
         }
 
         #modal-syllabus .course-profile-grid {
@@ -2578,6 +2616,40 @@
             background: rgba(255, 255, 255, 0.94);
         }
 
+        #modal-syllabus .course-profile-summary {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 28px;
+            color: #166534;
+            font-weight: 800;
+            cursor: pointer;
+            list-style: none;
+        }
+
+        #modal-syllabus .course-profile-summary::-webkit-details-marker {
+            display: none;
+        }
+
+        #modal-syllabus .course-profile-summary::after {
+            content: "▸";
+            margin-left: auto;
+            color: #166534;
+            font-size: 1.1rem;
+        }
+
+        #modal-syllabus #course-profile-panel[open] .course-profile-summary::after {
+            content: "▾";
+        }
+
+        #modal-syllabus #course-profile-panel[open] .course-profile-summary {
+            margin-bottom: 10px;
+        }
+
+        #modal-syllabus .course-profile-content {
+            display: grid;
+            gap: 10px;
+        }
         .course-bibliography-details {
             margin-top: 10px;
             padding: 9px 10px;
@@ -4984,12 +5056,11 @@
             }
 
             #modal-syllabus .syllabus-manager-toolbar {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
+                grid-template-columns: minmax(0, 1fr);
             }
 
-            #modal-syllabus .syllabus-manager-toolbar label,
-            #modal-syllabus .syllabus-manager-toolbar .std-select {
-                grid-column: auto;
+            #modal-syllabus .syllabus-manager-actions {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
             }
 
             #modal-new-course #new-course-form,
@@ -4999,6 +5070,20 @@
         }
 
         @media (max-width: 620px) {
+
+            #modal-syllabus .syllabus-course-picker {
+                grid-template-columns: minmax(0, 1fr);
+                gap: 5px;
+            }
+
+            #modal-syllabus .syllabus-manager-actions {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            #modal-syllabus .syllabus-manager-actions .btn {
+                min-height: 44px;
+                font-size: 0.78rem;
+            }
 
             .subject-lobby::before,
             .subject-lobby::after {
@@ -5416,6 +5501,71 @@
             font-size: .8rem;
             font-weight: 700;
             color: #dbeafe;
+        }
+
+        .advisor-plan-field,
+        .new-course-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-help-heading {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .advisor-plan-field .field-help-heading label {
+            display: block;
+            flex: 1;
+            margin: 0;
+        }
+
+        .new-course-field .field-help-heading label {
+            display: block !important;
+            flex: 1;
+            margin: 0;
+        }
+
+        .field-help-toggle {
+            display: inline-grid;
+            place-items: center;
+            flex: 0 0 24px;
+            width: 24px;
+            height: 24px;
+            padding: 0;
+            border: 1px solid rgba(125, 211, 252, .65);
+            border-radius: 50%;
+            background: rgba(14, 165, 233, .14);
+            color: #bae6fd;
+            font-size: .78rem;
+            font-weight: 800;
+            line-height: 1;
+            cursor: pointer;
+        }
+
+        .field-help-toggle:hover,
+        .field-help-toggle:focus-visible,
+        .field-help-toggle[aria-expanded="true"] {
+            background: rgba(14, 165, 233, .32);
+            outline: 2px solid rgba(125, 211, 252, .55);
+            outline-offset: 2px;
+        }
+
+        .field-help-popover {
+            padding: 8px 10px;
+            border: 1px solid rgba(125, 211, 252, .35);
+            border-radius: 8px;
+            background: #0b1528;
+            color: #dbeafe;
+            font-size: .78rem;
+            font-weight: 400;
+            line-height: 1.45;
+        }
+
+        .field-help-popover[hidden] {
+            display: none;
         }
 
         .advisor-plan-form .full {
@@ -8142,21 +8292,27 @@
 
                 <!-- SECCIÓN 2: SELECTOR DE MATERIA / CUADERNO -->
                 <div id="course-manager-row" class="syllabus-manager-toolbar">
-                    <label style="font-size:0.83rem; font-weight:700;">📘 Materia:</label>
-                    <select id="course-select" class="std-select" style="flex:1; min-width:180px;"
-                        onchange="changeActiveCourse(this.value)"></select>
-                    <button class="btn" onclick="createNewCoursePrompt()">+ Nueva Materia</button>
-                    <button class="btn" type="button" onclick="deleteActiveCourse()"
-                        style="border-color:#ef4444; color:#fca5a5;"
-                        title="Elimina la materia seleccionada, sus clases y exámenes">🗑 Eliminar materia</button>
-                    <button class="btn" onclick="openHierarchyEditor('unit')">+ Unidad</button>
-                    <button class="btn" onclick="openHierarchyEditor('subunit')">+ Subunidad</button>
-                    <button class="btn" onclick="toggleBulkSyllabusBox()">📋 Pegar Temario Completo</button>
-                    <button class="btn btn-syllabus" onclick="addSingleLessonPrompt()">+ Agregar clase</button>
+                    <div class="syllabus-course-picker">
+                        <label for="course-select" style="font-size:0.83rem; font-weight:700;">📘 Materia:</label>
+                        <select id="course-select" class="std-select"
+                            onchange="changeActiveCourse(this.value)"></select>
+                    </div>
+                    <div class="syllabus-manager-actions">
+                        <button class="btn" type="button" onclick="createNewCoursePrompt()">+ Nueva Materia</button>
+                        <button class="btn" type="button" onclick="deleteActiveCourse()"
+                            style="border-color:#ef4444; color:#fca5a5;"
+                            title="Elimina la materia seleccionada, sus clases y exámenes">🗑 Eliminar materia</button>
+                        <button class="btn" type="button" onclick="openHierarchyEditor('unit')">+ Unidad</button>
+                        <button class="btn" type="button" onclick="openHierarchyEditor('subunit')">+ Subunidad</button>
+                        <button class="btn" type="button" onclick="toggleBulkSyllabusBox()">📋 Pegar Temario Completo</button>
+                        <button class="btn btn-syllabus" type="button" onclick="addSingleLessonPrompt()">+ Agregar clase</button>
+                    </div>
                 </div>
 
-                <div id="course-profile-panel" class="info-box" style="border-color:rgba(52,211,153,0.45);">
-                    <strong style="display:block; margin-bottom:8px; color:#166534;">🎯 Perfil de la materia</strong>
+                <details id="course-profile-panel" class="info-box"
+                    style="border-color:rgba(52,211,153,0.45);">
+                    <summary class="course-profile-summary">🎯 Perfil de la materia</summary>
+                    <div class="course-profile-content">
                     <div class="course-profile-grid">
                         <label>Modalidad de materia
                             <select id="course-profile-mode" class="std-select">
@@ -8267,7 +8423,8 @@
                         <button class="btn btn-syllabus" type="button" onclick="saveCourseProfile()">💾 Guardar
                             perfil</button>
                     </div>
-                </div>
+                    </div>
+                </details>
 
                 <!-- CAJA DESPLEGABLE PARA PEGAR TEMARIO COMPLETO -->
                 <div id="bulk-syllabus-box" class="info-box" style="display:none; border-color:rgba(52,211,153,0.45);">
@@ -8588,8 +8745,14 @@
                     <label style="font-size:0.83rem; font-weight:600;">Nombre de la materia:
                         <input type="text" id="new-course-name" placeholder="Ej. Química">
                     </label>
-                    <label style="font-size:0.83rem; font-weight:600;">Nivel educativo:
-                        <select id="new-course-level" class="std-select">
+                    <div class="new-course-field">
+                        <div class="field-help-heading">
+                            <label for="new-course-level" style="font-size:0.83rem; font-weight:600;">Nivel educativo:</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre el nivel educativo de la materia"
+                                aria-expanded="false" aria-controls="new-course-level-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
+                        <select id="new-course-level" class="std-select" aria-describedby="new-course-level-hint">
                             <option value="">Selecciona el nivel</option>
                             <option value="Primaria">Primaria</option>
                             <option value="Secundaria">Secundaria</option>
@@ -8601,11 +8764,19 @@
                             <option value="Doctorado">Doctorado</option>
                             <option value="Otro">Otro nivel</option>
                         </select>
-                    </label>
-                    <label style="font-size:0.83rem; font-weight:600;">Grado, año, semestre o detalle (si eliges «Otro»,
-                        especifica):
+                        <small id="new-course-level-hint" style="font-weight:400;">Se aplica solo a esta materia. Si viene de un Plan de Estudio, puedes cambiarlo aquí.</small>
+                        <div id="new-course-level-help" class="field-help-popover" role="tooltip" hidden>Indica la etapa educativa de esta materia. No es el nivel general del estudiante ni la profundidad conceptual del plan.</div>
+                    </div>
+                    <div class="new-course-field">
+                        <div class="field-help-heading">
+                            <label for="new-course-level-detail" style="font-size:0.83rem; font-weight:600;">Grado, año, semestre o detalle (si eliges «Otro», especifica):</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre el detalle del nivel"
+                                aria-expanded="false" aria-controls="new-course-level-detail-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
                         <input type="text" id="new-course-level-detail" placeholder="Ej. segundo semestre, 3.er año">
-                    </label>
+                        <div id="new-course-level-detail-help" class="field-help-popover" role="tooltip" hidden>Especifica el grado, año o semestre de esta materia. Si elegiste «Otro», describe aquí ese nivel.</div>
+                    </div>
                     <label style="font-size:0.83rem; font-weight:600;">Idioma a aprender (opcional):
                         <select id="new-course-target-language" class="std-select">
                             <option value="">No es una materia de idioma</option>
@@ -8640,9 +8811,15 @@
                         </div>
                         <div id="diagnostic-status" class="exam-status" aria-live="polite"></div>
                     </section>
-                    <label style="font-size:0.83rem; font-weight:600;">País (opcional):
+                    <div class="new-course-field">
+                        <div class="field-help-heading">
+                            <label for="new-course-country" style="font-size:0.83rem; font-weight:600;">País (opcional):</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre el país de la materia"
+                                aria-expanded="false" aria-controls="new-course-country-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
                         <input type="text" id="new-course-country" list="new-course-country-options"
-                            placeholder="Ej. México">
+                            placeholder="Ej. México" aria-describedby="new-course-country-hint">
                         <datalist id="new-course-country-options">
                             <option value="México"></option>
                             <option value="Estados Unidos"></option>
@@ -8652,11 +8829,21 @@
                             <option value="Chile"></option>
                             <option value="Perú"></option>
                         </datalist>
-                    </label>
-                    <label style="font-size:0.83rem; font-weight:600;">Plan curricular o institución (opcional):
+                        <small id="new-course-country-hint" style="font-weight:400;">Indica el país cuyo enfoque curricular quieres para esta materia; no se deduce del objetivo general del plan.</small>
+                        <div id="new-course-country-help" class="field-help-popover" role="tooltip" hidden>Este dato se aplica solo a la materia actual. Déjalo vacío si no necesitas alinearla a un país en particular.</div>
+                    </div>
+                    <div class="new-course-field">
+                        <div class="field-help-heading">
+                            <label for="new-course-curriculum" style="font-size:0.83rem; font-weight:600;">Plan curricular o institución (opcional):</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre plan curricular o institución"
+                                aria-expanded="false" aria-controls="new-course-curriculum-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
                         <input type="text" id="new-course-curriculum"
-                            placeholder="Ej. currículo general, UNAM, programa estatal">
-                    </label>
+                            placeholder="Ej. currículo general, UNAM, programa estatal" aria-describedby="new-course-curriculum-hint">
+                        <small id="new-course-curriculum-hint" style="font-weight:400;">Se usa para esta materia; si no lo especificas, el prompt pedirá un enfoque general.</small>
+                        <div id="new-course-curriculum-help" class="field-help-popover" role="tooltip" hidden>Escribe el nombre del programa o institución solo si quieres que esta materia siga ese currículo concreto. No se comparte automáticamente con las demás materias del plan.</div>
+                    </div>
                     <div>
                         <label for="new-course-profile-scope" style="font-size:0.83rem; font-weight:600;">Alcance de la materia (opcional):</label>
                         <div class="voice-dictation-control-row">
@@ -8759,16 +8946,63 @@
                             <option>Nivel avanzado</option>
                         </select>
                     </label>
-                    <label>¿Hasta qué nivel quieres llegar?
-                        <select id="plan-depth" class="std-select">
+                    <div class="advisor-plan-field">
+                        <div class="field-help-heading">
+                            <label for="plan-depth">Profundidad conceptual objetivo</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre profundidad conceptual"
+                                aria-expanded="false" aria-controls="plan-depth-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
+                        <select id="plan-depth" class="std-select" aria-describedby="plan-depth-hint">
                             <option>Comprensión general y divulgación</option>
-                            <option>Bachillerato / Preparatoria</option>
-                            <option>Universidad / Licenciatura</option>
-                            <option>Posgrado / Investigación</option>
+                            <option>Fundamentos</option>
+                            <option>Nivel intermedio</option>
+                            <option>Avanzado / investigación</option>
                         </select>
-                    </label>
-                    <label>Estructura
-                        <select id="plan-structure" class="std-select" onchange="updateStudyPlanDurationOptions()">
+                        <small id="plan-depth-hint" style="font-weight:400;">Indica la complejidad que buscas; no reemplaza el nivel educativo de las materias.</small>
+                        <div id="plan-depth-help" class="field-help-popover" role="tooltip" hidden>Esta opción guía qué tan profundo y complejo será el contenido del plan. Para indicar primaria, secundaria u otro nivel escolar, usa «Nivel educativo de referencia».</div>
+                    </div>
+                    <div class="advisor-plan-field">
+                        <div class="field-help-heading">
+                            <label for="plan-education-level">Nivel educativo de referencia para las materias</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre nivel educativo del plan"
+                                aria-expanded="false" aria-controls="plan-education-level-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
+                        <select id="plan-education-level" class="std-select" aria-describedby="plan-education-level-hint">
+                            <option value="">Sin definir o varía según la materia</option>
+                            <option value="Primaria">Primaria</option>
+                            <option value="Secundaria">Secundaria</option>
+                            <option value="Bachillerato / Preparatoria">Bachillerato / Preparatoria</option>
+                            <option value="Universidad / Licenciatura">Universidad / Licenciatura</option>
+                            <option value="Ingeniería">Ingeniería</option>
+                            <option value="Técnico / Formación profesional">Técnico / Formación profesional</option>
+                            <option value="Posgrado / Maestría">Posgrado / Maestría</option>
+                            <option value="Doctorado">Doctorado</option>
+                            <option value="Otro">Otro nivel</option>
+                        </select>
+                        <small id="plan-education-level-hint" style="font-weight:400;">Se usa como referencia para las materias propuestas; puedes cambiar el nivel al crear cada materia. Déjalo vacío si el plan combina niveles.</small>
+                        <div id="plan-education-level-help" class="field-help-popover" role="tooltip" hidden>Este nivel se usa como referencia para que la IA proponga las materias. No es el nivel personal del estudiante ni limita cambios posteriores en cada materia.</div>
+                    </div>
+                    <div class="advisor-plan-field">
+                        <div class="field-help-heading">
+                            <label for="plan-education-level-detail">Detalle del nivel (si eliges «Otro»)</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre el detalle del nivel educativo"
+                                aria-expanded="false" aria-controls="plan-education-level-detail-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
+                        <input id="plan-education-level-detail" type="text" placeholder="Ej. educación comunitaria">
+                        <div id="plan-education-level-detail-help" class="field-help-popover" role="tooltip" hidden>Completa este campo solo si seleccionaste «Otro» en el nivel educativo de referencia; describe el nivel que la IA debe tomar como guía.</div>
+                    </div>
+                    <div class="advisor-plan-field">
+                        <div class="field-help-heading">
+                            <label for="plan-structure">Estructura</label>
+                            <button class="field-help-toggle" type="button" aria-label="Ayuda sobre estructura del plan"
+                                aria-expanded="false" aria-controls="plan-structure-help"
+                                onclick="toggleFieldHelp(this)">?</button>
+                        </div>
+                        <select id="plan-structure" class="std-select" onchange="updateStudyPlanDurationOptions()"
+                            aria-describedby="plan-structure-hint">
                             <option value="estudio_personal">Estudio personal</option>
                             <option value="curso">Curso</option>
                             <option value="diplomado">Diplomado</option>
@@ -8776,12 +9010,20 @@
                             <option value="carrera">Carrera / Licenciatura</option>
                             <option value="maestria">Maestría / Posgrado</option>
                         </select>
-                    </label>
-                    <label><span id="plan-duration-label">Duración / etapas libres</span>
+                        <small id="plan-structure-hint" style="font-weight:400;">Organiza las etapas del plan; el nivel escolar se indica por separado.</small>
+                        <div id="plan-structure-help" class="field-help-popover" role="tooltip" hidden>Describe el formato general y la secuencia temporal del plan. No sustituye el nivel educativo de referencia.</div>
+                    </div>
+                    <label for="plan-duration"><span id="plan-duration-label">Duración / etapas libres</span>
                         <select id="plan-duration" class="std-select"></select>
                     </label>
                     <div class="full">
-                        <label for="plan-use">¿Para qué lo vas a usar? (opcional)</label>
+                        <div class="advisor-plan-field">
+                            <div class="field-help-heading">
+                                <label for="plan-use">¿Para qué lo vas a usar? (opcional)</label>
+                                <button class="field-help-toggle" type="button" aria-label="Ayuda sobre el uso práctico del plan"
+                                    aria-expanded="false" aria-controls="plan-use-help"
+                                    onclick="toggleFieldHelp(this)">?</button>
+                            </div>
                         <div class="voice-dictation-control-row">
                             <textarea id="plan-use" class="voice-dictation-input" rows="2" autocomplete="off"
                                 autocorrect="off" spellcheck="true" data-form-type="other"
@@ -8792,6 +9034,9 @@
                         </div>
                         <div id="plan-use-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
                             🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
+                        </div>
+                        <small style="font-weight:400;">Describe el enfoque general. El país y currículo oficial, si se necesitan, se indican en cada materia.</small>
+                            <div id="plan-use-help" class="field-help-popover" role="tooltip" hidden>Escribe el objetivo o enfoque transversal que la IA debe considerar al proponer las materias. Por ejemplo, «especializarme en geología de México». Esto no fija automáticamente el país ni el currículo oficial de cada materia.</div>
                         </div>
                     </div>
                     <label class="full" style="display:flex; align-items:center; gap:8px;">
@@ -9715,6 +9960,18 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             return 'libro';
         }
 
+        const COURSE_EDUCATION_LEVELS = [
+            'Primaria',
+            'Secundaria',
+            'Bachillerato / Preparatoria',
+            'Universidad / Licenciatura',
+            'Ingeniería',
+            'Técnico / Formación profesional',
+            'Posgrado / Maestría',
+            'Doctorado',
+            'Otro'
+        ];
+
         const STUDY_PLAN_STRUCTURES = {
             estudio_personal: { label: 'Estudio personal', period: 'Etapa', min: 1, max: 4, duration: 'etapas libres' },
             curso: { label: 'Curso', period: 'Módulo', min: 1, max: 4, duration: 'módulos (semanas)' },
@@ -9778,12 +10035,27 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 ? formatItems(items.slice(currentIndex + 1))
                 : formatItems(items.filter(({ item }) => (Number(item.period) || 1) > currentPeriod));
             const structureLabel = STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal';
+            const planEducationLevel = [
+                plan.educationLevel || '',
+                plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
+            ].filter(Boolean).join(' — ');
+            const enhancedPlanContext = plan.studyPlanSchemaVersion >= 2
+                ? `
+Nivel educativo de referencia del plan: ${planEducationLevel || 'No definido; respeta el nivel indicado para esta materia'}
+Profundidad conceptual objetivo: ${plan.targetDepth || 'No indicada'}
+Enfoque o uso general del plan: ${plan.practicalUse || 'No indicado'}
+Nivel indicado para esta materia: ${course.level || 'No indicado'}
+País indicado para esta materia: ${course.country || 'No especificado; no lo infieras del enfoque general'}
+Plan curricular o institución de esta materia: ${course.curriculum || 'No especificado; no lo infieras del enfoque general'}
+Usa el enfoque general como contexto, pero respeta los datos específicos de esta materia. No conviertas el enfoque geográfico en país o currículo oficial si no se indicó en esta materia.`
+                : '';
             return `PLAN CURRICULAR
 Plan: ${plan.goalTopic || 'Plan de Estudio'} · ${structureLabel} de ${plan.durationLabel || 'duración flexible'}
+${enhancedPlanContext ? `\n${enhancedPlanContext}` : ''}
 Grupo/periodo de esta materia: ${periodLabel}
 Materias previas: ${previous.length ? previous.join('; ') : 'ninguna'}
 Materias posteriores: ${following.length ? following.join('; ') : 'ninguna'}
-Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
+Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${plan.studyPlanSchemaVersion >= 2 ? ' Mantén la progresión sin repetir temas previos ni invadir temas posteriores.' : ''}`;
         }
 
         function getConditionalFinalState(course) {
@@ -10135,6 +10407,13 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                         goalTopic: typeof plan.goalTopic === 'string' ? plan.goalTopic : '',
                         currentKnowledge: typeof plan.currentKnowledge === 'string' ? plan.currentKnowledge : '',
                         targetDepth: typeof plan.targetDepth === 'string' ? plan.targetDepth : '',
+                        studyPlanSchemaVersion: plan.studyPlanSchemaVersion === 2 ? 2 : 1,
+                        educationLevel: COURSE_EDUCATION_LEVELS.includes(plan.educationLevel)
+                            ? plan.educationLevel
+                            : '',
+                        educationLevelDetail: typeof plan.educationLevelDetail === 'string'
+                            ? plan.educationLevelDetail
+                            : '',
                         practicalUse: typeof plan.practicalUse === 'string' ? plan.practicalUse : '',
                         structure,
                         durationLabel: typeof plan.durationLabel === 'string' && plan.durationLabel.trim()
@@ -10154,6 +10433,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.`;
                                     name: typeof course.name === 'string' ? cleanStudyPlanCourseName(course.name) : '',
                                     courseMode: course.courseMode === 'research' ? 'research' : 'standard',
                                     level: typeof course.level === 'string' ? course.level : '',
+                                    levelDetail: typeof course.levelDetail === 'string' ? course.levelDetail : '',
                                     targetLanguage: typeof course.targetLanguage === 'string' ? course.targetLanguage : '',
                                     learningStyle: typeof course.learningStyle === 'string' ? course.learningStyle : '',
                                     scope: typeof course.scope === 'string' ? course.scope : '',
@@ -11531,7 +11811,7 @@ ${objectiveHtml}
             const courseSel = document.getElementById('course-select');
             const managerRow = document.getElementById('course-manager-row');
             const profilePanel = document.getElementById('course-profile-panel');
-            document.getElementById('course-manager-row').style.display = classroomEntered ? 'none' : 'flex';
+            document.getElementById('course-manager-row').style.display = classroomEntered ? 'none' : 'grid';
             const activeCourse = getActiveCourse();
             document.querySelectorAll('#modal-syllabus button[onclick="printActiveCourseSyllabus()"]')
                 .forEach(button => { button.disabled = !activeCourse; });
@@ -13120,10 +13400,12 @@ ${objectiveHtml}
 DATOS DEL CURSO
 Materia: ${name}
 Nivel: ${level}
+El nivel indicado es la etapa educativa de esta materia; respétalo aunque la profundidad o el uso práctico del Plan de Estudio describan algo distinto.
 ${targetLanguage ? `Idioma a aprender: ${targetLanguage}` : ''}
 Tipo y extensión del programa: ${programType || 'Curso completo de aprendizaje (10 a 16 clases)'}
 País: ${country || 'No especificado'}
 Plan curricular o institución: ${curriculum || 'No especificado; usa un currículo general y aclara las variaciones relevantes.'}
+País y currículo se refieren a esta materia. No los deduzcas del tema, del uso práctico ni del enfoque geográfico general del plan.
 Idioma: español
 
 PERFIL YA INDICADO POR EL DOCENTE
@@ -13152,7 +13434,7 @@ Describe claramente el alcance de la materia, los conocimientos previos, los res
 Recomienda libros y recursos fiables, indicando autor, edición (si se verifica), nivel, temas que cubren y el enlace correspondiente. Prioriza libros completos en PDF con acceso legal y abierto, repositorios universitarios y sitios educativos confiables. No enlaces copias no autorizadas de libros protegidos. Si no existe un PDF abierto, enlaza la editorial, biblioteca o catálogo oficial y aclara "no es PDF abierto". Distingue los PDF directos de las páginas informativas y no presentes enlaces no verificados como confirmados. Prioriza fuentes en español. Recomienda únicamente obras reales y reconocidas del área; prioriza OpenStax cuando corresponda y clásicos estándar. Nunca inventes títulos, autores, ediciones ni URLs.
 
 3. TEMARIO PARA IMPORTAR EN MI AULA VIRTUAL
-Incluye prerrequisitos, fundamentos, todos los temas centrales del curso y aplicaciones apropiadas al nivel. Divide cada unidad en subunidades y cada subunidad en clases concretas e independientes. Usa códigos numéricos consecutivos y jerárquicos. Escribe el temario en líneas simples, sin viñetas, sin explicaciones externas, sin enlaces, sin encabezados dentro del bloque y, muy importante, sin cercas de código ni líneas con triple acento grave. Las unidades y subunidades llevan solo su código y nombre. Cada clase lleva su código, su nombre y un objetivo de aprendizaje concreto separado exactamente por " | Objetivo: ". Usa este formato:
+Incluye prerrequisitos, fundamentos, todos los temas centrales del curso y aplicaciones apropiadas al nivel. Divide cada unidad en subunidades y cada subunidad en clases concretas e independientes. Usa códigos numéricos consecutivos, únicos y jerárquicos: unidades con un número (0, 1, 2...), subunidades con dos (0.1, 0.2...) y clases con tres (0.1.1, 0.1.2...). No omitas ni repitas códigos, no saltes números dentro de una misma jerarquía y no uses un cuarto nivel. Escribe el temario en líneas simples, sin viñetas, sin explicaciones externas, sin enlaces, sin encabezados dentro del bloque y, muy importante, sin cercas de código ni líneas con triple acento grave. Las unidades y subunidades llevan solo su código y nombre. Cada clase lleva su código, su nombre y un objetivo de aprendizaje concreto separado exactamente por " | Objetivo: ". Usa este formato:
 0 Nombre de unidad
 0.1 Nombre de subunidad
 0.1.1 Nombre de clase | Objetivo: Verbo observable + aprendizaje que demostrará el estudiante.
@@ -21678,6 +21960,32 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             status.style.color = isError ? '#fda4af' : '#bae6fd';
         }
 
+        function toggleFieldHelp(button) {
+            const panel = document.getElementById(button.getAttribute('aria-controls'));
+            if (!panel) return;
+            const shouldOpen = panel.hidden;
+            document.querySelectorAll('.field-help-toggle').forEach(control => {
+                const controlledPanel = document.getElementById(control.getAttribute('aria-controls'));
+                if (controlledPanel && controlledPanel !== panel) controlledPanel.hidden = true;
+                if (controlledPanel) control.setAttribute('aria-expanded', String(controlledPanel === panel && shouldOpen));
+            });
+            panel.hidden = !shouldOpen;
+            button.setAttribute('aria-expanded', String(shouldOpen));
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            const panel = document.querySelector('.field-help-popover:not([hidden])');
+            if (!panel) return;
+            const button = Array.from(document.querySelectorAll('.field-help-toggle'))
+                .find(control => control.getAttribute('aria-controls') === panel.id);
+            panel.hidden = true;
+            if (button) {
+                button.setAttribute('aria-expanded', 'false');
+                button.focus();
+            }
+        });
+
         function updateStudyPlanDurationOptions() {
             const structure = document.getElementById('plan-structure')?.value || 'estudio_personal';
             const config = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
@@ -21711,10 +22019,21 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             if (!goalTopic) throw new Error('Escribe el tema o proyecto que quieres dominar.');
             const structure = document.getElementById('plan-structure').value;
             const duration = Number(document.getElementById('plan-duration').value);
+            const educationLevel = document.getElementById('plan-education-level').value;
+            const educationLevelDetail = document.getElementById('plan-education-level-detail').value.trim();
+            if (educationLevel && !COURSE_EDUCATION_LEVELS.includes(educationLevel)) {
+                throw new Error('Selecciona un nivel educativo válido para las materias del plan.');
+            }
+            if (educationLevel === 'Otro' && !educationLevelDetail) {
+                throw new Error('Especifica el nivel educativo del plan.');
+            }
             return {
                 goalTopic,
                 currentKnowledge: document.getElementById('plan-knowledge').value,
                 targetDepth: document.getElementById('plan-depth').value,
+                studyPlanSchemaVersion: 2,
+                educationLevel,
+                educationLevelDetail: educationLevel === 'Otro' ? educationLevelDetail : '',
                 practicalUse: document.getElementById('plan-use').value.trim(),
                 structure,
                 duration,
@@ -21730,6 +22049,9 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             const serializationInstruction = interview.serialized
                 ? `ORGANIZACIÓN SERIADA OBLIGATORIA: organiza las materias por ${getStudyPlanPeriodUnit(interview.structure).toLowerCase()} en orden, usando periodos numéricos consecutivos desde 1 hasta ${interview.duration}. Para cada materia, decide individualmente si necesita una previa específica: incluye "prerequisiteCourseName" con el nombre exacto de esa materia o "" cuando sea libre. No asignes automáticamente una previa a todas las materias; deja libres las demás del mismo semestre/periodo. Una previa debe aparecer antes que la materia dependiente en el orden de "courses" y no puede estar en un periodo posterior. Cada materia debe incluir "period" (número), "periodLabel" (por ejemplo, "${getStudyPlanPeriodLabel(interview.structure, 1)}") y "prerequisiteCourseName".`
                 : 'MATERIAS LIBRES: las materias no dependen unas de otras. Incluye period y periodLabel para ordenarlas visualmente y asigna siempre "prerequisiteCourseName": "".';
+            const educationLevelInstruction = interview.educationLevel
+                ? `NIVEL EDUCATIVO DE REFERENCIA: todas las materias deben usar exactamente "${interview.educationLevel}" en el campo "level"; no lo sustituyas por la profundidad objetivo ni por el nivel del perfil del estudiante. Si el nivel es "Otro", usa exactamente el detalle indicado por el estudiante en "levelDetail". En los demás niveles, usa "levelDetail" solo para especificar grado, año o semestre cuando sea pertinente.`
+                : `NIVEL EDUCATIVO POR MATERIA: el estudiante no fijó un nivel común o el plan puede combinar niveles. Elige para cada materia un valor exacto de esta lista en "level": ${COURSE_EDUCATION_LEVELS.join(' | ')}. Para "Otro", especifica el nivel en "levelDetail"; para los demás, úsalo solo para indicar grado, año o semestre.`;
             const researchInstruction = ({
                 maestria: 'En Maestría / Posgrado y Doctorado puedes incluir Seminario de Investigación / Tesis únicamente en el último semestre.',
                 carrera: 'En Licenciatura puedes incluir Seminario de Investigación / Proyecto de Titulación únicamente en el último semestre.',
@@ -21751,18 +22073,20 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
 ENTREVISTA
 Tema o proyecto: ${interview.goalTopic}
 Conocimiento actual: ${interview.currentKnowledge}
-Profundidad objetivo: ${interview.targetDepth}
-Uso práctico: ${interview.practicalUse || 'No indicado'}
+Profundidad conceptual objetivo: ${interview.targetDepth} (complejidad y profundidad de los contenidos; no es el nivel escolar de la materia)
+Nivel educativo de referencia: ${interview.educationLevel || 'Sin definir; puede variar por materia'}${interview.educationLevel === 'Otro' ? ` — ${interview.educationLevelDetail}` : ''}
+${educationLevelInstruction}
+Uso práctico y enfoque transversal: ${interview.practicalUse || 'No indicado'}. Úsalo para orientar ejemplos y contenidos de las materias; no lo conviertas por sí solo en un país o currículo oficial de todas ellas.
 Estructura: ${structureConfig.label}
 Duración / periodos: ${interview.durationLabel}
 Materias seriadas: ${interview.serialized ? 'Sí' : 'No'}
 ${serializationInstruction}
-MATERIAS DE INVESTIGACIÓN: ${researchInstruction} REGLA OBLIGATORIA: las materias con "courseMode":"research" NUNCA pueden aparecer antes del último periodo; solo se permiten en el periodo ${interview.duration} (period === interview.duration). En ese último periodo se permite un máximo de 2 materias research, nunca más de 2. Cualquier materia metodológica o de laboratorio de periodos intermedios debe clasificarse como "applied" o "core", nunca research. En Cursos y Estudio personal solo incluye research si el estudiante lo solicitó expresamente, y únicamente en el último periodo. Todas las demás materias deben llevar "courseMode":"standard".
+MATERIAS DE INVESTIGACIÓN: ${researchInstruction} REGLA OBLIGATORIA: las materias con "courseMode":"research" NUNCA pueden aparecer antes del último periodo; solo se permiten en el periodo ${interview.duration} (period === interview.duration). En ese último periodo se permite un máximo de 2 materias research, nunca más de 2. Cualquier materia metodológica o de laboratorio de periodos intermedios debe llevar "courseMode":"standard". En Cursos y Estudio personal solo incluye research si el estudiante lo solicitó expresamente, y únicamente en el último periodo. Todas las demás materias deben llevar "courseMode":"standard".
 CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.
 
 PERFIL DEL ESTUDIANTE
 Nombre: ${student.firstName || 'No indicado'}
-Nivel educativo: ${student.educationLevel || 'No indicado'}
+Nivel educativo del estudiante (no sustituye el nivel objetivo del plan): ${student.educationLevel || 'No indicado'}
 Estilo de aprendizaje: ${student.learningStyle || 'No indicado'}
 Intereses: ${student.interests || 'No indicados'}
 Preferencias para aprender: ${student.learningPreferences || 'No indicadas'}
@@ -21773,7 +22097,7 @@ Cada elemento de "courses" debe ser una ASIGNATURA / MATERIA ACADÉMICA COMPLETA
 Primero clasifica el alcance de "Tema o proyecto" de la entrevista:
 - CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone entre 4 y 7 asignaturas troncales y especializadas, ordenadas desde los fundamentos hasta las aplicaciones. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
 - CASO B — Materia específica (por ejemplo, "Física Cuántica", "Ecuaciones Diferenciales" o "Química Orgánica"): si el conocimiento actual es "Desde cero / sin bases previas" o "Nociones básicas", recomienda primero solo las asignaturas prerrequisito reales indispensables (por ejemplo, Álgebra Lineal, Cálculo Diferencial e Integral o Física Clásica: Mecánica y Ondas) y termina con UNA sola asignatura final cuyo nombre sea exactamente el tema objetivo de la entrevista. Si hace falta para dejar claro que es introductoria, puedes titularla "Introducción a [tema objetivo]". Reúne todos los capítulos, conceptos y temas internos de esa materia final en sus campos "scope" y "progression"; no la dividas en varias materias.
-- Si la materia específica ya es de nivel "Intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.
+- Si el conocimiento actual es "Nivel intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.
 Si una materia del plan es de un idioma, indica su código en targetLanguage (por ejemplo, ja-JP, en-US, fr-FR, de-DE, it-IT, pt-BR, ko-KR o zh-CN); para las demás materias usa una cadena vacía.
 
 PROHIBICIÓN EXPLÍCITA: está prohibido crear nombres de materias que parezcan títulos de capítulos o lecciones, como "Dualidad onda-partícula" o "Principio de incertidumbre". Esos conceptos pertenecen al temario interno de una asignatura, no al nombre de la asignatura. No fragmentes una misma materia en varias entradas ni repitas la materia objetivo con nombres distintos.
@@ -21785,7 +22109,8 @@ Responde primero con una explicación amigable y breve del Plan de Estudio, diri
     {
       "name": "Nombre de la materia",
       "courseMode": "standard",
-      "level": "Nivel educativo apropiado",
+      "level": "Nivel educativo exacto de la lista permitida",
+      "levelDetail": "Grado, año, semestre o detalle si aplica; si no, cadena vacía",
       "targetLanguage": "Código del idioma o cadena vacía",
       "learningStyle": "Estilo de enseñanza recomendado",
       "scope": "Alcance de los contenidos",
@@ -21800,6 +22125,7 @@ Responde primero con una explicación amigable y breve del Plan de Estudio, diri
   ]
 }
 El campo courseMode es obligatorio y solo acepta exactamente "standard" | "research"; no uses otros valores ni omitas el campo.
+El campo level debe ser uno de los valores exactos indicados en NIVEL EDUCATIVO DE REFERENCIA o en la lista permitida. levelDetail contiene únicamente el grado, año, semestre o detalle; no mezcles ese texto con level. period debe ser un entero entre 1 y ${interview.duration}, y periodLabel debe coincidir exactamente con el periodo numérico según la estructura.
 Entrega al menos una materia y no incluyas clases ni temarios detallados: se generarán por separado al crear cada materia.`;
         }
 
@@ -21897,14 +22223,30 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     throw new Error(`La materia ${index + 1} debe incluir "courseMode":"standard" o "courseMode":"research".`);
                 }
                 const rawPeriod = Number(course.period);
-                const maxPeriod = interview?.duration || 1;
-                const period = Number.isInteger(rawPeriod) && rawPeriod > 0
-                    ? Math.min(rawPeriod, maxPeriod)
-                    : 1;
+                const maxPeriod = Math.max(1, Number(interview?.duration) || 1);
+                if (!Number.isInteger(rawPeriod) || rawPeriod < 1 || rawPeriod > maxPeriod) {
+                    throw new Error(`La materia "${name}" debe tener un "period" entero entre 1 y ${maxPeriod}.`);
+                }
+                const period = rawPeriod;
+                const requestedLevel = String(course.level || '').trim();
+                const hasPlanEducationLevel = COURSE_EDUCATION_LEVELS.includes(interview?.educationLevel);
+                const level = hasPlanEducationLevel
+                    ? interview.educationLevel
+                    : requestedLevel;
+                if (!COURSE_EDUCATION_LEVELS.includes(level)) {
+                    throw new Error(`La materia "${name}" debe indicar un "level" exacto de la lista del prompt.`);
+                }
+                const levelDetail = hasPlanEducationLevel && level === 'Otro'
+                    ? String(interview.educationLevelDetail || '').trim()
+                    : String(course.levelDetail || '').trim();
+                if (level === 'Otro' && !levelDetail) {
+                    throw new Error(`La materia "${name}" usa el nivel "Otro" y debe incluir "levelDetail".`);
+                }
                 return {
                     name,
                     courseMode: course.courseMode === 'research' ? 'research' : 'standard',
-                    level: String(course.level || '').trim(),
+                    level,
+                    levelDetail,
                     targetLanguage: String(course.targetLanguage || '').trim(),
                     learningStyle: String(course.learningStyle || '').trim(),
                     scope: String(course.scope || '').trim(),
@@ -21913,8 +22255,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     progression: String(course.progression || '').trim(),
                     rationale: String(course.rationale || '').trim(),
                     period,
-                    periodLabel: String(course.periodLabel || '').trim() ||
-                        getStudyPlanPeriodLabel(interview?.structure || 'estudio_personal', period),
+                    periodLabel: getStudyPlanPeriodLabel(interview?.structure || 'estudio_personal', period),
                     prerequisiteCourseName: interview?.serialized
                         ? String(course.prerequisiteCourseName || '').trim()
                         : '',
@@ -22265,6 +22606,14 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 const duration = document.createElement('span');
                 duration.textContent = plan.durationLabel || 'Duración flexible';
                 meta.append(structure, duration);
+                if (plan.educationLevel) {
+                    const educationLevel = document.createElement('span');
+                    educationLevel.textContent = `Nivel: ${[
+                        plan.educationLevel,
+                        plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
+                    ].filter(Boolean).join(' — ')}`;
+                    meta.appendChild(educationLevel);
+                }
                 card.appendChild(meta);
                 const status = document.createElement('div');
                 status.className = 'lobby-plan-meta';
@@ -22318,7 +22667,16 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             content.replaceChildren();
             const overview = document.createElement('div');
             overview.className = 'info-box';
-            overview.textContent = `${STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal'} · ${plan.durationLabel || 'Duración flexible'} · ${plan.serialized ? '🔒 Materias seriadas' : '🔓 Materias libres'}`;
+            const educationLevelLabel = [
+                plan.educationLevel || '',
+                plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
+            ].filter(Boolean).join(' — ');
+            overview.textContent = [
+                STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
+                plan.durationLabel || 'Duración flexible',
+                educationLevelLabel ? `Nivel de referencia: ${educationLevelLabel}` : '',
+                plan.serialized ? '🔒 Materias seriadas' : '🔓 Materias libres'
+            ].filter(Boolean).join(' · ');
             content.appendChild(overview);
             if (plan.summary) {
                 const summary = document.createElement('p');
@@ -22366,7 +22724,10 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     }
                     details.appendChild(stateBadge);
                     const meta = document.createElement('div');
-                    meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
+                    meta.textContent = [
+                        [item.level, item.levelDetail].filter(Boolean).join(' — '),
+                        item.rationale
+                    ].filter(Boolean).join(' · ');
                     details.appendChild(meta);
                     if (prerequisiteState.blocked) {
                         const lock = document.createElement('div');
@@ -22506,6 +22867,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 planMeta.textContent = [
                     STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                     plan.durationLabel || '',
+                    plan.educationLevel
+                        ? `Nivel de referencia: ${[
+                            plan.educationLevel,
+                            plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
+                        ].filter(Boolean).join(' — ')}`
+                        : '',
                     plan.serialized ? '🔒 Seriado' : '🔓 Libre'
                 ].filter(Boolean).join(' · ');
                 card.appendChild(planMeta);
@@ -22593,7 +22960,10 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     courseCard.appendChild(head);
                     const meta = document.createElement('div');
                     meta.className = 'study-plan-course-meta';
-                    meta.textContent = [item.level, item.rationale].filter(Boolean).join(' · ');
+                    meta.textContent = [
+                        [item.level, item.levelDetail].filter(Boolean).join(' — '),
+                        item.rationale
+                    ].filter(Boolean).join(' · ');
                     courseCard.appendChild(meta);
                     if (prerequisiteState.blocked) {
                         const lock = document.createElement('div');
@@ -22670,7 +23040,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             pendingStudyPlanLink = { planId, courseIndex };
             createNewCoursePrompt();
 
-            const proposedLevel = String(item.level || plan.targetDepth || '').trim();
+            const proposedLevel = String(item.level || plan.educationLevel || plan.targetDepth || '').trim();
             const levelParts = proposedLevel.split(/\s+[—-]\s+/, 2).map(part => part.trim());
             const levelSelect = document.getElementById('new-course-level');
             const levelDetail = document.getElementById('new-course-level-detail');
@@ -22680,10 +23050,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             );
             if (exactLevel) {
                 levelSelect.value = exactLevel.value;
-                levelDetail.value = levelParts[1] || (exactLevel.value === 'Otro' ? proposedLevel : '');
+                levelDetail.value = String(item.levelDetail ||
+                    (exactLevel.value === 'Otro' ? plan.educationLevelDetail : '') ||
+                    levelParts[1] || '').trim();
             } else if (proposedLevel) {
                 levelSelect.value = 'Otro';
-                levelDetail.value = proposedLevel;
+                levelDetail.value = String(item.levelDetail || proposedLevel).trim();
             }
             const periodLabel = item.periodLabel ||
                 getStudyPlanPeriodLabel(plan.structure, item.period || 1);
@@ -22746,6 +23118,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const formData = document.getElementById('new-course-name')
                 ? readNewCourseFormData()
                 : null;
+            const planLevel = item.level || plan.educationLevel || plan.targetDepth || '';
+            const planLevelDetail = item.levelDetail ||
+                (plan.educationLevel === 'Otro' ? plan.educationLevelDetail : '') || '';
             const fallbackProgramType = plan.structure === 'curso'
                 ? 'Curso completo de aprendizaje (10 a 16 clases)'
                 : ['carrera_tecnica', 'carrera'].includes(plan.structure)
@@ -22765,7 +23140,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 introductionShown: false,
                 level: formData?.level
                     ? (formData.levelDetail ? `${formData.level} — ${formData.levelDetail}` : formData.level)
-                    : item.level || plan.targetDepth || '',
+                    : [planLevel, planLevelDetail].filter(Boolean).join(' — '),
                 targetLanguage: formData?.targetLanguage || item.targetLanguage || '',
                 studyPlanId: plan.id,
                 studyPlanPeriodLabel: item.periodLabel ||
@@ -23037,6 +23412,7 @@ Incluye un arreglo JSON válido de hitos pedagógicos. Ajusta la cantidad y el t
 MATERIA: ${data.name}
 NIVEL: ${data.level}
 ${data.studyPlanContext ? `${data.studyPlanContext}\nDiseña un temario progresivo acorde a este plan y periodo, sin repetir temas de materias previas ni invadir temas de materias posteriores.\n` : ''}
+El nivel indicado para esta materia es obligatorio y tiene prioridad sobre la profundidad conceptual general del plan y sobre el perfil del estudiante. El enfoque práctico del plan aporta contexto, pero no define por sí mismo el país ni el currículo oficial de esta materia.
 ${data.targetLanguage ? `IDIOMA A APRENDER: ${data.targetLanguage}\n${buildTargetLanguagePromptContext({ targetLanguage: data.targetLanguage })}` : ''}
 TIPO Y EXTENSIÓN OBLIGATORIA: ${data.programType}
 PAÍS: ${data.country || 'No especificado'}
@@ -23066,7 +23442,7 @@ Opcionalmente, al final agrega:
 [BIBLIOGRAFIA]
 Título del libro o recurso | Autor | Año | Tipo (libro/articulo_cientifico/revista) | Qué temas de la materia cubre y por qué sirve | URL oficial solo si es verificable o dejar vacío
 [/BIBLIOGRAFIA]
-Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta códigos únicos: unidad con un nivel numérico, subunidad con dos y clase con tres.${evaluationPlanFormatRule} No agregues nada fuera de las etiquetas.`;
+Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códigos numéricos consecutivos, únicos y jerárquicos: unidades con un número (0, 1, 2...), subunidades con dos (0.1, 0.2...) y clases con tres (0.1.1, 0.1.2...). No omitas ni repitas códigos, no saltes números dentro de una misma jerarquía, conserva cada clase bajo su subunidad y cada subunidad bajo su unidad, y no uses un cuarto nivel.${evaluationPlanFormatRule} No agregues nada fuera de las etiquetas.`;
         }
 
         function readNewCourseFormData() {
@@ -23078,6 +23454,12 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                 ? {
                     id: '',
                     name: pendingItem.name,
+                    level: [
+                        document.getElementById('new-course-level').value.trim(),
+                        document.getElementById('new-course-level-detail').value.trim()
+                    ].filter(Boolean).join(' — '),
+                    country: document.getElementById('new-course-country').value.trim(),
+                    curriculum: document.getElementById('new-course-curriculum').value.trim(),
                     studyPlanId: pendingPlan.id,
                     studyPlanPeriodLabel: pendingItem.periodLabel ||
                         getStudyPlanPeriodLabel(pendingPlan.structure, pendingItem.period || 1)
@@ -23138,12 +23520,61 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             return { entries, invalidUrlCount };
         }
 
-        function parseStrictCourseSyllabus(syllabus) {
+        function parseStrictCourseSyllabus(syllabus, validateCodes = false) {
             const course = { units: [], lessons: [] };
             const lines = String(syllabus || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+            const unitNumbers = new Set();
+            const subunitNumbersByUnit = new Map();
+            const lessonNumbersBySubunit = new Map();
+            let previousUnitNumber = null;
+            const validateCode = (parsed, line) => {
+                if (!validateCodes) return;
+                if (parsed.parts.length > 3 || parsed.parts.some(part =>
+                    !/^(?:0|[1-9]\d*)$/.test(part) || !Number.isSafeInteger(Number(part)))) {
+                    throw new Error(`Código jerárquico inválido en el temario: "${line}". Usa solo unidades, subunidades y clases con códigos numéricos de hasta tres niveles.`);
+                }
+                const [unitPart, subunitPart, lessonPart] = parsed.parts;
+                const unitNumber = Number(unitPart);
+                if (parsed.parts.length === 1) {
+                    const expectedUnit = previousUnitNumber === null
+                        ? (unitNumber === 0 ? 0 : 1)
+                        : previousUnitNumber + 1;
+                    if (unitNumbers.has(unitPart) || unitNumber !== expectedUnit) {
+                        throw new Error(`Código de unidad "${unitPart}" duplicado o fuera de secuencia. Usa unidades consecutivas desde 0 o desde 1.`);
+                    }
+                    unitNumbers.add(unitPart);
+                    subunitNumbersByUnit.set(unitPart, new Set());
+                    previousUnitNumber = unitNumber;
+                    return;
+                }
+                if (!unitNumbers.has(unitPart)) {
+                    throw new Error(`El código "${parsed.parts.join('.')}" no tiene una unidad "${unitPart}" declarada antes.`);
+                }
+                const subunitNumbers = subunitNumbersByUnit.get(unitPart);
+                const subunitNumber = Number(subunitPart);
+                if (parsed.parts.length === 2) {
+                    if (subunitNumber !== subunitNumbers.size + 1) {
+                        throw new Error(`Código de subunidad "${parsed.parts.join('.')}" duplicado o fuera de secuencia.`);
+                    }
+                    subunitNumbers.add(subunitPart);
+                    lessonNumbersBySubunit.set(parsed.parts.join('.'), new Set());
+                    return;
+                }
+                const subunitCode = `${unitPart}.${subunitPart}`;
+                if (!subunitNumbers.has(subunitPart)) {
+                    throw new Error(`El código "${parsed.parts.join('.')}" no tiene una subunidad "${subunitCode}" declarada antes.`);
+                }
+                const lessonNumbers = lessonNumbersBySubunit.get(subunitCode);
+                const lessonNumber = Number(lessonPart);
+                if (!lessonNumbers || lessonNumber !== lessonNumbers.size + 1) {
+                    throw new Error(`Código de clase "${parsed.parts.join('.')}" duplicado o fuera de secuencia.`);
+                }
+                lessonNumbers.add(lessonPart);
+            };
             lines.forEach(line => {
                 const parsed = parseNumberedSyllabusLine(line);
                 if (!parsed) throw new Error(`Línea de temario no reconocida: "${line}"`);
+                validateCode(parsed, line);
                 if (parsed.parts.length === 1) {
                     findOrCreateUnit(course, parsed.parts[0], parsed.title);
                     return;
@@ -23167,6 +23598,12 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             });
             if (!course.lessons.length) {
                 throw new Error('El temario no contiene clases con código de tres niveles (por ejemplo, 0.1.1).');
+            }
+            if (validateCodes) {
+                if (Array.from(subunitNumbersByUnit.values()).some(subunits => !subunits.size) ||
+                    Array.from(lessonNumbersBySubunit.values()).some(lessons => !lessons.size)) {
+                    throw new Error('Cada unidad debe tener subunidades y cada subunidad debe incluir al menos una clase.');
+                }
             }
             return course;
         }
@@ -23349,7 +23786,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
                     configurable: true
                 });
             }
-            const hierarchy = parseStrictCourseSyllabus(syllabus);
+            const hierarchy = parseStrictCourseSyllabus(syllabus, true);
             course.units = Array.isArray(hierarchy?.units) ? hierarchy.units : [];
             course.lessons = Array.isArray(hierarchy?.lessons) ? hierarchy.lessons : [];
             if (!course.lessons.length) throw new Error('El temario no contiene clases válidas.');
@@ -23391,7 +23828,10 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Respeta c
             }
 
             try {
-                const hierarchy = parseStrictCourseSyllabus(syllabus);
+                const hierarchy = parseStrictCourseSyllabus(
+                    syllabus,
+                    course.lessons.some(lesson => lesson.pendingSyllabusImport === true)
+                );
                 const currentProfile = course.profile || {};
                 const profile = {
                     scope: strictTag(cleaned, 'ALCANCE') || currentProfile.scope || '',
