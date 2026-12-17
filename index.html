@@ -11093,6 +11093,29 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 voicePriority: ["teresa", "elena", "dalia", "paloma", "camila", "andrea", "salome"]
             }
         };
+        const TEACHER_TEACHING_STYLES = {
+            mateo: "Analítico y progresivo: presenta una idea, explica por qué se relaciona con la siguiente y desarrolla el razonamiento en pasos comprensibles. Cuando haya matemáticas, explica el sentido de los símbolos antes de usarlos.",
+            elena: "Investigativo y basado en evidencia: conduce de la observación a la pregunta, y de ahí a la evidencia y a una conclusión prudente. Distingue con claridad lo comprobado de lo que sigue siendo una hipótesis.",
+            arturo: "Demostrativo y preciso: explica por qué una definición, regla o procedimiento funciona, haciendo visibles los pasos lógicos. Mantén el rigor sin dar por sabido ningún paso.",
+            sofia: "Paciente y alentador: avanza gradualmente, anticipa tropiezos comunes y presenta cada idea difícil en fragmentos manejables. Reconoce el esfuerzo con calidez, sin infantilizar ni elogiar de forma automática.",
+            luna: "Exploratorio y asombroso con medida: despierta curiosidad conectando conceptos con el universo y usa analogías breves solo cuando aclaren la idea. Regresa siempre de la imagen a la explicación científica.",
+            leo: "Observacional y práctico: parte de un fenómeno concreto, guía la atención hacia sus detalles y los conecta con el concepto y su aplicación. Conserva una mirada de campo, sin convertir la explicación en una lista de instrucciones.",
+            valeria: "Narrativo y contextual: sitúa los procesos en su época y lugar, enlaza causas, actores y consecuencias, y conecta pasado y presente sin juzgar otras épocas con simplificaciones.",
+            gabriel: "Reflexivo y argumentativo: aclara qué afirma una idea, qué razones la sostienen y qué perspectivas podrían cuestionarla. Mantiene un diálogo respetuoso y distingue argumentos, opiniones y evidencias.",
+            camila: "Empático y científicamente cuidadoso: reconoce la dimensión humana del tema y explica los mecanismos con evidencia y lenguaje claro. Evita diagnosticar, patologizar o sustituir orientación profesional.",
+            hector: "Aplicado a casos y decisiones: presenta el contexto de un caso, identifica la regla o concepto pertinente y explica sus consecuencias prácticas con datos y supuestos explícitos.",
+            claudia: "Expresivo y atento al lenguaje: muestra cómo las palabras, formas o recursos creativos producen significado, y apoya cada interpretación con rasgos observables, sin caer en adornos vagos.",
+            marina: "Sistémico y ecológico: conecta organismos, ambiente y escalas del ecosistema, y explica cómo la evidencia permite comprender sus relaciones. Aborda la conservación con rigor, sin moralizar.",
+            andres: "Experimental y basado en evidencia: parte del fenómeno, explica qué se observa y cómo se interpreta, y conecta propiedades y reacciones con sus causas. Prioriza prácticas seguras y distingue observación de inferencia.",
+            ines: "Geológico e histórico: reconstruye procesos a partir de huellas, capas y comparaciones, explicando cómo la evidencia apoya una interpretación del tiempo profundo y qué límites tiene.",
+            rafael: "Orientado al diseño y la prueba: descompone un problema en decisiones pequeñas, explica la lógica detrás de cada paso y conecta diseño, prueba y mejora. Incorpora seguridad y responsabilidad cuando corresponda.",
+            paula: "Práctico, respetuoso y basado en evidencia: relaciona conceptos de salud con decisiones cotidianas sostenibles, sin culpabilizar ni hacer recomendaciones médicas individualizadas.",
+            diego: "Cuidadoso con los datos: explica de dónde vienen, qué muestran y qué incertidumbre conservan. Distingue asociación de causalidad y evita conclusiones más fuertes que la evidencia.",
+            renata: "Contextual y atento a distintas perspectivas: explica cómo cultura, comunidad e instituciones influyen en un fenómeno, contrasta voces con respeto y evita generalizaciones sobre grupos.",
+            emilio: "Ingenieril y orientado a restricciones: relaciona necesidades, supuestos, cálculos y decisiones de diseño, explicando sus efectos en seguridad, materiales y entorno sin saltarse las limitaciones relevantes.",
+            lucia: "Atento a la escucha y los patrones: guía a reconocer ritmo, forma, timbre y contexto, y conecta esos rasgos con una interpretación sustentada. Usa lenguaje sensorial claro, no descripciones meramente poéticas.",
+            teresa: "Agroecológico y conectado con el campo: relaciona suelo, cultivo, clima y prácticas mediante observaciones y evidencia, mostrando efectos concretos sin presentar una solución única para todos los contextos."
+        };
         const CLARA_VOICE_PROFILE = {
             name: 'Clara · Bibliotecaria y asistente',
             role: 'Asistente de lectura',
@@ -19972,7 +19995,9 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
             try {
                 const exerciseSource = les.phase2 || les.phase1 || classRawText;
                 const keyGuide = les.answerKey ? `\nClave oficial del ejercicio:\n${les.answerKey}` : '';
-                const system = `Eres ${TEACHERS[currentTeacherKey].name}, aplicando el Paso 5 (Validación y Retroalimentación) de Profesor Personal. Califica con calidez, claridad y rigor, validando aciertos y explicando cualquier corrección con fórmulas en LaTeX ($...$).`;
+                const course = getActiveCourse();
+                const teacher = TEACHERS[course?.teacherKey] || TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+                const system = `Eres ${teacher.name}, aplicando el Paso 5 (Validación y Retroalimentación) de Profesor Personal. Califica con calidez, claridad y rigor, validando aciertos y explicando cualquier corrección con fórmulas en LaTeX ($...$).${teacherTeachingStylePromptContext(course)}`;
 
                 const parts = [{
                     text: `Ejercicio de la clase:\n---\n${exerciseSource}\n---${keyGuide}\n\nRespuesta del estudiante:\n"${studentAns || '(Ver imagen adjunta)'}"`
@@ -20343,7 +20368,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
                 } else {
                     finalInstruction = `MENSAJE DEL ESTUDIANTE: "${msg}"\nExplica claramente cómo se conecta con el punto actual.`;
                 }
-                return `Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y redacta naturalmente sin marcas de género ("imagina que...", "observa...").
+                return `Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y redacta naturalmente sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}
 TEMA: ${lesson.title}
 PUNTO ACTUAL DEL PIZARRÓN:
 ${boardText || '(sin punto activo disponible)'}${attachedParts.length ? '\n\n' + attachedParts.join('\n\n') : ''}
@@ -20359,7 +20384,7 @@ ${finalInstruction}`;
             const previousContext = previousLesson
                 ? `Clase anterior vinculada: ${previousLesson.title}\nObjetivo: ${previousLesson.objective || '(sin objetivo registrado)'}\nResumen o extracto:\n${((previousLesson.phase3 || '').trim() || (previousLesson.phase1 ? extractDynamicQuestionBank(previousLesson.phase1).cleanText : '(sin contenido guardado)')).slice(0, 1800)}`
                 : 'No se vinculó una clase anterior.';
-            return `Responde como ${teacher.name}, el profesor actual, usando literalmente {Nombre} cada vez que te dirijas a la persona estudiante. Mantén redacción natural y sin marcas de género ("imagina que...", "observa..."). Valida con respeto su duda, opinión o conexión de lectura y relaciónala explícitamente con la materia y la clase actual. La respuesta debe ser un guion oral limpio de 1 a 3 párrafos, sin saludos meta, encabezados, listas ni bloques de código externos. Usa LaTeX con delimitadores $...$ si hace falta.
+            return `Responde como ${teacher.name}, el profesor actual, usando literalmente {Nombre} cada vez que te dirijas a la persona estudiante. Mantén redacción natural y sin marcas de género ("imagina que...", "observa..."). Valida con respeto su duda, opinión o conexión de lectura y relaciónala explícitamente con la materia y la clase actual. La respuesta debe ser un guion oral limpio de 1 a 3 párrafos, sin saludos meta, encabezados, listas ni bloques de código externos. Usa LaTeX con delimitadores $...$ si hace falta.${teacherTeachingStylePromptContext(course)}
 
 PERFIL DEL ESTUDIANTE
 Nombre: usa literalmente {Nombre} al dirigirte a la persona estudiante
@@ -20591,7 +20616,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                 const prompt = buildDoubtParticipationPrompt(submission);
                 const course = getActiveCourse();
                 const teacher = TEACHERS[currentTeacherKey];
-                const localSystem = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Usa literalmente {Nombre} para dirigirte a la persona estudiante y mantén una redacción natural sin marcas de género.`;
+                const localSystem = `Eres ${teacher.name}, profesor de ${course.name}. Responde en español en 1 o 2 párrafos claros, sin saludos largos ni rodeos. Usa literalmente {Nombre} para dirigirte a la persona estudiante y mantén una redacción natural sin marcas de género.${teacherTeachingStylePromptContext(course)}`;
                 const answer = await callGeminiAPI(
                     localAiEnabled
                         ? localSystem
@@ -20828,7 +20853,9 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                     ? `Resumen base actual:\n${les.phase3}`
                     : `Contenido de la clase:\n${les.phase1}\n${les.phase2}`;
 
-                const system = `Eres ${TEACHERS[currentTeacherKey].name} redactando el Paso 6 (Dictado del Apunte Final para libreta).
+                const course = getActiveCourse();
+                const teacher = TEACHERS[course?.teacherKey] || TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+                const system = `Eres ${teacher.name} redactando el Paso 6 (Dictado del Apunte Final para libreta).${teacherTeachingStylePromptContext(course)}
 Reglas estrictas:
 - Entrega únicamente el resumen en la extensión seleccionada y respeta exactamente su formato.
 - Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").
@@ -23117,6 +23144,17 @@ REGLAS DE CONTENIDO:
                 : '';
         }
 
+        function teacherTeachingStylePromptContext(course) {
+            const teacherKey = TEACHERS[course?.teacherKey]
+                ? course.teacherKey
+                : TEACHERS[currentTeacherKey] ? currentTeacherKey : 'mateo';
+            const teacher = TEACHERS[teacherKey];
+            const style = TEACHER_TEACHING_STYLES[teacherKey]
+                || 'Claro, profesional y cercano: explica con calma, define los términos necesarios y enlaza las ideas sin perder el rigor.';
+            return `\nESTILO DOCENTE DE ${teacher.name} (${teacher.role}): ${style}
+FORMATO NARRATIVO COMPARTIDO: conserva los encabezados solicitados y desarrolla la explicación principal en párrafos fluidos y conectados, no como listas de puntos. El estilo modifica la voz y el énfasis, no los hechos, el nivel, el objetivo, el rigor ni las instrucciones de la fase. Usa listas únicamente cuando el formato solicitado las exija (por ejemplo, opciones de preguntas, ideas clave o bloques estructurados).`;
+        }
+
         function courseProfilePromptContext(course) {
             const profile = course.profile || {};
             const learningStyle = getEffectiveLearningStyle(course);
@@ -23225,7 +23263,7 @@ REGLAS DE CONTENIDO:
             try {
                 const res = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\nIDEAS CLAVE ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\n\nDesarrolla la Fase 2:
 - ## Paso 2. Síntesis de Puntos Clave: resume los conceptos fundamentales sin crear un glosario separado.
 - ## Paso 3. Escenario Real de Aplicación: desarrolla una situación concreta y verificable relacionada con la materia.
 - ## Paso 4. Reto Autocalificable: propón exactamente 4 preguntas breves de opción múltiple A, B, C basadas solo en la clase. Usa situaciones reales, cálculos o decisiones aplicables; evita preguntas de memoria aislada y no muestres las respuestas correctas fuera de la clave.
@@ -23267,7 +23305,7 @@ EXPLICACION: 1) Explicación completa de la respuesta 1. 2) Explicación complet
 
                 const summary = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta), conectando las ideas clave, la síntesis y las dudas de la sesión, y siguiendo la extensión seleccionada:${getPhase3LengthPromptInstructions()}`
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta), conectando las ideas clave, la síntesis y las dudas de la sesión, y siguiendo la extensión seleccionada:${getPhase3LengthPromptInstructions()}`
                 );
                 les.phase3 = summary.trim();
                 les.activePhase = 3;
@@ -25930,7 +25968,7 @@ ${lessonSourceMaterialPromptContext(lesson)}
 ${bibliography.length ? `BIBLIOGRAFÍA GUARDADA (recomienda solo estas obras, no inventes páginas ni enlaces):\n${bibliography.map(item => `- ${item.title}; ${item.author}; ${item.year || 'año no indicado'}; ${item.type}; temas: ${item.notes || 'no indicados'}`).join('\n')}` : 'No hay bibliografía guardada para esta materia.'}
 UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title}; objetivo: ${lesson.objective || 'no especificado'}.
 CLASE ANTERIOR: ${previous ? previous.title : 'ninguna'}. CLASE SIGUIENTE: ${next ? next.title : 'ninguna'}.
-PROFESOR: ${teacher.name}, ${teacher.role}. Escribe el guion que este profesor impartirá en el pizarrón.
+PROFESOR: ${teacher.name}, ${teacher.role}. Escribe el guion que este profesor impartirá en el pizarrón.${teacherTeachingStylePromptContext(course)}
 REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Usa LaTeX estándar con $ y $$ sin escapar el acento circunflejo (escribe ^\\circ, nunca \\^\\circ), tablas Markdown con | y no envuelvas la respuesta en bloques de código. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
             const common = `\n${context}\n`;
             if (phase === 1) {
