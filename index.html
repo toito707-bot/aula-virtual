@@ -388,9 +388,12 @@
         body.expanded-cinema .bottom-bar,
         body.expanded-cinema #contextual-next-action-btn,
         body.expanded-cinema #backpack-toggle,
-        body.expanded-cinema #scientific-calculator-toggle,
         body.expanded-cinema #mobile-hand-toggle {
             display: none !important;
+        }
+
+        body.expanded-cinema #scientific-calculator-toggle {
+            display: flex !important;
         }
 
         body.expanded-cinema .room-action-buttons {
@@ -2414,6 +2417,74 @@
             border-bottom: 1px solid #285064;
         }
 
+        .scientific-calculator-history {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 150px;
+            min-height: 48px;
+            overflow-y: auto;
+            padding: 8px;
+            border: 1px solid #34556a;
+            border-radius: 9px;
+            background: #081522;
+        }
+
+        .scientific-calculator-history-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            color: #a5c4d2;
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
+        .scientific-calculator-history-heading .btn {
+            padding: 3px 7px;
+            font-size: .72rem;
+        }
+
+        #scientific-calculator-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin: 0;
+            padding: 0;
+            list-style: none;
+        }
+
+        .scientific-calculator-history-entry {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #21394b;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        .scientific-calculator-history-entry:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .scientific-calculator-history-expression {
+            color: #a5c4d2;
+            font-size: .86rem;
+        }
+
+        .scientific-calculator-history-result {
+            color: #f0f9ff;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        #scientific-calculator-history-empty {
+            margin: 0;
+            color: #8ca3b2;
+            font-size: .8rem;
+        }
+
         .scientific-calculator-screen {
             min-height: 76px;
             padding: 9px 11px;
@@ -2439,14 +2510,19 @@
         }
 
         #scientific-calculator-expression {
-            flex: 1;
             min-width: 0;
+            width: 100%;
+            min-height: 96px;
+            resize: vertical;
             background: #080f1d;
             color: #e2e8f0;
             border: 1px solid #34556a;
             border-radius: 8px;
-            padding: 9px;
-            font: inherit;
+            padding: 12px;
+            font-family: inherit;
+            font-size: 1.15rem;
+            line-height: 1.5;
+            overflow-wrap: anywhere;
         }
 
         .scientific-calculator-keypad {
@@ -10109,11 +10185,20 @@
             <button class="btn" type="button" aria-label="Cerrar calculadora"
                 onclick="toggleScientificCalculatorPanel(false)">✕</button>
         </div>
-        <label for="scientific-calculator-expression">Operación</label>
+        <section class="scientific-calculator-history" aria-label="Historial de operaciones">
+            <div class="scientific-calculator-history-heading">
+                <span>Historial</span>
+                <button class="btn" type="button" onclick="clearScientificCalculatorHistory()">Limpiar</button>
+            </div>
+            <ol id="scientific-calculator-history-list"></ol>
+            <p id="scientific-calculator-history-empty">Tus cálculos aparecerán aquí.</p>
+        </section>
+        <label for="scientific-calculator-expression">Operación actual</label>
+        <textarea id="scientific-calculator-expression" rows="3" inputmode="decimal" autocomplete="off"
+            autocapitalize="off" spellcheck="false" aria-label="Escribe una operación matemática"
+            placeholder="Ej. 19 + 15/60 o sqrt(144)" oninput="previewScientificCalculatorExpression()"
+            onkeydown="handleScientificCalculatorKeydown(event)"></textarea>
         <div class="scientific-calculator-row">
-            <input id="scientific-calculator-expression" type="text" inputmode="decimal" autocomplete="off"
-                autocapitalize="off" spellcheck="false" aria-label="Escribe una operación matemática"
-                placeholder="Ej. sin(30) + 2^3" onkeydown="handleScientificCalculatorKeydown(event)">
             <button class="btn" type="button" aria-label="Borrar último carácter" title="Borrar último carácter"
                 onclick="backspaceScientificCalculator()">⌫</button>
             <button class="btn" type="button" aria-label="Limpiar operación" title="Limpiar"
@@ -10146,6 +10231,7 @@
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('ceil(')">ceil</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('(')">(</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken(')')">)</button>
+            <button class="btn" type="button" title="Insertar una fracción" onclick="appendScientificCalculatorFraction()">a/b</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('^2')">x²</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('^')">xʸ</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('inv(')">1/x</button>
@@ -10180,7 +10266,7 @@
             <button class="btn btn-cyan" type="button" onclick="copyScientificCalculatorResult()">Copiar operación</button>
             <button class="btn" type="button" onclick="insertScientificCalculatorResult()">Insertar en respuesta</button>
         </div>
-        <p class="scientific-calculator-note">Usa punto o coma decimal. Las funciones trigonométricas empiezan en grados (DEG); toca la tecla para cambiar a radianes (RAD). También puedes escribir con el teclado.</p>
+        <p class="scientific-calculator-note">Usa punto o coma decimal. El botón a/b inserta una fracción y Enter calcula; Shift+Enter agrega otra línea. Las funciones trigonométricas empiezan en grados (DEG); toca la tecla para cambiar a radianes (RAD).</p>
         <p id="scientific-calculator-status" role="status" aria-live="polite"></p>
     </aside>
 
@@ -16753,6 +16839,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let scientificCalculatorMemory = 0;
         let scientificCalculatorLastExpression = '';
         let scientificCalculatorLastResponseTarget = null;
+        let scientificCalculatorHistory = [];
 
         document.addEventListener('focusin', event => {
             const target = event.target;
@@ -16798,7 +16885,19 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : input.value.length;
             input.setRangeText(token, start, end, 'end');
             input.focus();
+            previewScientificCalculatorExpression();
             setScientificCalculatorStatus('', false);
+        }
+
+        function appendScientificCalculatorFraction() {
+            const input = document.getElementById('scientific-calculator-expression');
+            const start = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+            const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : input.value.length;
+            input.setRangeText('()/()', start, end, 'select');
+            input.setSelectionRange(start + 1, start + 1);
+            input.focus();
+            previewScientificCalculatorExpression();
+            setScientificCalculatorStatus('Escribe el numerador, avanza con → y escribe el denominador.', false);
         }
 
         function backspaceScientificCalculator() {
@@ -16808,6 +16907,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const from = start === end ? Math.max(0, start - 1) : start;
             input.setRangeText('', from, end, 'end');
             input.focus();
+            previewScientificCalculatorExpression();
             setScientificCalculatorStatus('', false);
         }
 
@@ -17022,6 +17122,75 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return String(Number(value.toPrecision(12)));
         }
 
+        function scientificCalculatorExpressionToTex(expression) {
+            const atom = '(?:\\([^()]*\\)|(?:\\d+(?:[.,]\\d*)?|[.,]\\d+)|pi|e|ans|m)(?:!)?';
+            return expression
+                .replace(/π/g, '\\pi ')
+                .replace(/[×*]/g, '\\times ')
+                .replace(/[÷/]/g, '\\div ')
+                .replace(/\b(sqrt|cbrt)\(([^()]*)\)/gi, (_, name, argument) =>
+                    name.toLowerCase() === 'sqrt' ? `\\sqrt{${argument}}` : `\\sqrt[3]{${argument}}`)
+                .replace(/\b(asin|acos|atan|sin|cos|tan|ln|log|abs|exp|floor|ceil|round|sinh|cosh|tanh)\s*\(/gi,
+                    (_, name) => `\\${({ asin: 'arcsin', acos: 'arccos', atan: 'arctan' })[name.toLowerCase()] || name.toLowerCase()}(`)
+                .replace(new RegExp(`(${atom})\\s*\\\\div\\s*(${atom})`, 'gi'), '\\frac{$1}{$2}')
+                .replace(/\^([+-]?(?:\d+(?:\.\d+)?|[a-z]+))/gi, '^{$1}');
+        }
+
+        function renderScientificCalculatorMath(target, expression) {
+            if (window.katex) {
+                target.innerHTML = window.katex.renderToString(scientificCalculatorExpressionToTex(expression), {
+                    throwOnError: false,
+                    strict: 'ignore',
+                    trust: false
+                });
+            } else {
+                target.textContent = expression;
+            }
+        }
+
+        function previewScientificCalculatorExpression() {
+            const input = document.getElementById('scientific-calculator-expression');
+            const formula = document.getElementById('scientific-calculator-formula');
+            const expression = input.value.trim();
+            if (!expression) {
+                formula.textContent = 'Escribe una operación y pulsa =';
+                document.getElementById('scientific-calculator-result').textContent = '—';
+                return;
+            }
+            document.getElementById('scientific-calculator-result').textContent = '—';
+            try {
+                parseScientificCalculatorExpression(expression);
+                renderScientificCalculatorMath(formula, expression);
+            } catch {
+                formula.textContent = expression;
+            }
+        }
+
+        function renderScientificCalculatorHistory() {
+            const list = document.getElementById('scientific-calculator-history-list');
+            const empty = document.getElementById('scientific-calculator-history-empty');
+            list.replaceChildren();
+            empty.hidden = scientificCalculatorHistory.length > 0;
+            scientificCalculatorHistory.forEach(entry => {
+                const item = document.createElement('li');
+                item.className = 'scientific-calculator-history-entry';
+                const expression = document.createElement('div');
+                expression.className = 'scientific-calculator-history-expression';
+                renderScientificCalculatorMath(expression, `${entry.expression} =`);
+                const result = document.createElement('div');
+                result.className = 'scientific-calculator-history-result';
+                result.textContent = entry.result;
+                item.append(expression, result);
+                list.appendChild(item);
+            });
+        }
+
+        function clearScientificCalculatorHistory() {
+            scientificCalculatorHistory = [];
+            renderScientificCalculatorHistory();
+            setScientificCalculatorStatus('Historial borrado.', false);
+        }
+
         function evaluateScientificCalculator() {
             const input = document.getElementById('scientific-calculator-expression');
             const expression = input.value.trim();
@@ -17029,10 +17198,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const result = parseScientificCalculatorExpression(expression);
                 scientificCalculatorAnswer = result;
                 scientificCalculatorLastExpression = expression;
+                const formattedResult = formatScientificCalculatorValue(result);
+                scientificCalculatorHistory.unshift({ expression, result: formattedResult });
+                scientificCalculatorHistory = scientificCalculatorHistory.slice(0, 30);
+                renderScientificCalculatorHistory();
                 document.getElementById('scientific-calculator-formula').textContent =
                     `${expression} = (${scientificCalculatorAngleMode})`;
-                document.getElementById('scientific-calculator-result').textContent =
-                    formatScientificCalculatorValue(result);
+                document.getElementById('scientific-calculator-result').textContent = formattedResult;
+                input.value = formattedResult;
+                input.setSelectionRange(input.value.length, input.value.length);
                 setScientificCalculatorStatus('Operación calculada.', false);
             } catch (error) {
                 document.getElementById('scientific-calculator-formula').textContent = 'No se pudo evaluar la operación.';
@@ -17043,6 +17217,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function handleScientificCalculatorKeydown(event) {
             if (event.key === 'Enter') {
+                if (event.shiftKey) return;
                 event.preventDefault();
                 evaluateScientificCalculator();
             } else if (event.key === 'Escape') {
