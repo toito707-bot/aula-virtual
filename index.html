@@ -29241,7 +29241,7 @@ EXPLICACIONES:
         }
 
         function findFallbackDynamicQuestion(taughtText) {
-            const recent = classBlocks.slice(Math.max(0, classIndex - 3), classIndex).join('\n');
+            const recent = String(taughtText || '');
             const matches = [...recent.matchAll(/\*\*([^*]{3,48})\*\*/g)];
             const candidate = matches.map(match => match[1].replace(/[:.]+$/, '').trim()).filter(Boolean).pop();
             if (!candidate || !dynamicNormalizePlain(taughtText).includes(dynamicNormalizePlain(candidate))) return null;
@@ -29272,21 +29272,25 @@ EXPLICACIONES:
             const level = notebook.studentProfile.dynamismLevel || 'normal';
             if ((lesson.activePhase || 1) !== 1 || level === 'off') return false;
             const nextBlock = classBlocks[classIndex] || '';
-            if (!/^\s*#{1,6}\s/.test(nextBlock.trim())) return false;
+            const nextIsSectionBoundary = !nextBlock || /^\s*#{1,6}\s/.test(nextBlock.trim());
+            if (!nextIsSectionBoundary) return false;
             if (classIndex < 3) return false;
             if (classIndex - dynamicLastAskedBlock < dynamicCooldown) return false;
-            let topicStart = classIndex - 1;
-            while (topicStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[topicStart] || '').trim())) {
-                topicStart--;
+            let sectionStart = classIndex - 1;
+            while (sectionStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[sectionStart] || '').trim())) {
+                sectionStart--;
             }
-            let sectionsIncluded = 1;
-            for (let index = topicStart - 1; index >= 0 && sectionsIncluded < 3; index--) {
-                if (/^\s*#{1,6}\s/.test((classBlocks[index] || '').trim())) {
-                    topicStart = index;
-                    sectionsIncluded++;
-                }
-            }
-            const taught = classBlocks.slice(topicStart, classIndex).join('\n');
+            const sectionBlocks = classBlocks.slice(sectionStart, classIndex);
+            const taughtParagraphs = sectionBlocks.filter(block => {
+                const text = String(block || '').trim();
+                return text &&
+                    !/^\s*#{1,6}\s/.test(text) &&
+                    !/^\s*(?:[-+*]|\d+[.)])\s/.test(text) &&
+                    !/^\s*(?:<table\b|\|)/i.test(text) &&
+                    !isImageOnlyBlock(text);
+            });
+            if (taughtParagraphs.length < 2) return false;
+            const taught = sectionBlocks.join('\n');
             const normalizedTaught = dynamicNormalizePlain(taught);
             const bank = Array.isArray(lesson.dynamicBank) && lesson.dynamicBank.length
                 ? lesson.dynamicBank
