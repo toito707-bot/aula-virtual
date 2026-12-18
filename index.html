@@ -10669,6 +10669,24 @@
                                 <option value="research">Investigación / Tesis</option>
                             </select>
                         </label>
+                        <label>Nivel educativo de esta materia
+                            <select id="course-profile-level" class="std-select">
+                                <option value="">Selecciona el nivel</option>
+                                <option value="Primaria">Primaria</option>
+                                <option value="Secundaria">Secundaria</option>
+                                <option value="Bachillerato / Preparatoria">Bachillerato / Preparatoria</option>
+                                <option value="Universidad / Licenciatura">Universidad / Licenciatura</option>
+                                <option value="Ingeniería">Ingeniería</option>
+                                <option value="Técnico / Formación profesional">Técnico / Formación profesional</option>
+                                <option value="Posgrado / Maestría">Posgrado / Maestría</option>
+                                <option value="Doctorado">Doctorado</option>
+                                <option value="Otro">Otro nivel</option>
+                            </select>
+                        </label>
+                        <label>Grado, año, semestre o detalle
+                            <input id="course-profile-level-detail" type="text"
+                                placeholder="Ej. segundo semestre, 5.º grado">
+                        </label>
                         <label>Estilo de enseñanza para esta materia
                             <select id="course-profile-learning-style" class="std-select">
                                 <option value="">Usar mi estilo personal del perfil (predeterminado)</option>
@@ -11440,6 +11458,8 @@
                 <div class="advisor-plan-actions">
                     <button class="btn btn-ai" id="btn-study-plan-ai" type="button" onclick="generateStudyPlanWithAI()">✨ Diseñar Plan con IA Interna</button>
                     <button class="btn btn-amber-outline" type="button" onclick="copyStudyPlanPromptForExternalAI()">📋 Copiar Prompt para Gemini</button>
+                    <button class="btn btn-cyan" id="btn-study-plan-save-config" type="button"
+                        onclick="saveStudyPlanConfigurationEdits()" hidden>💾 Guardar cambios del plan</button>
                 </div>
                 <div id="plan-status" class="advisor-plan-status" aria-live="polite"></div>
                 <div class="advisor-plan-tools">
@@ -12896,6 +12916,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         let notebook = loadNotebookFromBrowser();
         let pendingStudyPlanLink = null;
         let pendingPlanCourseAutoCreate = null;
+        let editingStudyPlanId = null;
         let courseDiagnosticResult = null;
         let courseDiagnosticQuestions = [];
         let courseDiagnosticRecommendations = [];
@@ -13155,6 +13176,12 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 .map(course => {
                     if (typeof course.id !== 'string' || !course.id) course.id = createUniqueId('course');
                     if (typeof course.name !== 'string' || !course.name.trim()) course.name = 'Materia sin nombre';
+                    if (typeof course.levelDetail !== 'string') course.levelDetail = '';
+                    if (!course.levelDetail && typeof course.level === 'string' && course.level.includes(' — ')) {
+                        const levelParts = course.level.split(/\s+—\s+/, 2);
+                        course.level = levelParts[0] || '';
+                        course.levelDetail = levelParts[1] || '';
+                    }
                     if (!Array.isArray(course.units)) course.units = [];
                     course.lessons = Array.isArray(course.lessons)
                         ? course.lessons.filter(lesson => lesson && typeof lesson === 'object' && !Array.isArray(lesson))
@@ -14422,6 +14449,8 @@ ${objectiveHtml}
                     'course-profile-sources-workspace-url',
                     'course-profile-learning-style',
                     'course-profile-mode',
+                    'course-profile-level',
+                    'course-profile-level-detail',
                     'course-profile-target-language',
                     'course-profile-study-plan-period',
                     'course-profile-v5-response',
@@ -14465,6 +14494,21 @@ ${objectiveHtml}
             document.getElementById('course-profile-sources-workspace-url').value = activeCourse.sourcesWorkspaceUrl || '';
             document.getElementById('course-profile-learning-style').value = activeCourse.learningStyle;
             document.getElementById('course-profile-mode').value = activeCourse.courseMode || 'standard';
+            let courseLevel = String(activeCourse.level || '').trim();
+            let courseLevelDetail = String(activeCourse.levelDetail || '').trim();
+            if (!courseLevelDetail && courseLevel.includes(' — ')) {
+                const levelParts = courseLevel.split(/\s+—\s+/, 2);
+                courseLevel = levelParts[0] || '';
+                courseLevelDetail = levelParts[1] || '';
+            }
+            const courseLevelOption = Array.from(document.getElementById('course-profile-level').options)
+                .find(option => option.value === courseLevel);
+            document.getElementById('course-profile-level').value = courseLevelOption
+                ? courseLevel
+                : courseLevel ? 'Otro' : '';
+            document.getElementById('course-profile-level-detail').value = courseLevelOption
+                ? courseLevelDetail
+                : courseLevel;
             document.getElementById('course-profile-target-language').value = activeCourse.targetLanguage || '';
             const studyPlanSelect = document.getElementById('course-profile-study-plan');
             studyPlanSelect.replaceChildren(new Option('Materia independiente', ''));
@@ -15359,16 +15403,31 @@ ${objectiveHtml}
                 studyPlanId: course.studyPlanId || '',
                 studyPlanPeriodLabel: course.studyPlanPeriodLabel || '',
                 courseMode: course.courseMode || 'standard',
+                level: course.level || '',
+                levelDetail: course.levelDetail || '',
                 evaluationPlan: JSON.parse(JSON.stringify(course.evaluationPlan || []))
             };
             const planLinkSnapshot = notebook.studyPlans.flatMap(plan =>
                 (Array.isArray(plan.courses) ? plan.courses : []).map(item => ({
                     item,
-                    createdCourseId: item.createdCourseId
+                    createdCourseId: item.createdCourseId,
+                    level: item.level,
+                    levelDetail: item.levelDetail
                 }))
             );
             course.learningStyle = document.getElementById('course-profile-learning-style').value;
             course.courseMode = document.getElementById('course-profile-mode').value === 'research' ? 'research' : 'standard';
+            const courseLevel = document.getElementById('course-profile-level').value;
+            const courseLevelDetail = document.getElementById('course-profile-level-detail').value.trim();
+            if (!courseLevel || (courseLevel === 'Otro' && !courseLevelDetail)) {
+                status.textContent = courseLevel === 'Otro'
+                    ? '❌ Especifica el detalle del nivel educativo.'
+                    : '❌ Selecciona el nivel educativo de la materia.';
+                document.getElementById(courseLevel ? 'course-profile-level-detail' : 'course-profile-level').focus();
+                return false;
+            }
+            course.level = courseLevel;
+            course.levelDetail = courseLevelDetail;
             if (course.courseMode === 'research' && !course.evaluationPlan.length) {
                 course.evaluationPlan.push({
                     id: createUniqueId('evaluation'), title: 'Entrega y dictamen del proyecto',
@@ -15386,6 +15445,8 @@ ${objectiveHtml}
                     if (plan.id === course.studyPlanId &&
                         normalizeCourseOptionText(item.name) === normalizeCourseOptionText(course.name)) {
                         item.createdCourseId = course.id;
+                        item.level = courseLevel;
+                        item.levelDetail = courseLevelDetail;
                     }
                 });
             });
@@ -15404,8 +15465,14 @@ ${objectiveHtml}
                 course.studyPlanId = previousCoursePlan.studyPlanId;
                 course.studyPlanPeriodLabel = previousCoursePlan.studyPlanPeriodLabel;
                 course.courseMode = previousCoursePlan.courseMode;
+                course.level = previousCoursePlan.level;
+                course.levelDetail = previousCoursePlan.levelDetail;
                 course.evaluationPlan = previousCoursePlan.evaluationPlan;
-                planLinkSnapshot.forEach(({ item, createdCourseId }) => { item.createdCourseId = createdCourseId; });
+                planLinkSnapshot.forEach(({ item, createdCourseId, level, levelDetail }) => {
+                    item.createdCourseId = createdCourseId;
+                    item.level = level;
+                    item.levelDetail = levelDetail;
+                });
                 status.textContent = '❌ No se pudo guardar el perfil en el navegador.';
                 return false;
             }
@@ -15423,10 +15490,17 @@ ${objectiveHtml}
                 return;
             }
             const profile = course.profile || {};
+            let syllabusLevel = String(course.level || '').trim();
+            let syllabusLevelDetail = String(course.levelDetail || '').trim();
+            if (!syllabusLevelDetail && syllabusLevel.includes(' — ')) {
+                const levelParts = syllabusLevel.split(/\s+—\s+/, 2);
+                syllabusLevel = levelParts[0] || '';
+                syllabusLevelDetail = levelParts[1] || '';
+            }
             const prompt = buildStrictCoursePrompt({
                 name: course.name,
-                level: course.level || 'No indicado',
-                levelDetail: '',
+                level: syllabusLevel || 'No indicado',
+                levelDetail: syllabusLevelDetail,
                 targetLanguage: course.targetLanguage || '',
                 country: course.country || '',
                 curriculum: course.curriculum || '',
@@ -16447,6 +16521,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 teacherKey: recommendTeacherForCourse(name, profile.scope),
                 introductionShown: false,
                 level: levelLabel,
+                levelDetail,
                 targetLanguage,
                 studyPlanId: '',
                 studyPlanPeriodLabel: '',
@@ -27850,10 +27925,119 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
         }
 
         function openStudyPlansModal() {
+            editingStudyPlanId = null;
+            const saveConfigButton = document.getElementById('btn-study-plan-save-config');
+            if (saveConfigButton) saveConfigButton.hidden = true;
+            const aiButton = document.getElementById('btn-study-plan-ai');
+            if (aiButton) aiButton.textContent = '✨ Diseñar Plan con IA Interna';
             updateStudyPlanDurationOptions();
             renderSavedStudyPlans();
             updateBrunoAiAvailability();
             openModal('modal-study-plans');
+        }
+
+        function openStudyPlanConfigurationEditor(planId) {
+            const plan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
+                .find(item => item.id === planId);
+            if (!plan) return;
+            editingStudyPlanId = planId;
+            document.getElementById('plan-topic').value = plan.goalTopic || '';
+            document.getElementById('plan-knowledge').value = plan.currentKnowledge || 'Desde cero / sin bases previas';
+            document.getElementById('plan-depth').value = COURSE_EDUCATION_LEVELS.includes(plan.targetDepth)
+                ? 'Comprensión general y divulgación'
+                : (plan.targetDepth || 'Comprensión general y divulgación');
+            document.getElementById('plan-education-level').value = plan.educationLevel || '';
+            document.getElementById('plan-education-level-detail').value = plan.educationLevelDetail || '';
+            document.getElementById('plan-structure').value = plan.structure || 'estudio_personal';
+            document.getElementById('plan-use').value = plan.practicalUse || '';
+            document.getElementById('plan-serialized').checked = plan.serialized === true;
+            updateStudyPlanDurationOptions();
+            document.getElementById('plan-duration').value = String(plan.duration || 1);
+            if (plan.specialization) {
+                document.getElementById('plan-specialization-source').value = plan.specialization.source || 'manual';
+                document.getElementById('plan-specialization-previous-title').value = plan.specialization.previousTitle || '';
+                document.getElementById('plan-specialization-prior-knowledge').value = plan.specialization.priorKnowledge || '';
+                if (plan.specialization.internalCredentialId) {
+                    document.getElementById('plan-specialization-completed-work').value =
+                        plan.specialization.internalCredentialId;
+                }
+                updateStudyPlanSpecializationFields();
+            }
+            document.getElementById('btn-study-plan-save-config').hidden = false;
+            document.getElementById('btn-study-plan-ai').textContent = '✨ Diseñar nuevo plan';
+            setStudyPlanStatus('✏️ Editando configuración existente. Puedes cambiar el nivel y la profundidad sin borrar las materias ni el progreso.');
+            openModal('modal-study-plans');
+            document.querySelector('#modal-study-plans .modal-body')?.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function saveStudyPlanConfigurationEdits() {
+            if (!editingStudyPlanId) return;
+            const plan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
+                .find(item => item.id === editingStudyPlanId);
+            if (!plan) {
+                editingStudyPlanId = null;
+                setStudyPlanStatus('No se encontró el Plan de Estudio a editar.', true);
+                return;
+            }
+            try {
+                const interview = getStudyPlanInterview();
+                if (interview.educationLevel === 'Otro' && !interview.educationLevelDetail) {
+                    throw new Error('Especifica el detalle del nivel educativo.');
+                }
+                plan.goalTopic = interview.goalTopic;
+                plan.currentKnowledge = interview.currentKnowledge;
+                plan.targetDepth = interview.targetDepth;
+                plan.educationLevel = interview.educationLevel;
+                plan.educationLevelDetail = interview.educationLevelDetail;
+                plan.practicalUse = interview.practicalUse;
+                plan.structure = interview.structure;
+                plan.duration = interview.duration;
+                plan.durationLabel = interview.durationLabel;
+                plan.specialization = interview.specialization;
+                plan.serialized = interview.serialized;
+
+                const applyCommonLevel = Boolean(plan.educationLevel);
+                (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
+                    item.period = Math.max(1, Math.min(plan.duration, Number(item.period) || 1));
+                    item.periodLabel = getStudyPlanPeriodLabel(plan.structure, item.period);
+                    if (applyCommonLevel) {
+                        item.level = plan.educationLevel;
+                        item.levelDetail = plan.educationLevel === 'Otro'
+                            ? plan.educationLevelDetail
+                            : (item.levelDetail || '');
+                    }
+                    const linkedCourse = item.createdCourseId
+                        ? notebook.courses.find(course => course.id === item.createdCourseId)
+                        : null;
+                    if (linkedCourse && applyCommonLevel) {
+                        linkedCourse.level = plan.educationLevel;
+                        linkedCourse.levelDetail = plan.educationLevel === 'Otro'
+                            ? plan.educationLevelDetail
+                            : (linkedCourse.levelDetail || '');
+                    }
+                    if (linkedCourse) {
+                        linkedCourse.studyPlanPeriodLabel = item.periodLabel;
+                        linkedCourse.programType = ['carrera_tecnica', 'carrera'].includes(plan.structure)
+                            ? 'Materia Universitaria Semestral (30 a 45 clases)'
+                            : ['diplomado', 'maestria', 'especializacion'].includes(plan.structure)
+                                ? 'Diplomado / Especialización profesional (18 a 28 clases)'
+                                : linkedCourse.programType;
+                    }
+                });
+
+                if (!saveNotebookToBrowser(true)) {
+                    throw new Error('No se pudieron guardar los cambios del plan en el navegador.');
+                }
+                renderSavedStudyPlans();
+                renderStudyPlanCorkboard();
+                refreshAllLessonViews();
+                editingStudyPlanId = null;
+                document.getElementById('btn-study-plan-save-config').hidden = true;
+                document.getElementById('btn-study-plan-ai').textContent = '✨ Diseñar Plan con IA Interna';
+                setStudyPlanStatus('✅ Cambios del Plan y materias vinculadas guardados. Las clases futuras usarán la nueva configuración.');
+            } catch (error) {
+                setStudyPlanStatus(error.message || 'No se pudieron guardar los cambios del plan.', true);
+            }
         }
 
         function getStudyPlanInterview() {
@@ -28846,6 +29030,13 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 const title = document.createElement('h4');
                 title.textContent = `🗺️ ${plan.goalTopic || 'Plan de Estudio'}`;
                 heading.appendChild(title);
+                const editButton = document.createElement('button');
+                editButton.className = 'btn btn-cyan study-plan-delete-button';
+                editButton.type = 'button';
+                editButton.title = 'Editar la configuración general de este Plan';
+                editButton.textContent = '✏️ Editar Plan';
+                editButton.addEventListener('click', () => openStudyPlanConfigurationEditor(plan.id));
+                heading.appendChild(editButton);
                 const deleteButton = document.createElement('button');
                 deleteButton.className = 'btn btn-amber-outline study-plan-delete-button';
                 deleteButton.type = 'button';
@@ -29134,6 +29325,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 level: formData?.level
                     ? (formData.levelDetail ? `${formData.level} — ${formData.levelDetail}` : formData.level)
                     : [planLevel, planLevelDetail].filter(Boolean).join(' — '),
+                levelDetail: formData?.levelDetail ||
+                    planLevelDetail ||
+                    '',
                 targetLanguage: formData?.targetLanguage || item.targetLanguage || '',
                 studyPlanId: plan.id,
                 studyPlanPeriodLabel: item.periodLabel ||
@@ -29755,6 +29949,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 id,
                 name: data.name,
                 level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
+                levelDetail: data.levelDetail,
                 targetLanguage: data.targetLanguage || '',
                 studyPlanId: '',
                 prerequisiteCourseId: '',
