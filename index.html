@@ -388,6 +388,7 @@
         body.expanded-cinema .bottom-bar,
         body.expanded-cinema #contextual-next-action-btn,
         body.expanded-cinema #backpack-toggle,
+        body.expanded-cinema #scientific-calculator-toggle,
         body.expanded-cinema #mobile-hand-toggle {
             display: none !important;
         }
@@ -2329,7 +2330,31 @@
             box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
         }
 
+        #scientific-calculator-toggle {
+            display: none;
+            position: fixed;
+            right: 12px;
+            top: calc(50% - 78px);
+            z-index: 1101;
+            width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 1px solid #67e8f9;
+            border-radius: 12px 0 0 12px;
+            background: #123044;
+            color: #e6fbff;
+            font-size: 1.15rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+            cursor: pointer;
+        }
+
         body.classroom-mode #backpack-toggle {
+            display: flex;
+        }
+
+        body.classroom-mode #scientific-calculator-toggle {
             display: flex;
         }
 
@@ -2350,6 +2375,118 @@
 
         #backpack-panel.open {
             display: flex;
+        }
+
+        #scientific-calculator-panel {
+            display: none;
+            position: fixed;
+            inset: 14px 14px 14px auto;
+            width: min(390px, calc(100vw - 28px));
+            z-index: 1102;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            border: 1px solid #4b7186;
+            border-radius: 15px;
+            background: #0b1424;
+            color: #e2e8f0;
+            padding: 12px;
+            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72);
+        }
+
+        #scientific-calculator-panel.open {
+            display: flex;
+        }
+
+        .scientific-calculator-header,
+        .scientific-calculator-row,
+        .scientific-calculator-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 7px;
+        }
+
+        .scientific-calculator-header {
+            margin: -12px -12px 0;
+            padding: 10px 12px;
+            background: #123044;
+            border-bottom: 1px solid #285064;
+        }
+
+        .scientific-calculator-screen {
+            min-height: 76px;
+            padding: 9px 11px;
+            border: 1px solid #34556a;
+            border-radius: 9px;
+            background: #06101a;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+
+        #scientific-calculator-formula {
+            min-height: 1.35em;
+            color: #a5c4d2;
+            font-size: .82rem;
+        }
+
+        #scientific-calculator-result {
+            min-height: 1.35em;
+            color: #f0f9ff;
+            font-size: 1.45rem;
+            font-variant-numeric: tabular-nums;
+            font-weight: 750;
+        }
+
+        #scientific-calculator-expression {
+            flex: 1;
+            min-width: 0;
+            background: #080f1d;
+            color: #e2e8f0;
+            border: 1px solid #34556a;
+            border-radius: 8px;
+            padding: 9px;
+            font: inherit;
+        }
+
+        .scientific-calculator-keypad {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 6px;
+        }
+
+        .scientific-calculator-keypad .btn {
+            min-width: 0;
+            min-height: 42px;
+            padding: 6px 3px;
+            border-color: #34556a;
+            background: #17283a;
+            color: #e2e8f0;
+            font-size: .88rem;
+        }
+
+        .scientific-calculator-keypad .btn[data-calc-action="equals"] {
+            border-color: #0e7490;
+            background: #0e7490;
+            color: white;
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+
+        .scientific-calculator-keypad .btn[data-calc-action="angle"] {
+            color: #a5f3fc;
+        }
+
+        .scientific-calculator-note,
+        #scientific-calculator-status {
+            margin: 0;
+            color: #b6c8d6;
+            font-size: .76rem;
+            line-height: 1.4;
+        }
+
+        #scientific-calculator-status {
+            min-height: 1.2em;
         }
 
         .backpack-header,
@@ -2583,6 +2720,13 @@
                 inset: 64px 10px auto auto;
                 width: min(250px, calc(100vw - 170px));
                 height: min(500px, 52vh);
+                border-radius: 15px;
+            }
+
+            #scientific-calculator-panel {
+                inset: 10px 10px auto auto;
+                width: min(390px, calc(100vw - 20px));
+                max-height: 82vh;
                 border-radius: 15px;
             }
 
@@ -9956,6 +10100,89 @@
             </div>
         </section>
     </aside>
+    <button id="scientific-calculator-toggle" type="button" aria-label="Abrir calculadora científica"
+        title="Calculadora científica" aria-expanded="false"
+        onclick="toggleScientificCalculatorPanel()">🧮</button>
+    <aside id="scientific-calculator-panel" aria-label="Calculadora científica" aria-hidden="true">
+        <div class="scientific-calculator-header">
+            <strong>🧮 Calculadora científica</strong>
+            <button class="btn" type="button" aria-label="Cerrar calculadora"
+                onclick="toggleScientificCalculatorPanel(false)">✕</button>
+        </div>
+        <label for="scientific-calculator-expression">Operación</label>
+        <div class="scientific-calculator-row">
+            <input id="scientific-calculator-expression" type="text" inputmode="decimal" autocomplete="off"
+                autocapitalize="off" spellcheck="false" aria-label="Escribe una operación matemática"
+                placeholder="Ej. sin(30) + 2^3" onkeydown="handleScientificCalculatorKeydown(event)">
+            <button class="btn" type="button" aria-label="Borrar último carácter" title="Borrar último carácter"
+                onclick="backspaceScientificCalculator()">⌫</button>
+            <button class="btn" type="button" aria-label="Limpiar operación" title="Limpiar"
+                onclick="clearScientificCalculator()">C</button>
+        </div>
+        <div class="scientific-calculator-screen" aria-live="polite">
+            <div id="scientific-calculator-formula">Escribe una operación y pulsa =</div>
+            <div id="scientific-calculator-result">—</div>
+        </div>
+        <div class="scientific-calculator-keypad" aria-label="Teclas de la calculadora">
+            <button class="btn" type="button" data-calc-action="angle" onclick="toggleScientificCalculatorAngle()">DEG</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('sin(')">sin</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('cos(')">cos</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('tan(')">tan</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('ln(')">ln</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('log(')">log</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('sqrt(')">√</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('cbrt(')">∛</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('π')">π</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('e')">e</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('asin(')">sin⁻¹</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('acos(')">cos⁻¹</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('atan(')">tan⁻¹</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('abs(')">abs</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('exp(')">eˣ</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('sinh(')">sinh</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('cosh(')">cosh</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('tanh(')">tanh</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('floor(')">floor</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('ceil(')">ceil</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('(')">(</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken(')')">)</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('^2')">x²</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('^')">xʸ</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('inv(')">1/x</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('7')">7</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('8')">8</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('9')">9</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('/')">÷</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('!')">x!</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('4')">4</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('5')">5</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('6')">6</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('*')">×</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('%')">%</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('1')">1</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('2')">2</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('3')">3</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('-')">−</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('±')">+/−</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('0')">0</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('.')">.</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('Ans')">Ans</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('+')">+</button>
+            <button class="btn" type="button" data-calc-action="equals"
+                onclick="evaluateScientificCalculator()">=</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('clear')">MC</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('recall')">MR</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('add')">M+</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('subtract')">M−</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('store')">MS</button>
+        </div>
+        <div class="scientific-calculator-actions">
+            <button class="btn btn-cyan" type="button" onclick="copyScientificCalculatorResult()">Copiar operación</button>
+            <button class="btn" type="button" onclick="insertScientificCalculatorResult()">Insertar en respuesta</button>
+        </div>
+        <p class="scientific-calculator-note">Usa punto o coma decimal. Las funciones trigonométricas empiezan en grados (DEG); toca la tecla para cambiar a radianes (RAD). También puedes escribir con el teclado.</p>
+        <p id="scientific-calculator-status" role="status" aria-live="polite"></p>
+    </aside>
 
     <!-- BARRA INFERIOR -->
     <footer class="bottom-bar">
@@ -16519,6 +16746,394 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function noteHasLesson(note, reference) {
             return note.relatedLessons.some(item =>
                 item.courseId === reference.courseId && item.lessonId === reference.lessonId);
+        }
+
+        let scientificCalculatorAngleMode = 'DEG';
+        let scientificCalculatorAnswer = null;
+        let scientificCalculatorMemory = 0;
+        let scientificCalculatorLastExpression = '';
+        let scientificCalculatorLastResponseTarget = null;
+
+        document.addEventListener('focusin', event => {
+            const target = event.target;
+            const calculatorPanel = document.getElementById('scientific-calculator-panel');
+            if (!target || calculatorPanel?.contains(target)) return;
+            const isTextArea = target instanceof HTMLTextAreaElement;
+            const isTextInput = target instanceof HTMLInputElement &&
+                ['text', 'search', 'url', 'tel'].includes(target.type);
+            if ((isTextArea || isTextInput) && !target.disabled && !target.readOnly) {
+                scientificCalculatorLastResponseTarget = target;
+            }
+        }, true);
+
+        function toggleScientificCalculatorPanel(forceOpen) {
+            const panel = document.getElementById('scientific-calculator-panel');
+            const toggle = document.getElementById('scientific-calculator-toggle');
+            const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('open');
+            if (shouldOpen) toggleBackpackPanel(false);
+            panel.classList.toggle('open', shouldOpen);
+            panel.setAttribute('aria-hidden', String(!shouldOpen));
+            toggle.setAttribute('aria-expanded', String(shouldOpen));
+            if (shouldOpen) document.getElementById('scientific-calculator-expression').focus();
+        }
+
+        function setScientificCalculatorStatus(message, isError) {
+            const status = document.getElementById('scientific-calculator-status');
+            status.textContent = message;
+            status.style.color = isError ? '#fca5a5' : '#a5f3fc';
+        }
+
+        function appendScientificCalculatorToken(token) {
+            const input = document.getElementById('scientific-calculator-expression');
+            if (token === '±') {
+                const expression = input.value.trim();
+                input.value = expression.startsWith('-(') && expression.endsWith(')')
+                    ? expression.slice(2, -1)
+                    : expression ? `-(${expression})` : '-';
+                input.focus();
+                setScientificCalculatorStatus('', false);
+                return;
+            }
+            const start = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+            const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : input.value.length;
+            input.setRangeText(token, start, end, 'end');
+            input.focus();
+            setScientificCalculatorStatus('', false);
+        }
+
+        function backspaceScientificCalculator() {
+            const input = document.getElementById('scientific-calculator-expression');
+            const start = Number.isInteger(input.selectionStart) ? input.selectionStart : input.value.length;
+            const end = Number.isInteger(input.selectionEnd) ? input.selectionEnd : input.value.length;
+            const from = start === end ? Math.max(0, start - 1) : start;
+            input.setRangeText('', from, end, 'end');
+            input.focus();
+            setScientificCalculatorStatus('', false);
+        }
+
+        function clearScientificCalculator() {
+            document.getElementById('scientific-calculator-expression').value = '';
+            document.getElementById('scientific-calculator-formula').textContent = 'Escribe una operación y pulsa =';
+            document.getElementById('scientific-calculator-result').textContent = '—';
+            scientificCalculatorAnswer = null;
+            scientificCalculatorLastExpression = '';
+            setScientificCalculatorStatus('', false);
+            document.getElementById('scientific-calculator-expression').focus();
+        }
+
+        function toggleScientificCalculatorAngle() {
+            scientificCalculatorAngleMode = scientificCalculatorAngleMode === 'DEG' ? 'RAD' : 'DEG';
+            const button = document.querySelector('#scientific-calculator-panel [data-calc-action="angle"]');
+            button.textContent = scientificCalculatorAngleMode;
+            setScientificCalculatorStatus(`Modo angular: ${scientificCalculatorAngleMode}.`, false);
+        }
+
+        function parseScientificCalculatorExpression(source) {
+            const normalized = String(source || '').replace(/[−–]/g, '-').replace(/×/g, '*').replace(/÷/g, '/');
+            const tokens = [];
+            let offset = 0;
+            while (offset < normalized.length) {
+                const remaining = normalized.slice(offset);
+                if (/^\s/.test(remaining)) {
+                    offset += remaining.match(/^\s+/)[0].length;
+                    continue;
+                }
+                const numberMatch = remaining.match(/^(?:(?:\d+(?:[.,]\d*)?)|(?:[.,]\d+))(?:[eE][+-]?\d+)?/);
+                if (numberMatch) {
+                    const value = Number(numberMatch[0].replace(',', '.'));
+                    if (!Number.isFinite(value)) throw new Error('El número está fuera del rango permitido.');
+                    tokens.push({ type: 'number', value });
+                    offset += numberMatch[0].length;
+                    continue;
+                }
+                const identifierMatch = remaining.match(/^[a-zA-Z]+/);
+                if (identifierMatch) {
+                    tokens.push({ type: 'identifier', value: identifierMatch[0].toLowerCase() });
+                    offset += identifierMatch[0].length;
+                    continue;
+                }
+                const character = normalized[offset];
+                if (character === 'π') {
+                    tokens.push({ type: 'identifier', value: 'pi' });
+                    offset++;
+                    continue;
+                }
+                if ('+-*/^()%!'.includes(character) || character === '(' || character === ')') {
+                    tokens.push({ type: 'operator', value: character });
+                    offset++;
+                    continue;
+                }
+                throw new Error(`Carácter no válido: "${character}".`);
+            }
+            if (!tokens.length) throw new Error('Escribe una operación para calcular.');
+
+            let tokenIndex = 0;
+            const peek = () => tokens[tokenIndex] || null;
+            const take = value => {
+                if (peek()?.value !== value) return false;
+                tokenIndex++;
+                return true;
+            };
+            const ensureFinite = value => {
+                if (!Number.isFinite(value)) throw new Error('La operación no produce un resultado finito.');
+                return value;
+            };
+            const factorial = value => {
+                if (value < 0 || !Number.isInteger(value)) {
+                    throw new Error('El factorial solo acepta enteros de cero en adelante.');
+                }
+                if (value > 170) throw new Error('El factorial es demasiado grande para calcularlo con precisión.');
+                let result = 1;
+                for (let number = 2; number <= value; number++) result *= number;
+                return result;
+            };
+            const applyFunction = (name, value) => {
+                const radians = scientificCalculatorAngleMode === 'DEG' ? value * Math.PI / 180 : value;
+                let result;
+                switch (name) {
+                    case 'sin': result = Math.sin(radians); break;
+                    case 'cos': result = Math.cos(radians); break;
+                    case 'tan':
+                        if (Math.abs(Math.cos(radians)) < 1e-12) throw new Error('La tangente no está definida para este ángulo.');
+                        result = Math.tan(radians);
+                        break;
+                    case 'asin': result = Math.asin(value); break;
+                    case 'acos': result = Math.acos(value); break;
+                    case 'atan': result = Math.atan(value); break;
+                    case 'ln':
+                        if (value <= 0) throw new Error('El logaritmo natural requiere un número mayor que cero.');
+                        result = Math.log(value);
+                        break;
+                    case 'log':
+                        if (value <= 0) throw new Error('El logaritmo requiere un número mayor que cero.');
+                        result = Math.log10(value);
+                        break;
+                    case 'sqrt':
+                        if (value < 0) throw new Error('La raíz cuadrada real no acepta números negativos.');
+                        result = Math.sqrt(value);
+                        break;
+                    case 'cbrt': result = Math.cbrt(value); break;
+                    case 'abs': result = Math.abs(value); break;
+                    case 'inv':
+                        if (value === 0) throw new Error('No se puede dividir entre cero.');
+                        result = 1 / value;
+                        break;
+                    case 'exp': result = Math.exp(value); break;
+                    case 'floor': result = Math.floor(value); break;
+                    case 'ceil': result = Math.ceil(value); break;
+                    case 'round': result = Math.round(value); break;
+                    case 'sinh': result = Math.sinh(value); break;
+                    case 'cosh': result = Math.cosh(value); break;
+                    case 'tanh': result = Math.tanh(value); break;
+                    default: throw new Error(`Función no reconocida: ${name}.`);
+                }
+                if (['asin', 'acos', 'atan'].includes(name) && scientificCalculatorAngleMode === 'DEG') {
+                    result = result * 180 / Math.PI;
+                }
+                return ensureFinite(result);
+            };
+            const parseExpression = () => {
+                let value = parseMultiplication();
+                while (peek()?.value === '+' || peek()?.value === '-') {
+                    const operator = tokens[tokenIndex++].value;
+                    const right = parseMultiplication();
+                    value = ensureFinite(operator === '+' ? value + right : value - right);
+                }
+                return value;
+            };
+            const parseMultiplication = () => {
+                let value = parseUnary();
+                while (true) {
+                    if (peek()?.value === '*' || peek()?.value === '/') {
+                        const operator = tokens[tokenIndex++].value;
+                        const right = parseUnary();
+                        if (operator === '/' && right === 0) throw new Error('No se puede dividir entre cero.');
+                        value = ensureFinite(operator === '*' ? value * right : value / right);
+                        continue;
+                    }
+                    const next = peek();
+                    if (next && (next.type === 'number' || next.type === 'identifier' || next.value === '(')) {
+                        value = ensureFinite(value * parseUnary());
+                        continue;
+                    }
+                    break;
+                }
+                return value;
+            };
+            const parseUnary = () => {
+                if (take('+')) return parseUnary();
+                if (take('-')) return ensureFinite(-parseUnary());
+                return parsePower();
+            };
+            const parsePower = () => {
+                let value = parsePostfix();
+                if (take('^')) value = ensureFinite(value ** parseUnary());
+                return value;
+            };
+            const parsePostfix = () => {
+                let value = parsePrimary();
+                while (peek()?.value === '!' || peek()?.value === '%') {
+                    const operator = tokens[tokenIndex++].value;
+                    value = ensureFinite(operator === '!' ? factorial(value) : value / 100);
+                }
+                return value;
+            };
+            const parsePrimary = () => {
+                const token = peek();
+                if (!token) throw new Error('La operación está incompleta.');
+                if (token.type === 'number') {
+                    tokenIndex++;
+                    return token.value;
+                }
+                if (take('(')) {
+                    const value = parseExpression();
+                    if (!take(')')) throw new Error('Falta cerrar un paréntesis.');
+                    return value;
+                }
+                if (token.type === 'identifier') {
+                    tokenIndex++;
+                    if (token.value === 'pi') return Math.PI;
+                    if (token.value === 'e') return Math.E;
+                    if (token.value === 'ans') {
+                        if (scientificCalculatorAnswer === null) throw new Error('Primero realiza una operación para usar Ans.');
+                        return scientificCalculatorAnswer;
+                    }
+                    if (token.value === 'm') return scientificCalculatorMemory;
+                    if (['sin', 'cos', 'tan', 'asin', 'acos', 'atan', 'ln', 'log', 'sqrt', 'cbrt', 'abs', 'inv', 'exp', 'floor', 'ceil', 'round', 'sinh', 'cosh', 'tanh'].includes(token.value)) {
+                        if (!take('(')) throw new Error(`Escribe la función ${token.value} con paréntesis.`);
+                        const argument = parseExpression();
+                        if (!take(')')) throw new Error('Falta cerrar el paréntesis de la función.');
+                        return applyFunction(token.value, argument);
+                    }
+                    throw new Error(`Símbolo no reconocido: ${token.value}.`);
+                }
+                throw new Error('La operación no tiene un número o función donde se esperaba.');
+            };
+
+            const result = parseExpression();
+            if (tokenIndex < tokens.length) {
+                const remaining = tokens.slice(tokenIndex).map(token => token.value).join('');
+                throw new Error(`Revisa la operación cerca de "${remaining}".`);
+            }
+            return ensureFinite(result);
+        }
+
+        function formatScientificCalculatorValue(value) {
+            return String(Number(value.toPrecision(12)));
+        }
+
+        function evaluateScientificCalculator() {
+            const input = document.getElementById('scientific-calculator-expression');
+            const expression = input.value.trim();
+            try {
+                const result = parseScientificCalculatorExpression(expression);
+                scientificCalculatorAnswer = result;
+                scientificCalculatorLastExpression = expression;
+                document.getElementById('scientific-calculator-formula').textContent =
+                    `${expression} = (${scientificCalculatorAngleMode})`;
+                document.getElementById('scientific-calculator-result').textContent =
+                    formatScientificCalculatorValue(result);
+                setScientificCalculatorStatus('Operación calculada.', false);
+            } catch (error) {
+                document.getElementById('scientific-calculator-formula').textContent = 'No se pudo evaluar la operación.';
+                document.getElementById('scientific-calculator-result').textContent = '—';
+                setScientificCalculatorStatus(error.message, true);
+            }
+        }
+
+        function handleScientificCalculatorKeydown(event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                evaluateScientificCalculator();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                toggleScientificCalculatorPanel(false);
+            }
+        }
+
+        function handleScientificCalculatorMemory(action) {
+            if (action === 'clear') {
+                scientificCalculatorMemory = 0;
+                setScientificCalculatorStatus('Memoria borrada.', false);
+                return;
+            }
+            if (action === 'recall') {
+                appendScientificCalculatorToken(formatScientificCalculatorValue(scientificCalculatorMemory));
+                return;
+            }
+            if (scientificCalculatorAnswer === null) {
+                setScientificCalculatorStatus('Primero calcula un resultado para usar la memoria.', true);
+                return;
+            }
+            if (action === 'store') {
+                scientificCalculatorMemory = scientificCalculatorAnswer;
+                setScientificCalculatorStatus('Resultado guardado en memoria.', false);
+            } else if (action === 'add' || action === 'subtract') {
+                scientificCalculatorMemory += action === 'add'
+                    ? scientificCalculatorAnswer
+                    : -scientificCalculatorAnswer;
+                setScientificCalculatorStatus('Memoria actualizada.', false);
+            }
+        }
+
+        async function copyScientificCalculatorResult() {
+            if (scientificCalculatorAnswer === null || !scientificCalculatorLastExpression) {
+                setScientificCalculatorStatus('Primero calcula una operación.', true);
+                return;
+            }
+            const text = `${scientificCalculatorLastExpression} = ${formatScientificCalculatorValue(scientificCalculatorAnswer)}`;
+            let fallbackField = null;
+            let clipboardError = null;
+            try {
+                if (navigator.clipboard?.writeText) {
+                    try {
+                        await navigator.clipboard.writeText(text);
+                        setScientificCalculatorStatus('Operación y resultado copiados.', false);
+                        return;
+                    } catch (error) {
+                        clipboardError = error;
+                    }
+                }
+                fallbackField = document.createElement('textarea');
+                fallbackField.value = text;
+                fallbackField.setAttribute('readonly', '');
+                fallbackField.style.position = 'fixed';
+                fallbackField.style.opacity = '0';
+                document.body.appendChild(fallbackField);
+                fallbackField.select();
+                if (!document.execCommand('copy')) {
+                    throw new Error(clipboardError
+                        ? `El navegador no permitió copiar automáticamente ni usar el método alternativo: ${clipboardError.message}`
+                        : 'El navegador no permitió copiar al portapapeles.');
+                }
+                setScientificCalculatorStatus('Operación y resultado copiados.', false);
+            } catch (error) {
+                setScientificCalculatorStatus(`No se pudo copiar: ${error.message}`, true);
+            } finally {
+                fallbackField?.remove();
+            }
+        }
+
+        function insertScientificCalculatorResult() {
+            if (scientificCalculatorAnswer === null || !scientificCalculatorLastExpression) {
+                setScientificCalculatorStatus('Primero calcula una operación.', true);
+                return;
+            }
+            let target = scientificCalculatorLastResponseTarget;
+            if (!target?.isConnected || target.disabled || target.readOnly) {
+                target = document.querySelector('#phase2-open-answer-input, textarea.phase2-quiz-short-answer');
+            }
+            if (!target || target.disabled || target.readOnly) {
+                setScientificCalculatorStatus('Enfoca primero el campo de respuesta y vuelve a intentarlo.', true);
+                return;
+            }
+            const text = `${scientificCalculatorLastExpression} = ${formatScientificCalculatorValue(scientificCalculatorAnswer)}`;
+            const start = Number.isInteger(target.selectionStart) ? target.selectionStart : target.value.length;
+            const end = Number.isInteger(target.selectionEnd) ? target.selectionEnd : target.value.length;
+            target.setRangeText(text, start, end, 'end');
+            target.dispatchEvent(new Event('input', { bubbles: true }));
+            target.focus();
+            setScientificCalculatorStatus('Operación insertada en el campo de respuesta.', false);
         }
 
         function toggleBackpackPanel(forceOpen) {
