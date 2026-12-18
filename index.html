@@ -732,6 +732,12 @@
             transform-origin: 156px 175px;
         }
 
+        @keyframes profArmExplain {
+            0%, 100% { transform: rotate(var(--pointer-angle, 0deg)); }
+            38% { transform: rotate(calc(var(--pointer-angle, 0deg) - 8deg)) translate(1px, -2px); }
+            72% { transform: rotate(calc(var(--pointer-angle, 0deg) - 2deg)) translate(0, -1px); }
+        }
+
         .prof-svg.has-teacher-prop .svg-wand {
             display: none;
         }
@@ -754,17 +760,22 @@
         }
 
         .walking .svg-body-wrap {
-            animation: profWalkBody 0.82s ease-in-out infinite;
+            animation: profWalkBody 1.18s ease-in-out infinite;
         }
 
         .walking .svg-leg-left {
-            animation: profStepLeft 0.82s ease-in-out infinite;
+            animation: profStepLeft 1.18s ease-in-out infinite;
             transform-origin: 100px 230px;
         }
 
         .walking .svg-leg-right {
-            animation: profStepRight 0.82s ease-in-out infinite;
+            animation: profStepRight 1.18s ease-in-out infinite;
             transform-origin: 140px 230px;
+        }
+
+        .board-teacher-walker.gesturing .svg-pointer-wrap {
+            animation: profArmExplain 1.65s ease-in-out;
+            transform-origin: 156px 175px;
         }
 
         .avatar-box.walking-front .prof-svg {
@@ -774,7 +785,7 @@
         .board-teacher-lane {
             flex: 0 0 222px;
             position: relative;
-            overflow: hidden;
+            overflow: visible;
             border-top: 2px solid rgba(83, 61, 43, 0.34);
             background:
                 linear-gradient(180deg, rgba(255, 249, 235, 0.16), rgba(68, 51, 35, 0.12)),
@@ -807,14 +818,14 @@
             z-index: 5;
             left: 10px;
             bottom: 15px;
-            width: 142px;
-            height: 202px;
+            width: clamp(172px, 23.45vh, 180px);
+            height: clamp(244px, 33.333vh, 256px);
             opacity: 0;
             pointer-events: none;
             cursor: default;
             touch-action: manipulation;
             transform: translateX(var(--walker-offset, 0px)) translateY(-10px);
-            transition: opacity 650ms ease, transform 850ms cubic-bezier(0.22, 0.61, 0.36, 1);
+            transition: opacity 650ms ease, transform 1500ms cubic-bezier(0.22, 0.61, 0.36, 1);
         }
 
         .board-teacher-walker.present {
@@ -975,6 +986,19 @@
             height: 100%;
             max-width: none;
             max-height: none;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .walking .svg-body-wrap,
+            .walking .svg-leg-left,
+            .walking .svg-leg-right,
+            .board-teacher-walker.gesturing .svg-pointer-wrap {
+                animation: none !important;
+            }
+
+            .board-teacher-walker {
+                transition: opacity 650ms ease;
+            }
         }
 
         .classroom-desk {
@@ -18458,6 +18482,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let teacherAtBoard = false;
         let teacherFrontLessonId = null;
         let teacherStepTimers = [];
+        let teacherMotionTimer = null;
+        let teacherGestureTimer = null;
 
         const synth = window.speechSynthesis;
         let voices = [];
@@ -19306,6 +19332,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             stage.classList.add('walking-front');
             walker.classList.add('present');
             startTeacherEntranceSteps();
+            scheduleTeacherClassroomMotion();
         }
 
         function getTeacherRightCornerOffset() {
@@ -19334,7 +19361,57 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             walker.classList.remove('walking');
             walker.style.setProperty('--walker-offset', `${nextOffset}px`);
             walker.classList.add('walking');
-            teacherStepTimers.push(setTimeout(() => walker.classList.remove('walking'), 900));
+            teacherStepTimers.push(setTimeout(() => walker.classList.remove('walking'), 1350));
+        }
+
+        function canAnimateTeacherDuringClass() {
+            return classroomEntered &&
+                appMode === 'class' &&
+                classPlaying &&
+                teacherAtBoard &&
+                !document.body.classList.contains('exam-mode') &&
+                !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        function stopTeacherClassroomMotion() {
+            if (teacherMotionTimer) {
+                clearTimeout(teacherMotionTimer);
+                teacherMotionTimer = null;
+            }
+            if (teacherGestureTimer) {
+                clearTimeout(teacherGestureTimer);
+                teacherGestureTimer = null;
+            }
+            const walker = document.getElementById('board-teacher-walker');
+            if (walker) walker.classList.remove('walking', 'gesturing');
+        }
+
+        function scheduleTeacherClassroomMotion() {
+            if (!canAnimateTeacherDuringClass()) {
+                stopTeacherClassroomMotion();
+                return;
+            }
+            if (teacherMotionTimer) return;
+
+            teacherMotionTimer = setTimeout(() => {
+                teacherMotionTimer = null;
+                if (!canAnimateTeacherDuringClass()) return;
+
+                const walker = document.getElementById('board-teacher-walker');
+                const stepRange = Math.min(44, getTeacherRightCornerOffset());
+                const currentOffset = Number.parseFloat(walker.style.getPropertyValue('--walker-offset')) || 0;
+                const targetOffset = currentOffset > stepRange / 2 ? 0 : stepRange;
+                if (stepRange >= 8 && Math.abs(targetOffset - currentOffset) >= 8) {
+                    walker.classList.add('walking');
+                    walker.style.setProperty('--walker-offset', `${targetOffset}px`);
+                }
+                walker.classList.add('gesturing');
+                teacherGestureTimer = setTimeout(() => {
+                    walker.classList.remove('walking', 'gesturing');
+                    teacherGestureTimer = null;
+                }, 1650);
+                scheduleTeacherClassroomMotion();
+            }, 32000 + Math.random() * 16000);
         }
 
         function startTeacherEntranceSteps() {
@@ -19351,7 +19428,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     if (!teacherAtBoard) return;
                     walker.classList.add('walking');
                     walker.style.setProperty('--walker-offset', `${step.offset}px`);
-                    const stopTimer = setTimeout(() => walker.classList.remove('walking'), 900);
+                    const stopTimer = setTimeout(() => walker.classList.remove('walking'), 1350);
                     teacherStepTimers.push(stopTimer);
                 }, step.delay);
                 teacherStepTimers.push(startTimer);
@@ -19361,6 +19438,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function hideTeacherAtBoard() {
             teacherStepTimers.forEach(timer => clearTimeout(timer));
             teacherStepTimers = [];
+            stopTeacherClassroomMotion();
             teacherAtBoard = false;
             teacherFrontLessonId = null;
             document.getElementById('avatar-stage').classList.remove('walking-front');
@@ -21423,6 +21501,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const teacher = TEACHERS[currentTeacherKey];
             const teacherIsPlaying = classroomEntered && appMode === 'class' && classPlaying;
             const teacherIsPaused = classroomEntered && appMode === 'class' && !classPlaying;
+            if (teacherIsPlaying && teacherAtBoard) scheduleTeacherClassroomMotion();
+            else stopTeacherClassroomMotion();
             document.body.classList.toggle(
                 'teacher-paused',
                 teacherIsPaused
