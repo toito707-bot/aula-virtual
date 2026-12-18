@@ -7709,11 +7709,17 @@
             }
 
             body.classroom-mode .bh-right button[onclick="raiseHand()"] {
-                position: absolute;
-                left: 50%;
-                bottom: 42px;
-                transform: translateX(-50%);
-                z-index: 1;
+                position: fixed;
+                top: calc(50% + 34px);
+                right: 12px;
+                bottom: auto;
+                left: auto;
+                transform: none;
+                z-index: 70;
+                padding: 8px 10px;
+                border-radius: 12px 0 0 12px;
+                white-space: nowrap;
+                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
             }
         }
 
