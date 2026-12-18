@@ -7459,7 +7459,7 @@
             min-height: 0;
             margin: auto;
             display: grid;
-            grid-template-rows: auto auto auto minmax(0, 1fr);
+            grid-template-rows: auto auto auto auto minmax(0, 1fr);
             gap: 10px;
         }
 
@@ -7504,6 +7504,138 @@
             font-size: .78rem;
             line-height: 1.3;
             text-align: center;
+        }
+
+        .study-plan-recognition-panel {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 10px 14px;
+            border: 1px solid #d5aa58;
+            border-radius: 12px;
+            background: rgba(255, 250, 230, .92);
+            color: #56412b;
+        }
+
+        .study-plan-recognition-panel[hidden] {
+            display: none;
+        }
+
+        #plan-specialization-fields[hidden],
+        #plan-specialization-manual-fields[hidden],
+        #plan-specialization-app-fields[hidden],
+        #plan-knowledge-field[hidden] {
+            display: none !important;
+        }
+
+        .study-plan-recognition-panel p {
+            margin: 3px 0 0;
+            font-size: .78rem;
+        }
+
+        .study-plan-recognition-panel > p {
+            flex-basis: 100%;
+        }
+
+        #study-plan-recognition-print {
+            display: none;
+        }
+
+        .study-plan-recognition-sheet {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            width: 100%;
+            min-height: 180mm;
+            padding: 18mm;
+            border: 4px double #b58b45;
+            box-sizing: border-box;
+            background:
+                radial-gradient(circle at 50% 20%, rgba(245, 220, 160, .28), transparent 44%),
+                #fffdf6;
+            color: #32291e;
+            text-align: center;
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        .study-plan-recognition-sheet::before {
+            content: "";
+            position: absolute;
+            inset: 5mm;
+            border: 1px solid rgba(181, 139, 69, .65);
+            pointer-events: none;
+        }
+
+        .study-plan-recognition-kicker {
+            margin: 0;
+            color: #87662f;
+            font: 800 10pt/1.3 "Segoe UI", Arial, sans-serif;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+        }
+
+        .study-plan-recognition-sheet h1 {
+            margin: 10mm 0 5mm;
+            color: #4a3825;
+            font-size: 30pt;
+        }
+
+        .study-plan-recognition-student {
+            margin: 5mm 0;
+            color: #8a642c;
+            font-size: 27pt;
+            font-weight: 700;
+        }
+
+        .study-plan-recognition-plan {
+            margin: 3mm auto;
+            max-width: 90%;
+            font-size: 19pt;
+            font-weight: 700;
+        }
+
+        .study-plan-recognition-details {
+            display: flex;
+            justify-content: center;
+            gap: 12mm;
+            margin: 12mm 0;
+            font: 700 10pt/1.5 "Segoe UI", Arial, sans-serif;
+        }
+
+        .study-plan-recognition-disclaimer {
+            margin: 8mm auto 0;
+            max-width: 85%;
+            color: #665c50;
+            font: 9pt/1.45 "Segoe UI", Arial, sans-serif;
+        }
+
+        @media print {
+            body.printing-study-plan-recognition {
+                width: auto !important;
+                min-height: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                background: #fff !important;
+            }
+
+            body.printing-study-plan-recognition > :not(#study-plan-recognition-print) {
+                display: none !important;
+            }
+
+            body.printing-study-plan-recognition #study-plan-recognition-print {
+                display: block !important;
+                width: 100%;
+                min-height: 180mm;
+            }
+
+            .study-plan-recognition-sheet {
+                min-height: 180mm;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
         }
 
         .study-plan-period-tabs {
@@ -8008,6 +8140,7 @@
                 <button class="btn btn-cyan" type="button" onclick="openLobbyPlansModal()">📚 Administrar planes</button>
             </header>
             <div class="study-plan-room-summary" id="study-plan-room-summary"></div>
+            <section id="study-plan-recognition-panel" class="study-plan-recognition-panel" aria-live="polite" hidden></section>
             <div class="study-plan-period-tabs" id="study-plan-period-tabs" role="tablist"
                 aria-label="Periodos del Plan de Estudio"></div>
             <section class="study-plan-period-panel" aria-live="polite">
@@ -8020,6 +8153,7 @@
             </section>
         </div>
     </main>
+    <div id="study-plan-recognition-print" aria-hidden="true"></div>
 
     <main class="director-room" id="director-room" aria-label="Dirección de la escuela" aria-hidden="true">
         <section class="director-room-shell">
@@ -9634,6 +9768,19 @@
                             <summary>🔄 Cambiar / Renovar solo el Reto (Paso 4)</summary>
                             <div style="display:flex; flex-direction:column; gap:7px; margin-top:8px;">
                                 <div>
+                                    <label for="phase2-challenge-difficulty">Dificultad opcional de este reto</label>
+                                    <select id="phase2-challenge-difficulty" class="std-select" data-phase2-difficulty
+                                        aria-label="Dificultad opcional de este reto"
+                                        onchange="setPhase2DifficultyOverride(this.value)">
+                                        <option value="auto" selected>Automática gradual</option>
+                                        <option value="1">1 · Muy sencilla</option>
+                                        <option value="2">2 · Sencilla</option>
+                                        <option value="3">3 · Intermedia</option>
+                                        <option value="4">4 · Retadora</option>
+                                        <option value="5">5 · Avanzada (dentro de lo visto)</option>
+                                    </select>
+                                </div>
+                                <div>
                                     <label for="phase2-challenge-custom-instructions">Instrucción personalizada (opcional)</label>
                                     <div class="voice-dictation-control-row">
                                         <textarea id="phase2-challenge-custom-instructions" class="voice-dictation-input"
@@ -10318,6 +10465,19 @@
                         <input type="radio" name="paste-phase" value="3"> <strong>3️⃣ Fase 3: Resumen (Dictado)</strong>
                     </label>
                 </div>
+                <label id="phase2-paste-difficulty-wrap"
+                    style="display:none; align-items:center; gap:6px; font-size:0.82rem; font-weight:600;">
+                    Dificultad opcional del reto de Fase 2
+                    <select class="std-select" data-phase2-difficulty aria-label="Dificultad opcional del reto de Fase 2"
+                        onchange="setPhase2DifficultyOverride(this.value)">
+                        <option value="auto" selected>Automática gradual</option>
+                        <option value="1">1 · Muy sencilla</option>
+                        <option value="2">2 · Sencilla</option>
+                        <option value="3">3 · Intermedia</option>
+                        <option value="4">4 · Retadora</option>
+                        <option value="5">5 · Avanzada (dentro de lo visto)</option>
+                    </select>
+                </label>
 
                 <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
                     <label style="font-size:0.82rem; font-weight:600; flex:1; min-width:220px;">
@@ -10551,7 +10711,7 @@
                 <div class="info-box">Diseña un plan de estudio por etapas, módulos o semestres. Las materias research pueden aparecer hasta dos veces y únicamente en el último periodo de cierre; en Cursos o Estudio personal, solo bajo solicitud expresa.</div>
                 <div class="advisor-plan-form">
                     <div class="full">
-                        <label for="plan-topic">¿Qué tema o proyecto quieres dominar? *</label>
+                        <label for="plan-topic"><span id="plan-topic-label-text">¿Qué tema o proyecto quieres dominar? *</span></label>
                         <div class="voice-dictation-control-row">
                             <input id="plan-topic" type="text" autocomplete="off" autocorrect="off"
                                 data-form-type="other" placeholder="Ej. Física Cuántica o Ingeniería Mecánica">
@@ -10565,7 +10725,7 @@
                     <section class="advisor-plan-settings-card full" aria-labelledby="plan-settings-heading">
                         <h4 id="plan-settings-heading">Configuración del plan</h4>
                         <div class="advisor-plan-settings-grid">
-                            <label for="plan-knowledge">¿Cuánto sabes actualmente sobre esto?
+                            <label id="plan-knowledge-field" for="plan-knowledge">¿Cuánto sabes actualmente sobre esto?
                                 <select id="plan-knowledge" class="std-select">
                                     <option>Desde cero / sin bases previas</option>
                                     <option>Nociones básicas</option>
@@ -10633,6 +10793,7 @@
                                     <option value="estudio_personal">Estudio personal</option>
                                     <option value="curso">Curso</option>
                                     <option value="diplomado">Diplomado</option>
+                                    <option value="especializacion">Especialización</option>
                                     <option value="carrera_tecnica">Carrera técnica / TSU</option>
                                     <option value="carrera">Carrera / Licenciatura</option>
                                     <option value="maestria">Maestría / Posgrado</option>
@@ -10643,6 +10804,29 @@
                             <label for="plan-duration"><span id="plan-duration-label">Duración / etapas libres</span>
                                 <select id="plan-duration" class="std-select"></select>
                             </label>
+                        </div>
+                    </section>
+                    <section id="plan-specialization-fields" class="advisor-plan-settings-card full" aria-labelledby="plan-specialization-heading" hidden>
+                        <h4 id="plan-specialization-heading">Antecedentes para la especialización</h4>
+                        <p class="field-help">No se aplicará un examen de ingreso. Estos datos solo sirven para adaptar el contenido a lo que ya estudiaste.</p>
+                        <label for="plan-specialization-source">¿Cómo quieres indicar tu formación previa?
+                            <select id="plan-specialization-source" class="std-select" onchange="updateStudyPlanSpecializationFields()">
+                                <option value="manual">Escribir título, formación o experiencia</option>
+                                <option value="app">Elegir formación acreditada en esta Aula Virtual</option>
+                            </select>
+                        </label>
+                        <div id="plan-specialization-manual-fields" class="advisor-plan-settings-grid">
+                            <label for="plan-specialization-previous-title">Título, formación o experiencia previa *</label>
+                            <input id="plan-specialization-previous-title" type="text"
+                                placeholder="Ej. Licenciatura en Biología">
+                            <label class="full" for="plan-specialization-prior-knowledge">Conocimientos previos relevantes (opcional)</label>
+                            <textarea id="plan-specialization-prior-knowledge" rows="2"
+                                placeholder="Ej. genética, biología celular y trabajo de laboratorio"></textarea>
+                        </div>
+                        <div id="plan-specialization-app-fields" hidden>
+                            <label for="plan-specialization-completed-work">Formación terminada y acreditada</label>
+                            <select id="plan-specialization-completed-work" class="std-select"></select>
+                            <small id="plan-specialization-completed-work-help">Solo aparecen materias aprobadas o planes cuyos cursos fueron todos aprobados.</small>
                         </div>
                     </section>
                     <div class="full">
@@ -10787,6 +10971,18 @@
                         onchange="setPhase3SummaryLength(this.value)">
                         <option value="short">⚡ Resumen Corto (1 párrafo compacto)</option>
                         <option value="long">📓 Resumen Largo (Apunte completo para cuaderno)</option>
+                    </select>
+                </label>
+                <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem;">
+                    Dificultad opcional del reto
+                    <select class="std-select" data-phase2-difficulty aria-label="Dificultad opcional del reto de Fase 2"
+                        onchange="setPhase2DifficultyOverride(this.value)">
+                        <option value="auto" selected>Automática gradual</option>
+                        <option value="1">1 · Muy sencilla</option>
+                        <option value="2">2 · Sencilla</option>
+                        <option value="3">3 · Intermedia</option>
+                        <option value="4">4 · Retadora</option>
+                        <option value="5">5 · Avanzada (dentro de lo visto)</option>
                     </select>
                 </label>
                 <button class="btn btn-ai" id="btn-gen-p1" onclick="generatePhase1Class()">1️⃣ Generar Fase 1</button>
@@ -11760,6 +11956,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             estudio_personal: { label: 'Estudio personal', period: 'Etapa', min: 1, max: 4, duration: 'etapas libres' },
             curso: { label: 'Curso', period: 'Módulo', min: 1, max: 4, duration: 'módulos (semanas)' },
             diplomado: { label: 'Diplomado', period: 'Módulo', min: 3, max: 6, duration: 'módulos (meses)' },
+            especializacion: { label: 'Especialización', period: 'Módulo', min: 2, max: 6, duration: 'módulos (meses)' },
             carrera_tecnica: { label: 'Carrera técnica / TSU', period: 'Semestre', min: 4, max: 6, duration: 'semestres' },
             carrera: { label: 'Carrera / Licenciatura', period: 'Semestre', min: 6, max: 10, duration: 'semestres' },
             maestria: { label: 'Maestría / Posgrado', period: 'Semestre', min: 3, max: 4, duration: 'semestres' }
@@ -11783,7 +11980,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 return periodCount === 1 ? '1 etapa libre' : `${periodCount} etapas libres`;
             }
             const unit = config.period.toLocaleLowerCase();
-            return `${periodCount} ${unit}${periodCount === 1 ? '' : 's'}${structure === 'curso' ? ' (semanas)' : structure === 'diplomado' ? ' (meses)' : ''}`;
+            return `${periodCount} ${unit}${periodCount === 1 ? '' : 's'}${structure === 'curso' ? ' (semanas)' : ['diplomado', 'especializacion'].includes(structure) ? ' (meses)' : ''}`;
         }
 
         function buildStudyPlanContextForCourse(course) {
@@ -11823,11 +12020,13 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 plan.educationLevel || '',
                 plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
             ].filter(Boolean).join(' — ');
+            const specializationBackground = plan.specialization?.backgroundSummary || '';
             const enhancedPlanContext = plan.studyPlanSchemaVersion >= 2
                 ? `
 Nivel educativo de referencia del plan: ${planEducationLevel || 'No definido; respeta el nivel indicado para esta materia'}
 Profundidad conceptual objetivo: ${plan.targetDepth || 'No indicada'}
 Enfoque o uso general del plan: ${plan.practicalUse || 'No indicado'}
+${specializationBackground ? `Antecedente formativo para la especialización: ${specializationBackground}\nUsa este antecedente como contexto para el nivel y la progresión; no lo conviertas en examen ni repitas fundamentos ya cubiertos.` : ''}
 Nivel indicado para esta materia: ${course.level || 'No indicado'}
 País indicado para esta materia: ${course.country || 'No especificado; no lo infieras del enfoque general'}
 Plan curricular o institución de esta materia: ${course.curriculum || 'No especificado; no lo infieras del enfoque general'}
@@ -12208,6 +12407,27 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                             : getStudyPlanDurationLabel(structure, STUDY_PLAN_STRUCTURES[structure].min),
                         serialized: plan.serialized === true,
                         createdAt: typeof plan.createdAt === 'string' ? plan.createdAt : new Date().toISOString(),
+                        completedAt: typeof plan.completedAt === 'string' ? plan.completedAt : '',
+                        finalAverage: typeof plan.finalAverage === 'number' && Number.isFinite(plan.finalAverage)
+                            ? Math.max(0, Math.min(10, plan.finalAverage))
+                            : null,
+                        specialization: plan.specialization && typeof plan.specialization === 'object'
+                            ? {
+                                source: plan.specialization.source === 'app' ? 'app' : 'manual',
+                                previousTitle: typeof plan.specialization.previousTitle === 'string'
+                                    ? plan.specialization.previousTitle
+                                    : '',
+                                priorKnowledge: typeof plan.specialization.priorKnowledge === 'string'
+                                    ? plan.specialization.priorKnowledge
+                                    : '',
+                                internalCredentialId: typeof plan.specialization.internalCredentialId === 'string'
+                                    ? plan.specialization.internalCredentialId
+                                    : '',
+                                backgroundSummary: typeof plan.specialization.backgroundSummary === 'string'
+                                    ? plan.specialization.backgroundSummary
+                                    : ''
+                            }
+                            : null,
                         summary: typeof plan.summary === 'string' ? plan.summary : '',
                         courses: (Array.isArray(plan.courses) ? plan.courses : [])
                             .filter(course => course && typeof course === 'object')
@@ -12451,6 +12671,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             notebook.courses.forEach(course => {
                 course.academicStatus = getCourseAcademicStatus(course);
             });
+            updateStudyPlanCompletionMetadata();
             try {
                 localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
             } catch (e) {
@@ -14022,6 +14243,153 @@ ${objectiveHtml}
             renderSubjectLobby();
         }
 
+        function getStudyPlanCompletionDate(plan) {
+            const date = new Date(plan.completedAt || '');
+            return Number.isNaN(date.getTime()) ? new Date() : date;
+        }
+
+        function formatStudyPlanRecognitionDate(value) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return 'Fecha no disponible';
+            return new Intl.DateTimeFormat('es-MX', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            }).format(date);
+        }
+
+        function getStudyPlanRecognitionDuration(startValue, endValue) {
+            const start = new Date(startValue);
+            const end = new Date(endValue);
+            if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 'Duración no disponible';
+            const elapsedMonths = Math.max(0,
+                (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth()
+            );
+            if (!elapsedMonths) {
+                const days = Math.max(1, Math.floor((end.getTime() - start.getTime()) / 86400000));
+                return days === 1 ? '1 día' : `${days} días`;
+            }
+            const years = Math.floor(elapsedMonths / 12);
+            const months = elapsedMonths % 12;
+            return [
+                years ? `${years} ${years === 1 ? 'año' : 'años'}` : '',
+                months ? `${months} ${months === 1 ? 'mes' : 'meses'}` : ''
+            ].filter(Boolean).join(' y ');
+        }
+
+        function getStudyPlanRecognitionStudentName() {
+            const profile = notebook.studentProfile || {};
+            const firstName = typeof profile.firstName === 'string' ? profile.firstName.trim() : '';
+            const lastName = typeof profile.lastName === 'string' ? profile.lastName.trim() : '';
+            return firstName && lastName ? `${firstName} ${lastName}` : '';
+        }
+
+        function renderStudyPlanRecognitionPanel(plan, completion) {
+            const panel = document.getElementById('study-plan-recognition-panel');
+            if (!panel) return;
+            panel.replaceChildren();
+            panel.hidden = !completion.completed;
+            if (!completion.completed) return;
+
+            const details = document.createElement('div');
+            const heading = document.createElement('strong');
+            heading.textContent = '🏆 Plan finalizado y materias acreditadas';
+            details.appendChild(heading);
+            const description = document.createElement('p');
+            description.textContent = `Promedio simple: ${completion.average.toFixed(2)} / 10 · ${completion.courseCount} materias aprobadas.`;
+            details.appendChild(description);
+            panel.appendChild(details);
+
+            const studentName = getStudyPlanRecognitionStudentName();
+            const button = document.createElement('button');
+            button.className = 'btn btn-cyan';
+            button.type = 'button';
+            button.textContent = '📄 Imprimir o guardar como PDF';
+            button.disabled = !studentName;
+            button.addEventListener('click', () => printStudyPlanRecognition(plan.id));
+            panel.appendChild(button);
+            if (!studentName) {
+                const notice = document.createElement('p');
+                notice.textContent = 'Completa tu nombre y apellidos en tu perfil para incluirlos en el reconocimiento.';
+                panel.appendChild(notice);
+            }
+        }
+
+        function printStudyPlanRecognition(planId) {
+            const plan = notebook.studyPlans.find(item => item.id === planId);
+            const completion = plan ? getStudyPlanCompletionData(plan) : { completed: false };
+            const studentName = getStudyPlanRecognitionStudentName();
+            if (!plan || !completion.completed) {
+                alert('El reconocimiento estará disponible cuando todas las materias del plan estén acreditadas.');
+                return;
+            }
+            if (!studentName) {
+                alert('Completa tu nombre y apellidos en tu perfil antes de descargar el reconocimiento.');
+                return;
+            }
+
+            if (updateStudyPlanCompletionMetadata() && !saveNotebookToBrowser(true)) {
+                alert('No se pudo guardar la fecha de finalización. Libera espacio del navegador e inténtalo de nuevo.');
+                return;
+            }
+            const completionDate = getStudyPlanCompletionDate(plan);
+            const startDate = new Date(plan.createdAt);
+            const safeStartDate = Number.isNaN(startDate.getTime()) ? completionDate : startDate;
+            const printContainer = document.getElementById('study-plan-recognition-print');
+            printContainer.replaceChildren();
+            const sheet = document.createElement('article');
+            sheet.className = 'study-plan-recognition-sheet';
+            const top = document.createElement('div');
+            const kicker = document.createElement('p');
+            kicker.className = 'study-plan-recognition-kicker';
+            kicker.textContent = 'Aula Virtual Interactiva';
+            top.appendChild(kicker);
+            const title = document.createElement('h1');
+            title.textContent = 'Reconocimiento de finalización';
+            top.appendChild(title);
+            const intro = document.createElement('p');
+            intro.textContent = 'Se reconoce que';
+            top.appendChild(intro);
+            const name = document.createElement('div');
+            name.className = 'study-plan-recognition-student';
+            name.textContent = studentName;
+            top.appendChild(name);
+            const statement = document.createElement('p');
+            statement.textContent = 'completó satisfactoriamente el Plan de Estudio:';
+            top.appendChild(statement);
+            const planTitle = document.createElement('div');
+            planTitle.className = 'study-plan-recognition-plan';
+            planTitle.textContent = plan.goalTopic || 'Plan de Estudio';
+            top.appendChild(planTitle);
+            sheet.appendChild(top);
+
+            const details = document.createElement('div');
+            details.className = 'study-plan-recognition-details';
+            [
+                `Promedio simple: ${completion.average.toFixed(2)} / 10`,
+                `${completion.courseCount} materias acreditadas`,
+                `Duración: ${getStudyPlanRecognitionDuration(safeStartDate, completionDate)}`
+            ].forEach(text => {
+                const item = document.createElement('div');
+                item.textContent = text;
+                details.appendChild(item);
+            });
+            sheet.appendChild(details);
+            const dates = document.createElement('p');
+            dates.textContent = `Inicio: ${formatStudyPlanRecognitionDate(safeStartDate)} · Finalización: ${formatStudyPlanRecognitionDate(completionDate)}`;
+            sheet.appendChild(dates);
+            const disclaimer = document.createElement('p');
+            disclaimer.className = 'study-plan-recognition-disclaimer';
+            disclaimer.textContent = 'Documento representativo de avance personal. No es un título ni certificado oficial, no acredita un grado académico o competencia profesional y no sustituye estudios reconocidos por una institución educativa.';
+            sheet.appendChild(disclaimer);
+            printContainer.appendChild(sheet);
+
+            const cleanup = () => document.body.classList.remove('printing-study-plan-recognition');
+            window.addEventListener('afterprint', cleanup, { once: true });
+            document.body.classList.add('printing-study-plan-recognition');
+            window.print();
+        }
+
         function renderStudyPlanRoom(planId, period = activeStudyPlanPeriod) {
             const plan = notebook.studyPlans.find(item => item.id === planId);
             const tabs = document.getElementById('study-plan-period-tabs');
@@ -14030,6 +14398,8 @@ ${objectiveHtml}
                 exitStudyPlanRoom();
                 return;
             }
+            if (updateStudyPlanCompletionMetadata()) saveNotebookToBrowser(true);
+            const completion = getStudyPlanCompletionData(plan);
             linkUnassignedStudyPlanCoursesByName();
             activeStudyPlanRoomId = planId;
             const periodCount = getStudyPlanPeriodCount(plan);
@@ -14044,6 +14414,7 @@ ${objectiveHtml}
                 plan.educationLevel ? `Nivel: ${plan.educationLevel}` : '',
                 `${createdCount} de ${planCourses.length} materias creadas`,
             ].filter(Boolean).join(' · ');
+            renderStudyPlanRecognitionPanel(plan, completion);
 
             tabs.replaceChildren();
             for (let index = 1; index <= periodCount; index++) {
@@ -14961,6 +15332,7 @@ ${objectiveHtml}
             'Bachillerato / Preparatoria',
             'Universidad / Licenciatura',
             'Ingeniería',
+            'Especialización',
             'Posgrado / Maestría',
             'Doctorado'
         ];
@@ -20308,8 +20680,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const questions = parsePhase2Challenge(lesson);
 
             const answers = new Array(questions.length).fill('');
-            const referenceText = getPhase2ReferenceContent(lesson.phase2)
-                || 'No se encontró el ejemplo práctico ni el caso nuevo en esta Fase 2.';
+            const referenceText = resolveStudentName(getPhase2ReferenceContent(lesson.phase2)
+                || 'No se encontró el ejemplo práctico ni el caso nuevo en esta Fase 2.');
             let index = 0;
             let referenceExpanded = true;
 
@@ -20749,6 +21121,7 @@ CONTEXTO DEL ESTUDIANTE: nivel ${student.educationLevel || 'no indicado'}; estil
 MATERIA: ${course?.name || 'no indicada'}; nivel ${course?.level || 'no indicado'}; programa ${course?.programType || 'no indicado'}; país ${course?.country || 'no especificado'}; currículo/institución ${course?.curriculum || 'no especificado'}.
 ${courseProfilePromptContext(course)}
 ${buildStudyPlanContextForCourse(course)}
+${buildPhase2DifficultyPromptContext(lesson)}
 UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title || 'Clase sin título'}.
 OBJETIVO DE APRENDIZAJE: ${lesson.objective || '(sin objetivo registrado)'}
 CLASE ANTERIOR: ${previousLesson?.title || 'ninguna'}. CLASE SIGUIENTE: ${nextLesson?.title || 'ninguna'}.
@@ -20832,6 +21205,7 @@ EXPLICACIONES:
             const root = document.getElementById('phase2-interactive-challenge');
             const renewal = document.getElementById('phase2-challenge-renewal');
             if (!getActiveLesson() || !root || !renewal) return;
+            resetPhase2DifficultyOverride();
             document.body.classList.remove('phase2-quiz-modal-open');
             root.hidden = true;
             renewal.hidden = false;
@@ -22905,6 +23279,7 @@ Reglas estrictas:
 
         function openModal(id) {
             document.getElementById(id).classList.add('open');
+            if (id === 'modal-ai-class' || id === 'modal-paste') resetPhase2DifficultyOverride();
             if (id === 'modal-ai-class') setLessonSourceMaterialControls(getActiveLesson(), 'ai');
             if (id === 'modal-api') {
                 const sel = document.getElementById('api-model-select');
@@ -24427,6 +24802,78 @@ REGLAS DE CONTENIDO:
 FORMATO ESTRICTO DE FASE 2: Sigue literalmente el esquema de salida definido en la solicitud de Fase 2, por encima de las preferencias generales de estilo de este mensaje. No agregues saludo, preámbulo, despedida, títulos extra ni Markdown en el bloque [CLAVE_OCULTA]. No cambies la cantidad, el orden, los marcadores ni las etiquetas de las cinco preguntas. Si no puedes cumplir cada elemento del esquema, no improvises otro formato: devuelve únicamente el formato solicitado y completo.`;
 
         let phase3SummaryLength = 'short';
+        let phase2DifficultyOverride = 'auto';
+
+        function setPhase2DifficultyOverride(value) {
+            const selected = String(value || 'auto');
+            if (!['auto', '1', '2', '3', '4', '5'].includes(selected)) return;
+            phase2DifficultyOverride = selected;
+            document.querySelectorAll('[data-phase2-difficulty]').forEach(control => {
+                control.value = selected;
+            });
+        }
+
+        function resetPhase2DifficultyOverride() {
+            setPhase2DifficultyOverride('auto');
+        }
+
+        function buildPhase2DifficultyPromptContext(lesson) {
+            const course = getActiveCourse();
+            const lessons = Array.isArray(course?.lessons) ? course.lessons : [];
+            const lessonIndex = lessons.findIndex(item => item.id === lesson?.id);
+            const lessonPosition = lessonIndex >= 0 ? lessonIndex + 1 : null;
+            const periodContext = [
+                course?.studyPlanPeriodLabel,
+                course?.levelDetail,
+                course?.level
+            ].filter(Boolean).join(' ');
+            const normalizedPeriodContext = periodContext.normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+            const periodMatch = normalizedPeriodContext.match(
+                /(?:semestre|modulo|periodo|etapa|ano|grado)\s*(\d+)|(\d+)(?:er|do|to|ro|o|a|\.?º|°)?\s*(?:semestre|modulo|periodo|etapa|ano|grado)/
+            );
+            const ordinalPeriodMatch = normalizedPeriodContext.match(
+                /\b(primer|primero|primera|segundo|segunda|tercer|tercero|tercera|cuarto|cuarta|quinto|quinta|sexto|sexta|septimo|septima|octavo|octava|noveno|novena|decimo|decima)\s+(?:semestre|modulo|periodo|etapa|ano|grado)\b/
+            );
+            const ordinalPeriodLevels = {
+                primer: 1, primero: 1, primera: 1, segundo: 2, segunda: 2,
+                tercer: 3, tercero: 3, tercera: 3, cuarto: 4, cuarta: 4,
+                quinto: 5, quinta: 5, sexto: 6, sexta: 6, septimo: 7, septima: 7,
+                octavo: 8, octava: 8, noveno: 9, novena: 9, decimo: 10, decima: 10
+            };
+            const periodNumber = Number(periodMatch?.[1] || periodMatch?.[2])
+                || ordinalPeriodLevels[ordinalPeriodMatch?.[1]]
+                || 1;
+            const lessonProgressLevel = lessonPosition && lessons.length > 1
+                ? Math.min(lessonPosition, 1 + Math.floor((lessonPosition - 1) * 4 / (lessons.length - 1)))
+                : 1;
+            const programDifficultyBonus = Math.min(2, Math.max(0, Math.floor((periodNumber - 1) / 3)));
+            const automaticLevel = Math.min(5, lessonProgressLevel + programDifficultyBonus);
+            const selectedLevel = phase2DifficultyOverride === 'auto'
+                ? automaticLevel
+                : Number(phase2DifficultyOverride);
+            const descriptions = {
+                1: 'muy accesible: reconocer y aplicar directamente una sola idea clave',
+                2: 'sencilla: aplicar una idea clave en una situación familiar',
+                3: 'intermedia: relacionar dos ideas ya enseñadas',
+                4: 'retadora: aplicar varias ideas ya enseñadas en más de un paso',
+                5: 'avanzada: integrar varias ideas enseñadas, sin salir del alcance de la clase'
+            };
+            const position = lessonPosition
+                ? `clase ${lessonPosition} de ${lessons.length}`
+                : 'posición no identificada; comienza con dificultad inicial';
+            const overrideDescription = phase2DifficultyOverride === 'auto'
+                ? 'Selección automática según el avance del curso.'
+                : 'Nivel elegido manualmente para este reto; respétalo sin exceder el nivel académico ni los contenidos enseñados.';
+            const student = notebook.studentProfile || {};
+            return `DIFICULTAD PROGRESIVA DEL RETO (escala de 1 a 5):
+Nivel educativo del estudiante: ${student.educationLevel || 'no indicado'}.
+Nivel de la materia: ${course?.level || 'no indicado'}${course?.levelDetail ? `; grado, semestre o detalle: ${course.levelDetail}` : ''}. Programa: ${course?.programType || 'no indicado'}.
+Etapa académica: ${course?.studyPlanPeriodLabel || course?.levelDetail || 'considera el grado escolar, año, semestre o módulo indicado en el nivel de la materia'}.
+Ubicación de esta clase en la secuencia de la materia: ${position}. Nivel por avance dentro de la materia: ${lessonProgressLevel}/5; ajuste moderado por etapa académica: +${programDifficultyBonus}; dificultad automática resultante: ${automaticLevel}/5.
+Nivel de dificultad que debe tener este reto: ${selectedLevel}/5 (${descriptions[selectedLevel]}). ${overrideDescription}
+La progresión automática debe ser motivadora: en las primeras etapas comienza con ejercicios sencillos; dentro de cada materia aumenta gradualmente y como máximo un nivel por clase. El grado escolar, año, semestre o módulo puede elevar moderadamente el punto de partida, nunca imponer desde el inicio una dificultad extrema. En materias muy cortas no fuerces llegar al nivel 5. Ajusta la complejidad al nivel educativo y al programa. Incluso con un nivel manual alto, utiliza solo los conceptos realmente enseñados en esta clase; no evalúes temas posteriores ni conocimientos supuestos.`;
+        }
 
         function setPhase3SummaryLength(mode) {
             if (!['short', 'long'].includes(mode)) return;
@@ -25259,6 +25706,58 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 ? previousValue
                 : config.min;
             durationSelect.value = String(selectedCount);
+            updateStudyPlanSpecializationFields();
+        }
+
+        function updateStudyPlanSpecializationFields() {
+            const structure = document.getElementById('plan-structure')?.value || 'estudio_personal';
+            const specializationFields = document.getElementById('plan-specialization-fields');
+            const isSpecialization = structure === 'especializacion';
+            if (!specializationFields) return;
+            specializationFields.hidden = !isSpecialization;
+            const knowledgeField = document.getElementById('plan-knowledge-field');
+            if (knowledgeField) knowledgeField.hidden = isSpecialization;
+            const topicLabel = document.getElementById('plan-topic-label-text');
+            const topicInput = document.getElementById('plan-topic');
+            if (topicLabel) topicLabel.textContent = isSpecialization
+                ? '¿En qué área quieres especializarte? *'
+                : '¿Qué tema o proyecto quieres dominar? *';
+            if (topicInput) topicInput.placeholder = isSpecialization
+                ? 'Ej. Especialización en Biología Molecular'
+                : 'Ej. Física Cuántica o Ingeniería Mecánica';
+            const source = document.getElementById('plan-specialization-source')?.value || 'manual';
+            const manualFields = document.getElementById('plan-specialization-manual-fields');
+            const appFields = document.getElementById('plan-specialization-app-fields');
+            if (manualFields) manualFields.hidden = source !== 'manual';
+            if (appFields) appFields.hidden = source !== 'app';
+            const completedSelect = document.getElementById('plan-specialization-completed-work');
+            if (completedSelect) {
+                const previousValue = completedSelect.value;
+                completedSelect.replaceChildren();
+                const credentials = getCompletedSpecializationCredentials();
+                if (!credentials.length) {
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = 'No hay materias o planes acreditados todavía';
+                    completedSelect.appendChild(option);
+                    completedSelect.disabled = true;
+                } else {
+                    const placeholder = document.createElement('option');
+                    placeholder.value = '';
+                    placeholder.textContent = 'Selecciona la formación previa';
+                    completedSelect.appendChild(placeholder);
+                    credentials.forEach(credential => {
+                        const option = document.createElement('option');
+                        option.value = credential.value;
+                        option.textContent = credential.label;
+                        completedSelect.appendChild(option);
+                    });
+                    completedSelect.disabled = false;
+                    if (credentials.some(credential => credential.value === previousValue)) {
+                        completedSelect.value = previousValue;
+                    }
+                }
+            }
         }
 
         function openStudyPlansModal() {
@@ -25269,9 +25768,13 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
         }
 
         function getStudyPlanInterview() {
-            const goalTopic = document.getElementById('plan-topic').value.trim();
-            if (!goalTopic) throw new Error('Escribe el tema o proyecto que quieres dominar.');
             const structure = document.getElementById('plan-structure').value;
+            const goalTopic = document.getElementById('plan-topic').value.trim();
+            if (!goalTopic) {
+                throw new Error(structure === 'especializacion'
+                    ? 'Escribe el área en la que quieres especializarte.'
+                    : 'Escribe el tema o proyecto que quieres dominar.');
+            }
             const duration = Number(document.getElementById('plan-duration').value);
             const educationLevel = document.getElementById('plan-education-level').value;
             const educationLevelDetail = document.getElementById('plan-education-level-detail').value.trim();
@@ -25281,9 +25784,42 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             if (educationLevel === 'Otro' && !educationLevelDetail) {
                 throw new Error('Especifica el nivel educativo del plan.');
             }
+            let specialization = null;
+            let currentKnowledge = document.getElementById('plan-knowledge').value;
+            if (structure === 'especializacion') {
+                const source = document.getElementById('plan-specialization-source').value;
+                if (source === 'manual') {
+                    const previousTitle = document.getElementById('plan-specialization-previous-title').value.trim();
+                    const priorKnowledge = document.getElementById('plan-specialization-prior-knowledge').value.trim();
+                    if (!previousTitle) throw new Error('Escribe tu título, formación o experiencia previa para la especialización.');
+                    specialization = {
+                        source,
+                        previousTitle,
+                        priorKnowledge,
+                        internalCredentialId: '',
+                        backgroundSummary: [
+                            `Formación o experiencia declarada por el estudiante: ${previousTitle}`,
+                            priorKnowledge ? `Conocimientos previos: ${priorKnowledge}` : ''
+                        ].filter(Boolean).join(' · ')
+                    };
+                } else {
+                    const credentialId = document.getElementById('plan-specialization-completed-work').value;
+                    const credential = getCompletedSpecializationCredentials()
+                        .find(item => item.value === credentialId);
+                    if (!credential) throw new Error('Selecciona una materia o un plan acreditado en esta Aula Virtual, o cambia a formación escrita.');
+                    specialization = {
+                        source: 'app',
+                        previousTitle: '',
+                        priorKnowledge: '',
+                        internalCredentialId: credential.value,
+                        backgroundSummary: credential.summary
+                    };
+                }
+                currentKnowledge = `Formación previa para la especialización: ${specialization.backgroundSummary}`;
+            }
             return {
                 goalTopic,
-                currentKnowledge: document.getElementById('plan-knowledge').value,
+                currentKnowledge,
                 targetDepth: document.getElementById('plan-depth').value,
                 studyPlanSchemaVersion: 2,
                 educationLevel,
@@ -25292,6 +25828,7 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 structure,
                 duration,
                 durationLabel: getStudyPlanDurationLabel(structure, duration),
+                specialization,
                 serialized: document.getElementById('plan-serialized').checked
             };
         }
@@ -25311,6 +25848,7 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 carrera: 'En Licenciatura puedes incluir Seminario de Investigación / Proyecto de Titulación únicamente en el último semestre.',
                 carrera_tecnica: 'En TSU puedes incluir Proyecto Integrador / Memoria Técnica únicamente en el último semestre.',
                 diplomado: 'En Diplomado puedes incluir Tesina / Proyecto Final Aplicado únicamente en el último módulo.',
+                especializacion: 'Incluye exactamente una materia obligatoria de Investigación / Proyecto Final con "courseMode":"research" en el último módulo. Debe culminar en un proyecto de investigación bien formulado y adecuado al nivel y a los contenidos del plan. Todas las demás materias deben ser "standard".',
                 curso: 'No incluyas una materia de investigación, salvo solicitud expresa del estudiante.',
                 estudio_personal: 'No incluyas una materia de investigación, salvo solicitud expresa del estudiante.'
             })[interview.structure];
@@ -25319,9 +25857,22 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 carrera_tecnica: '5–6 materias por semestre',
                 maestria: '3–4 materias por semestre',
                 diplomado: '4–8 módulos en total',
+                especializacion: 'cantidad de materias decidida pedagógicamente según el área, los antecedentes y la duración, sin una cuota fija',
                 curso: '3–6 módulos en total',
                 estudio_personal: '1–3 materias por etapa'
             }[interview.structure];
+            const specializationInstruction = interview.structure === 'especializacion'
+                ? `\nANTECEDENTE DE ESPECIALIZACIÓN: el área es "${interview.goalTopic}". Considera como formación previa: ${interview.specialization?.backgroundSummary || 'no indicada'}. Ajusta el nivel y la progresión a ese antecedente; no repitas fundamentos ya cubiertos si no son necesarios, pero incluye los prerrequisitos que sean indispensables. No solicites ni generes examen de ingreso; la formación previa es contexto, no una evaluación ni una acreditación verificada.\nINVESTIGACIÓN FINAL OBLIGATORIA: dentro del arreglo JSON "courses", genera exactamente una materia de investigación como objeto completo con "courseMode":"research", "period":${interview.duration} y "periodLabel":"${getStudyPlanPeriodLabel(interview.structure, interview.duration)}". No basta con mencionarla en el resumen ni dejarla como una propuesta opcional. Todas las demás materias del arreglo deben llevar "courseMode":"standard". Esta materia debe culminar en un proyecto de investigación bien formulado, con alcance realista para el nivel, antecedentes y contenidos enseñados.`
+                : '';
+            const curriculumScopeInstruction = interview.structure === 'especializacion'
+                ? `Para Especialización, decide libremente cuántas materias formales necesita el área, considerando la formación previa, los prerrequisitos indispensables y la duración. No apliques los rangos numéricos generales de los casos siguientes, no agregues materias para llenar módulos y no omitas contenidos esenciales solo para reducir la cantidad. Distribuye las materias en los módulos que mejor sostengan una progresión coherente; la Investigación / Proyecto Final obligatoria va únicamente en el último módulo.`
+                : `Primero clasifica el alcance de "Tema o proyecto" de la entrevista:
+- CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone entre 4 y 7 asignaturas troncales y especializadas, ordenadas desde los fundamentos hasta las aplicaciones. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
+- CASO B — Materia específica (por ejemplo, "Física Cuántica", "Ecuaciones Diferenciales" o "Química Orgánica"): si el conocimiento actual es "Desde cero / sin bases previas" o "Nociones básicas", recomienda primero solo las asignaturas prerrequisito reales indispensables (por ejemplo, Álgebra Lineal, Cálculo Diferencial e Integral o Física Clásica: Mecánica y Ondas) y termina con UNA sola asignatura final cuyo nombre sea exactamente el tema objetivo de la entrevista. Si hace falta para dejar claro que es introductoria, puedes titularla "Introducción a [tema objetivo]". Reúne todos los capítulos, conceptos y temas internos de esa materia final en sus campos "scope" y "progression"; no la dividas en varias materias.
+- Si el conocimiento actual es "Nivel intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.`;
+            const courseLoadInstruction = interview.structure === 'especializacion'
+                ? `CARGA REALISTA: ${loadInstruction}. El número puede variar según la necesidad real de aprendizaje; no impongas una cantidad idéntica en cada módulo.`
+                : `CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.`;
             return `Diseña un Plan de Estudio gradual y realista para que el estudiante domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, escribe literalmente {Nombre} y usa redacción natural y neutra.
 
 ENTREVISTA
@@ -25333,10 +25884,11 @@ ${educationLevelInstruction}
 Uso práctico y enfoque transversal: ${interview.practicalUse || 'No indicado'}. Úsalo para orientar ejemplos y contenidos de las materias; no lo conviertas por sí solo en un país o currículo oficial de todas ellas.
 Estructura: ${structureConfig.label}
 Duración / periodos: ${interview.durationLabel}
+${specializationInstruction}
 Materias seriadas: ${interview.serialized ? 'Sí' : 'No'}
 ${serializationInstruction}
 MATERIAS DE INVESTIGACIÓN: ${researchInstruction} REGLA OBLIGATORIA: las materias con "courseMode":"research" NUNCA pueden aparecer antes del último periodo; solo se permiten en el periodo ${interview.duration} (period === interview.duration). En ese último periodo se permite un máximo de 2 materias research, nunca más de 2. Cualquier materia metodológica o de laboratorio de periodos intermedios debe llevar "courseMode":"standard". En Cursos y Estudio personal solo incluye research si el estudiante lo solicitó expresamente, y únicamente en el último periodo. Todas las demás materias deben llevar "courseMode":"standard".
-CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.
+${courseLoadInstruction}
 
 PERFIL DEL ESTUDIANTE
 Nombre: ${student.firstName || 'No indicado'}
@@ -25348,10 +25900,7 @@ Preferencias para aprender: ${student.learningPreferences || 'No indicadas'}
 REGLAS ESTRICTAS DE GRANULARIDAD CURRICULAR
 Cada elemento de "courses" debe ser una ASIGNATURA / MATERIA ACADÉMICA COMPLETA, reconocible como materia formal de un plan de estudios escolar o universitario. Ejemplos: "Álgebra Lineal", "Cálculo Diferencial e Integral", "Mecánica Clásica", "Biología Celular", "Taxonomía y Biodiversidad" y "Biología Marina". Nunca uses unidades, capítulos, lecciones o subtemas como materias separadas; integra esos contenidos en "scope" y "progression". El campo "name" debe contener únicamente el nombre limpio de la materia, nunca prefijos como "Semestre X -", "Módulo X -" o similares; el periodo va solo en "period" y "periodLabel".
 
-Primero clasifica el alcance de "Tema o proyecto" de la entrevista:
-- CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone entre 4 y 7 asignaturas troncales y especializadas, ordenadas desde los fundamentos hasta las aplicaciones. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
-- CASO B — Materia específica (por ejemplo, "Física Cuántica", "Ecuaciones Diferenciales" o "Química Orgánica"): si el conocimiento actual es "Desde cero / sin bases previas" o "Nociones básicas", recomienda primero solo las asignaturas prerrequisito reales indispensables (por ejemplo, Álgebra Lineal, Cálculo Diferencial e Integral o Física Clásica: Mecánica y Ondas) y termina con UNA sola asignatura final cuyo nombre sea exactamente el tema objetivo de la entrevista. Si hace falta para dejar claro que es introductoria, puedes titularla "Introducción a [tema objetivo]". Reúne todos los capítulos, conceptos y temas internos de esa materia final en sus campos "scope" y "progression"; no la dividas en varias materias.
-- Si el conocimiento actual es "Nivel intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.
+${curriculumScopeInstruction}
 Si una materia del plan es de un idioma, indica su código en targetLanguage (por ejemplo, ja-JP, en-US, fr-FR, de-DE, it-IT, pt-BR, ko-KR o zh-CN); para las demás materias usa una cadena vacía.
 
 PROHIBICIÓN EXPLÍCITA: está prohibido crear nombres de materias que parezcan títulos de capítulos o lecciones, como "Dualidad onda-partícula" o "Principio de incertidumbre". Esos conceptos pertenecen al temario interno de una asignatura, no al nombre de la asignatura. No fragmentes una misma materia en varias entradas ni repitas la materia objetivo con nombres distintos.
@@ -25459,8 +26008,11 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             );
             const explicitResearchRequest = /\b(investigaci[oó]n|tesis|tesina|proyecto de titulaci[oó]n|proyecto integrador|memoria t[eé]cnica)\b/i
                 .test(interview?.goalTopic || '');
-            const researchStructureAllowed = ['diplomado', 'carrera_tecnica', 'carrera', 'maestria']
+            const researchStructureAllowed = ['diplomado', 'especializacion', 'carrera_tecnica', 'carrera', 'maestria']
                 .includes(interview?.structure) || explicitResearchRequest;
+            if (interview?.structure === 'especializacion' && rawResearchCourses.length !== 1) {
+                throw new Error('Una Especialización debe incluir exactamente una materia de investigación en el último módulo.');
+            }
             if (rawResearchCourses.length > 2 ||
                 rawResearchCourses.some(course => Number(course.period) !== Number(interview?.duration)) ||
                 (rawResearchCourses.length && !researchStructureAllowed)) {
@@ -25812,6 +26364,80 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 completed,
                 percent: lessons.length ? Math.round(completed / lessons.length * 100) : 0
             };
+        }
+
+        function getStudyPlanCompletionData(plan) {
+            const items = Array.isArray(plan?.courses) ? plan.courses : [];
+            if (!items.length) return { completed: false, courseCount: 0, average: null };
+            const courses = [];
+            const seenCourseIds = new Set();
+            for (const item of items) {
+                const course = getStudyPlanItemCourse(plan, item);
+                if (!course) return { completed: false, courseCount: 0, average: null };
+                const id = course.id || course.name;
+                if (seenCourseIds.has(id)) continue;
+                seenCourseIds.add(id);
+                const status = getCourseAcademicStatus(course);
+                if (!status.completed || !status.passed || status.finalGrade === null) {
+                    return { completed: false, courseCount: 0, average: null };
+                }
+                courses.push({ course, grade: status.finalGrade });
+            }
+            if (!courses.length) return { completed: false, courseCount: 0, average: null };
+            return {
+                completed: true,
+                courseCount: courses.length,
+                average: courses.reduce((sum, item) => sum + item.grade, 0) / courses.length
+            };
+        }
+
+        function updateStudyPlanCompletionMetadata() {
+            let changed = false;
+            (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).forEach(plan => {
+                const completion = getStudyPlanCompletionData(plan);
+                if (!completion.completed) {
+                    if (plan.completedAt || typeof plan.finalAverage === 'number') {
+                        plan.completedAt = '';
+                        plan.finalAverage = null;
+                        changed = true;
+                    }
+                    return;
+                }
+                if (!plan.completedAt) {
+                    plan.completedAt = new Date().toISOString();
+                    changed = true;
+                }
+                const average = Math.round(completion.average * 100) / 100;
+                if (plan.finalAverage !== average) {
+                    plan.finalAverage = average;
+                    changed = true;
+                }
+            });
+            return changed;
+        }
+
+        function getCompletedSpecializationCredentials() {
+            const options = [];
+            (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).forEach(plan => {
+                const completion = getStudyPlanCompletionData(plan);
+                if (!completion.completed) return;
+                const average = completion.average.toFixed(2);
+                options.push({
+                    value: `plan:${plan.id}`,
+                    label: `Plan terminado: ${plan.goalTopic || 'Plan de Estudio'} · promedio ${average} / 10`,
+                    summary: `Plan de Estudio "${plan.goalTopic || 'Plan de Estudio'}", completado con todas sus materias aprobadas y promedio simple de ${average} / 10.`
+                });
+            });
+            (Array.isArray(notebook.courses) ? notebook.courses : []).forEach(course => {
+                const status = getCourseAcademicStatus(course);
+                if (!status.completed || !status.passed || status.finalGrade === null) return;
+                options.push({
+                    value: `course:${course.id}`,
+                    label: `Materia acreditada: ${course.name} · ${status.finalGrade.toFixed(1)} / 10`,
+                    summary: `Materia "${course.name}", acreditada con ${status.finalGrade.toFixed(1)} / 10.`
+                });
+            });
+            return options;
         }
 
         function getStudyPlanPrerequisiteState(plan, item) {
@@ -26174,10 +26800,10 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 fill.style.width = `${progress.percent}%`;
                 track.appendChild(fill);
                 card.appendChild(track);
-                if (progress.totalLessons > 0 && progress.completedLessons === progress.totalLessons) {
+                if (getStudyPlanCompletionData(plan).completed) {
                     const achieved = document.createElement('div');
                     achieved.className = 'study-plan-achieved';
-                    achieved.textContent = '🏆 ¡Objetivo alcanzado!';
+                    achieved.textContent = '🏆 Plan finalizado y materias acreditadas';
                     card.appendChild(achieved);
                 }
 
@@ -26357,7 +26983,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 let programType = 'Curso completo de aprendizaje (10 a 16 clases)';
                 if (/\b(taller|curso corto|breve)\b/.test(routeDetails)) {
                     programType = 'Curso corto / Taller práctico (4 a 8 clases)';
-                } else if (/\b(posgrado|investigaci[oó]n|doctoral|doctorado)\b/.test(routeDetails)) {
+                } else if (/\b(posgrado|investigaci[oó]n|doctoral|doctorado|especializaci[oó]n)\b/.test(routeDetails)) {
                     programType = 'Diplomado / Especialización profesional (18 a 28 clases)';
                 }
                 const exactProgramType = Array.from(programTypeSelect.options)
@@ -26401,7 +27027,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 ? 'Curso completo de aprendizaje (10 a 16 clases)'
                 : ['carrera_tecnica', 'carrera'].includes(plan.structure)
                     ? 'Materia Universitaria Semestral (30 a 45 clases)'
-                    : plan.structure === 'diplomado' || plan.structure === 'maestria'
+                    : ['diplomado', 'maestria', 'especializacion'].includes(plan.structure)
                         ? 'Diplomado / Especialización profesional (18 a 28 clases)'
                         : 'Curso completo de aprendizaje (10 a 16 clases)';
             const course = createCourseSkeleton({
@@ -27304,13 +27930,15 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                 return `FASE 1 — CLASE MAGISTRAL${common}${continuityBlock}Estructura la clase en bloques didácticos: usa encabezados Markdown ## para las secciones principales y ### para cada concepto o subtema distinto, sin alterar los delimitadores técnicos. Pon cada encabezado y cada párrafo en su propia unidad separada. Después de cada encabezado, explica una idea central en un párrafo breve de 2 a 4 oraciones (aproximadamente 35 a 75 palabras); si una explicación supera unas 90 palabras, divídela por ideas. No reúnas varios conceptos o componentes en un párrafo extenso. Si presentas un sistema y sus partes, primero explica brevemente el sistema y luego dedica un subtítulo y un párrafo breve a cada parte relevante; por ejemplo, separa la explicación del sistema y la de sus componentes en unidades distintas, no como una enumeración comprimida. Evita tanto las listas de puntos en la explicación principal como los subtítulos innecesarios para cada oración. ${course.courseMode === 'research' ? 'Imparte una guía metodológica de investigación: delimitación y planteamiento del problema, objetivo, hipótesis o tesis central, estructura, método y fundamentación; aclara que la redacción y consulta se realizan en Biblioteca y que la evaluación ocurre con el profesor en el salón.' : ''} Explica el objetivo didácticamente, adaptando profundidad y extensión al programa y al estilo del estudiante. Explica términos técnicos en contexto, no uses glosario separado; incluye conceptos y procedimientos. Incluye solo 1 o 2 ejemplos breves y puntuales cuando realmente aclaren un concepto; evita saturar de analogías y deja la práctica aplicada para la Fase 2. Mantén transiciones naturales y no interrumpas el desarrollo con citas por página ni referencias bibliográficas entre paréntesis. ${deepDiveInstruction} Al final, justo antes del banco dinámico, agrega el bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas en la clase. Mantén el diálogo visible limpio y sin marcas de preguntas sorpresa. Después agrega el bloque oculto [BANCO_DINAMICO]...[/BANCO_DINAMICO] con 6 a 8 preguntas variadas. Para cada pregunta escribe estos campos en líneas separadas, exactamente con este formato y sin corchetes: ANCLA: término exacto ya explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado dirigido al estudiante; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: A, B, C o respuesta esperada; CONCEPTOS: conceptos clave separados por comas; PISTA: pista breve; RETRO_BIEN: explicación al acertar; RETRO_MAL: explicación para volver a intentar. Inicia cada registro en una línea nueva con ANCLA:, sepáralos con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Cada pregunta debe estar anclada a conceptos ya explicados.`;
             }
             if (phase === 2 && course.courseMode === 'research') {
-                return `FASE 2 — ENTREGA Y EVALUACIÓN DE INVESTIGACIÓN${common}IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay guía metodológica guardada; limita los criterios al tema y objetivo de la materia.]'}\nNo generes un quiz de opción múltiple, preguntas de examen ni bloques [CLAVE_OCULTA]. Redacta una guía clara para la entrega de un trabajo de investigación. Indica: objetivo de la entrega; estructura esperada (título y tema, problema y objetivo, hipótesis o tesis central, marco teórico y desarrollo, conclusiones y referencias); criterios de evaluación académica que aplicará el profesor (delimitación y coherencia del problema, rigor metodológico, fundamentación y uso verificable de fuentes, análisis, conclusiones y presentación); y qué debe revisar el estudiante antes de entregar. La Biblioteca sirve para investigar y redactar; la entrega y evaluación suceden únicamente en el salón con el profesor. Devuelve únicamente la guía en texto con encabezados Markdown ## claros, sin dictamen ni nota final: el dictamen lo asentará el profesor en el panel de investigación.`;
+                return `FASE 2 — ENTREGA Y EVALUACIÓN DE INVESTIGACIÓN${common}IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay guía metodológica guardada; limita los criterios al tema y objetivo de la materia.]'}\nAjusta el alcance del proyecto, la pregunta de investigación, la metodología, las fuentes, la extensión y los criterios al nivel educativo, al periodo del programa, a los antecedentes y al contenido realmente enseñado. No exijas resultados profesionales ni conocimientos que no se hayan cubierto.\nNo generes un quiz de opción múltiple, preguntas de examen ni bloques [CLAVE_OCULTA]. Redacta una guía clara para la entrega de un trabajo de investigación. Indica: objetivo de la entrega; estructura esperada (título y tema, problema y objetivo, hipótesis o tesis central, marco teórico y desarrollo, conclusiones y referencias); criterios de evaluación académica que aplicará el profesor (delimitación y coherencia del problema, rigor metodológico, fundamentación y uso verificable de fuentes, análisis, conclusiones y presentación); y qué debe revisar el estudiante antes de entregar. La Biblioteca sirve para investigar y redactar; la entrega y evaluación suceden únicamente en el salón con el profesor. Devuelve únicamente la guía en texto con encabezados Markdown ## claros, sin dictamen ni nota final: el dictamen lo asentará el profesor en el panel de investigación.`;
             }
             if (phase === 2) {
                 const classDoubts = Array.isArray(lesson.doubts) && lesson.doubts.length
                     ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
                     : '(No hay preguntas o dudas registradas en esta clase.)';
                 return `${common}
+${buildPhase2DifficultyPromptContext(lesson)}
+
 IDEAS CLAVE ENSEÑADAS EN LA FASE 1:
 ${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay fase 1 guardada; limita la práctica al título y objetivo.]'}
 
@@ -27318,7 +27946,7 @@ PREGUNTAS Y DUDAS REGISTRADAS EN ESTA CLASE (APOYO COMPLEMENTARIO):
 ${classDoubts}
 Mantén el tema completo y las ideas clave como eje. Si una duda refuerza el tema, úsala para reforzarlo; si revela una dificultad importante y pertinente al objetivo, puedes reflejarla en el caso o en alguna pregunta. Ignora las dudas ajenas al objetivo o que requieran contenido no enseñado. Conserva exactamente la estructura, cantidad, orden y formato de salida solicitados.
 
-AJUSTE DEL NIVEL: usa el nivel educativo, estilo efectivo de aprendizaje, perfil curricular y progresión indicados al inicio. Mantén la dificultad en el mismo nivel que la Fase 1; no des un salto a tecnicismos ni conocimientos más avanzados. Usa palabras ya explicadas y, si un término técnico es indispensable, acláralo brevemente. Evalúa comprensión, razonamiento y aplicación, no memoria de vocabulario difícil.
+AJUSTE DEL NIVEL: sigue el nivel progresivo indicado arriba y considera el nivel educativo, semestre/módulo, perfil curricular y posición de la clase. Empieza con ejercicios sencillos en las primeras clases y aumenta la complejidad gradualmente, sin saltos bruscos. Usa palabras y conceptos ya explicados en la Fase 1; no incluyas temas posteriores ni conocimientos supuestos, aunque se haya elegido un nivel manual alto. Evalúa comprensión, razonamiento y aplicación, no memoria de vocabulario difícil.
 
 FORMATO DE SALIDA OBLIGATORIO: la primera línea de la respuesta debe ser exactamente "## Paso 2. Ideas clave que debes recordar". No escribas "FASE 2", saludos, introducciones, explicaciones sobre el formato, comentarios al usuario ni texto antes o después de las secciones y el bloque oculto. Usa únicamente los cuatro encabezados indicados abajo, exactamente una vez y en el orden indicado. No agregues otros encabezados ni bloques de código. La última línea de la respuesta debe ser exactamente "[/CLAVE_OCULTA]".
 
@@ -27759,6 +28387,8 @@ EXPLICACIONES:
         function updateV5PastePhase(phase) {
             const lengthWrap = document.getElementById('phase3-paste-length-wrap');
             if (lengthWrap) lengthWrap.style.display = phase === 3 ? 'flex' : 'none';
+            const difficultyWrap = document.getElementById('phase2-paste-difficulty-wrap');
+            if (difficultyWrap) difficultyWrap.style.display = phase === 2 ? 'flex' : 'none';
             const lesson = getActiveLesson();
             if (!lesson) {
                 document.getElementById('paste-textarea').value = '';
@@ -30560,7 +31190,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <label>Nombre o cómo te llamamos *<input id="stu-first-name" autocomplete="given-name"></label>
                                     <label>Apellidos *<input id="stu-last-name" autocomplete="family-name"></label>
                                     <label>Género para conjugar<select id="stu-gender" class="std-select"><option value="male">Masculino</option><option value="female">Femenino</option><option value="neutral">Neutro / Prefiero no indicar</option></select></label>
-                                    <label>Nivel educativo<select id="stu-education" class="std-select"><option>Primaria</option><option>Secundaria</option><option>Bachillerato / Preparatoria</option><option>Universidad / Licenciatura</option><option>Ingeniería</option><option>Técnico / Formación profesional</option><option>Posgrado / Maestría / Doctorado</option><option>Autodidacta / Educación continua</option></select></label>
+                                    <label>Nivel educativo<select id="stu-education" class="std-select"><option>Primaria</option><option>Secundaria</option><option>Bachillerato / Preparatoria</option><option>Universidad / Licenciatura</option><option>Ingeniería</option><option>Técnico / Formación profesional</option><option>Especialización</option><option>Posgrado / Maestría / Doctorado</option><option>Autodidacta / Educación continua</option></select></label>
                                     <label>Estilo de aprendizaje<select id="stu-learning-style" class="std-select"><option>Paso a paso desde cero (claro y con pocos ejemplos puntuales)</option><option>Práctico y directo</option><option>Equilibrado entre teoría y práctica</option><option>Académico y riguroso</option><option>Teórico extensivo y profundo</option></select></label>
                                     <label>Intereses (opcional)<input id="stu-interests" placeholder="Profesión, aficiones, temas de interés"></label>
                                     <label>Cómo te gusta aprender (opcional)<textarea id="stu-learning-preferences" rows="2" placeholder="Ej. Prefiero teoría clara con 1 solo ejemplo breve, sin demasiadas analogías; me gusta la música y la física"></textarea></label>
