@@ -27174,7 +27174,6 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
         let currentDynamicQuestion = null;
         let dynamicResumePending = false;
         let dynamicLastAskedBlock = 0;
-        let dynamicCooldown = 2 + Math.floor(Math.random() * 3);
         let dynamicAskedIds = new Set();
         let dynamicSessionLessonId = '';
         let brunoMouthTimer = null;
@@ -27322,6 +27321,24 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
 
         function dynamicNormalizePlain(text) {
             return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+
+        function dynamicContainsWholePhrase(text, phrase) {
+            const normalizedText = dynamicNormalizePlain(text);
+            const normalizedPhrase = dynamicNormalizePlain(phrase);
+            return Boolean(normalizedPhrase && (` ${normalizedText} `).includes(` ${normalizedPhrase} `));
+        }
+
+        function dynamicAnswerMatches(answer, expectedTerms) {
+            const normalizedAnswer = dynamicNormalizePlain(answer);
+            if (!normalizedAnswer) return false;
+            const answerWords = normalizedAnswer.split(' ');
+            return expectedTerms.some(term => {
+                const normalizedTerm = dynamicNormalizePlain(term);
+                if (!normalizedTerm) return false;
+                return dynamicContainsWholePhrase(normalizedAnswer, normalizedTerm)
+                    || (answerWords.length === 1 && normalizedTerm.split(' ').includes(normalizedAnswer));
+            });
         }
 
         function getStudentName() {
@@ -30228,15 +30245,19 @@ EXPLICACIONES:
                 dynamicSessionLessonId = lesson.id;
                 dynamicAskedIds = new Set();
                 dynamicLastAskedBlock = 0;
-                dynamicCooldown = 2 + Math.floor(Math.random() * 3);
             }
             const level = notebook.studentProfile.dynamismLevel || 'normal';
+            const cadence = {
+                low: { minimumBlocks: 6, chance: .35 },
+                normal: { minimumBlocks: 4, chance: .65 },
+                high: { minimumBlocks: 3, chance: 1 }
+            }[level] || { minimumBlocks: 4, chance: .65 };
             if ((lesson.activePhase || 1) !== 1 || level === 'off') return false;
             const nextBlock = classBlocks[classIndex] || '';
             const nextIsSectionBoundary = !nextBlock || /^\s*#{1,6}\s/.test(nextBlock.trim());
             if (!nextIsSectionBoundary) return false;
             if (classIndex < 3) return false;
-            if (classIndex - dynamicLastAskedBlock < dynamicCooldown) return false;
+            if (classIndex - dynamicLastAskedBlock < cadence.minimumBlocks) return false;
             let sectionStart = classIndex - 1;
             while (sectionStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[sectionStart] || '').trim())) {
                 sectionStart--;
@@ -30257,18 +30278,15 @@ EXPLICACIONES:
                 ? lesson.dynamicBank
                 : ((lesson.id === 'l_espacios') ? DYNAMIC_DEMO_BANK : []);
             const eligible = bank.filter(question => {
-                const anchor = dynamicNormalizePlain(question.anchor);
-                return anchor && normalizedTaught.includes(anchor) && !dynamicAskedIds.has(question.id);
+                return dynamicContainsWholePhrase(normalizedTaught, question.anchor) && !dynamicAskedIds.has(question.id);
             });
             const question = eligible.length
                 ? eligible[Math.floor(Math.random() * eligible.length)]
                 : (bank.length ? null : findFallbackDynamicQuestion(taught));
             if (!question) return false;
-            const chance = { low: .25, normal: .45, high: .65 }[level] || .45;
-            if (Math.random() >= chance) return false;
+            if (Math.random() >= cadence.chance) return false;
             dynamicAskedIds.add(question.id);
             dynamicLastAskedBlock = classIndex;
-            dynamicCooldown = 2 + Math.floor(Math.random() * 3);
             showDynamicQuestion(question);
             return true;
         }
@@ -30351,14 +30369,30 @@ EXPLICACIONES:
                     option.disabled = true;
                 });
             } else {
-                const normalized = dynamicNormalizePlain(answer);
-                const expectedTerms = [...(question.keywords || []), question.correct].map(dynamicNormalizePlain).filter(Boolean);
-                correct = expectedTerms.some(keyword => normalized.includes(keyword));
+                const keywords = Array.isArray(question.keywords)
+                    ? question.keywords
+                    : (typeof question.keywords === 'string' ? question.keywords.split(/[;,]/) : []);
+                const expectedTerms = [...keywords, question.correct].map(dynamicNormalizePlain).filter(Boolean);
+                correct = dynamicAnswerMatches(answer, expectedTerms);
                 document.getElementById('dyn-short-wrap').style.display = 'none';
             }
             const feedback = personalizeDynamicText(correct ? question.feedbackOk : question.feedbackRetry);
             const feedbackBox = document.getElementById('dyn-feedback-box');
-            const feedbackText = feedback || (correct ? '¡Muy bien!' : 'Revisa la explicación y vuelve a intentarlo en otra ocasión.');
+            const expectedLetter = ((String(question.correct || '').match(/^([A-E])/i) || [null, question.correct || ''])[1]).toUpperCase();
+            const correctOption = question.type === 'opcion_multiple' && Array.isArray(question.options)
+                ? question.options.find((option, index) => {
+                    const rawOption = String(option || '');
+                    const prefix = rawOption.match(/^[A-E]\s*[\)\.\:\-]\s*/i);
+                    return (prefix ? prefix[0].match(/^([A-E])/i)[1].toUpperCase() : ['A', 'B', 'C', 'D', 'E'][index]) === expectedLetter;
+                })
+                : '';
+            const expectedAnswer = correctOption
+                ? String(correctOption).replace(/^[A-E]\s*[\)\.\:\-]\s*/i, '').trim()
+                : String(question.correct || '').trim();
+            const feedbackIntro = correct
+                ? '✅ Correcto.'
+                : `❌ Incorrecto. Respuesta esperada: ${expectedAnswer || 'revisa la explicación'}.`;
+            const feedbackText = `${feedbackIntro} ${feedback || (correct ? '¡Muy bien!' : 'Repasa la explicación y vuelve a intentarlo en otra ocasión.')}`;
             feedbackBox.textContent = feedbackText;
             feedbackBox.style.display = '';
             renderMathSmart(feedbackBox);
@@ -33391,7 +33425,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 const drawer = document.createElement('div');
                 drawer.className = 'aux-drawer dynamic-drawer';
                 drawer.id = 'dynamic-question-drawer';
-                drawer.innerHTML = `<div class="aux-header"><strong>⚡ Interacción en vivo · <span id="dyn-teacher-name">Profesor</span></strong><button class="b-btn" type="button" onclick="skipDynamicQuestion()">⏭ Saltar y seguir</button></div><div class="aux-body"><div id="dyn-question-text" style="font-weight:700;line-height:1.5"></div><div class="dynamic-options" id="dyn-options-wrap"></div><div id="dyn-short-wrap" style="display:none;gap:7px"><textarea id="dyn-short-input" class="voice-dictation-input" rows="2" autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other" style="flex:1;min-width:0" placeholder="Escribe una respuesta breve" oninput="autoResizeVoiceField(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();answerDynamicQuestion(this.value)}"></textarea><button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando" onclick="toggleContinuousVoiceDictation('dyn-short-input', this)">🎤</button><button class="btn btn-cyan" type="button" onclick="answerDynamicQuestion(document.getElementById('dyn-short-input').value)">Responder</button></div><div id="dyn-short-recording-status" role="status" aria-live="polite" hidden style="margin-top:5px;color:#fca5a5;font-size:.78rem;font-weight:700;">🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente</div><div class="info-box" id="dyn-hint-box" style="display:none"></div><div class="aux-response-box" id="dyn-feedback-box" style="display:none"></div><div class="advisor-actions"><button class="btn btn-amber-outline" type="button" onclick="showDynamicHint()">💡 Dame una pista</button><button class="btn btn-cyan" id="btn-dyn-continue" style="display:none" type="button" onclick="resumeAfterDynamicQuestion()">▶ Continuar explicación</button></div></div>`;
+                drawer.innerHTML = `<div class="aux-header"><strong>⚡ Interacción en vivo · <span id="dyn-teacher-name">Profesor</span></strong><button class="b-btn" type="button" onclick="skipDynamicQuestion()">⏭ Saltar y seguir</button></div><div class="aux-body"><div id="dyn-question-text" style="font-weight:700;line-height:1.5"></div><div class="dynamic-options" id="dyn-options-wrap"></div><div id="dyn-short-wrap" style="display:none;gap:7px"><textarea id="dyn-short-input" class="voice-dictation-input" rows="2" autocomplete="off" autocorrect="off" spellcheck="true" data-form-type="other" style="flex:1;min-width:0" placeholder="Escribe una respuesta breve" oninput="autoResizeVoiceField(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();answerDynamicQuestion(this.value)}"></textarea><button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando" onclick="toggleContinuousVoiceDictation('dyn-short-input', this)">🎤</button><button class="btn btn-cyan" type="button" onclick="answerDynamicQuestion(document.getElementById('dyn-short-input').value)">Responder</button></div><div id="dyn-short-recording-status" role="status" aria-live="polite" hidden style="margin-top:5px;color:#fca5a5;font-size:.78rem;font-weight:700;">🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente</div><div class="info-box" id="dyn-hint-box" style="display:none"></div><div class="aux-response-box" id="dyn-feedback-box" role="status" aria-live="polite" style="display:none"></div><div class="advisor-actions"><button class="btn btn-amber-outline" type="button" onclick="showDynamicHint()">💡 Dame una pista</button><button class="btn btn-cyan" id="btn-dyn-continue" style="display:none" type="button" onclick="resumeAfterDynamicQuestion()">▶ Continuar explicación</button></div></div>`;
                 doubtDrawer.parentElement.insertBefore(drawer, doubtDrawer);
             }
             const bankModal = document.createElement('div');
@@ -33579,7 +33613,6 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
         resetClass = function () {
             dynamicAskedIds = new Set();
             dynamicLastAskedBlock = 0;
-            dynamicCooldown = 2 + Math.floor(Math.random() * 3);
             dynamicResumePending = false;
             currentDynamicQuestion = null;
             dynamicSessionLessonId = '';
