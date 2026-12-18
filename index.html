@@ -30392,7 +30392,11 @@ EXPLICACIONES:
             const feedbackIntro = correct
                 ? '✅ Correcto.'
                 : `❌ Incorrecto. Respuesta esperada: ${expectedAnswer || 'revisa la explicación'}.`;
-            const feedbackText = `${feedbackIntro} ${feedback || (correct ? '¡Muy bien!' : 'Repasa la explicación y vuelve a intentarlo en otra ocasión.')}`;
+            const feedbackDetail = String(feedback || '').replace(
+                /^\s*(?:(?:[✅❌]\s*)?(?:¡\s*)?(?:correcto|incorrecto)\b[.!,:;!?…-]*\s*)+/i,
+                ''
+            ).trim();
+            const feedbackText = `${feedbackIntro} ${feedbackDetail || (correct ? '¡Muy bien!' : 'Repasa la explicación y vuelve a intentarlo en otra ocasión.')}`;
             feedbackBox.textContent = feedbackText;
             feedbackBox.style.display = '';
             renderMathSmart(feedbackBox);
@@ -33444,7 +33448,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
         }
 
         async function copyDynamicBankPrompt() {
-            const prompt = buildDynamicBankPrompt();
+            const prompt = `${buildDynamicBankPrompt()}\n\nEn RETRO_BIEN y RETRO_MAL escribe solo la explicación, sin empezar con «Correcto» ni «Incorrecto», porque la aplicación agrega ese veredicto.`;
             const preview = document.getElementById('dyn-bank-prompt-preview');
             preview.value = prompt;
             try {
