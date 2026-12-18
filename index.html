@@ -21476,6 +21476,29 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         /* =========================================================================
            10. CALIFICADOR OFFLINE (CON CLAVE OCULTA) + CALIFICADOR ONLINE CON IA
            ========================================================================= */
+        let phase2GradeDrawerOriginalParent = null;
+        let phase2GradeDrawerOriginalNextSibling = null;
+
+        function movePhase2GradeDrawerToViewport() {
+            const drawer = document.getElementById('grade-drawer');
+            if (!drawer || drawer.parentElement === document.body) return;
+            phase2GradeDrawerOriginalParent = drawer.parentElement;
+            phase2GradeDrawerOriginalNextSibling = drawer.nextSibling;
+            document.body.appendChild(drawer);
+        }
+
+        function restorePhase2GradeDrawer() {
+            const drawer = document.getElementById('grade-drawer');
+            if (!drawer || !phase2GradeDrawerOriginalParent) return;
+            if (phase2GradeDrawerOriginalNextSibling?.parentNode === phase2GradeDrawerOriginalParent) {
+                phase2GradeDrawerOriginalParent.insertBefore(drawer, phase2GradeDrawerOriginalNextSibling);
+            } else {
+                phase2GradeDrawerOriginalParent.appendChild(drawer);
+            }
+            phase2GradeDrawerOriginalParent = null;
+            phase2GradeDrawerOriginalNextSibling = null;
+        }
+
         function openGradeDrawer() {
             hideContextualNextAction();
             document.getElementById('doubt-drawer').classList.remove('open');
@@ -21491,6 +21514,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hintEl = document.getElementById('grade-mode-hint');
             const isPhaseTwo = (les.activePhase || 1) === 2;
             const isInteractivePhaseTwo = isPhaseTwo && getActiveCourse()?.courseMode !== 'research';
+            if (isInteractivePhaseTwo) movePhase2GradeDrawerToViewport();
             document.body.classList.toggle('phase2-quiz-modal-open', isInteractivePhaseTwo);
             document.getElementById('phase2-interactive-challenge').hidden = !isPhaseTwo;
             document.getElementById('phase2-challenge-renewal').hidden =
@@ -21512,6 +21536,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
 
             document.getElementById('grade-drawer').classList.add('open');
+            if (isInteractivePhaseTwo) syncAppViewportHeight();
             if (!isPhaseTwo) document.getElementById('grade-answer-input').focus();
         }
 
@@ -22787,6 +22812,8 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
         function closeGradeDrawer() {
             document.getElementById('grade-drawer').classList.remove('open');
             document.body.classList.remove('phase2-quiz-modal-open');
+            restorePhase2GradeDrawer();
+            syncAppViewportHeight();
             cancelCurrentSpeech();
         }
 
