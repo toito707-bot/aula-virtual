@@ -32894,7 +32894,8 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 reloadedForControllerChange = true;
                 window.location.reload();
             });
-            navigator.serviceWorker.register('./sw.js').catch(() => { });
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+                .catch(error => console.error('No se pudo actualizar el service worker del Aula Virtual:', error));
         }
     </script>
 </body>

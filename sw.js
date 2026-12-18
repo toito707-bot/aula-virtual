@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aula-virtual-v52';
+const CACHE_NAME = 'aula-virtual-v53';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
@@ -26,7 +26,11 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     let response;
     try {
-      response = await fetch(request);
+      response = await fetch(
+        request.mode === 'navigate'
+          ? new Request(request, { cache: 'no-store' })
+          : request
+      );
     } catch (networkError) {
       const cachedResponse = await caches.match(request);
       if (cachedResponse) return cachedResponse;
