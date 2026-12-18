@@ -817,7 +817,7 @@
             position: absolute;
             z-index: 5;
             left: 10px;
-            bottom: 15px;
+            bottom: 9px;
             width: clamp(172px, 23.45vh, 180px);
             height: clamp(244px, 33.333vh, 256px);
             opacity: 0;
@@ -15218,7 +15218,7 @@ ${objectiveHtml}
             if (!classroomEntered || classroomExitInProgress || appMode !== 'class' ||
                 pausedForDoubt || document.querySelector('.modal-backdrop.open, .aux-drawer.open')) return;
             if (classPlaying) {
-                moveTeacherToOtherCorner();
+                if (Date.now() >= teacherEntranceReadyAt) moveTeacherToOtherCorner();
                 return;
             }
 
@@ -18484,6 +18484,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let teacherStepTimers = [];
         let teacherMotionTimer = null;
         let teacherGestureTimer = null;
+        let teacherEntranceReadyAt = 0;
+        let teacherEntranceWaitTimer = null;
 
         const synth = window.speechSynthesis;
         let voices = [];
@@ -19335,29 +19337,38 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             scheduleTeacherClassroomMotion();
         }
 
-        function getTeacherRightCornerOffset() {
+        function getTeacherMaxLaneOffset() {
             const lane = document.getElementById('board-teacher-lane');
             const walker = document.getElementById('board-teacher-walker');
-            const desk = document.querySelector('.classroom-desk');
-            if (!lane || !walker || !desk) return 0;
-            const laneRect = lane.getBoundingClientRect();
-            const deskRect = desk.getBoundingClientRect();
-            const maxLaneOffset = lane.clientWidth - walker.offsetWidth - 20;
-            const clearOfDeskOffset = deskRect.left - laneRect.left - walker.offsetWidth - 24;
-            return Math.max(0, Math.min(maxLaneOffset, clearOfDeskOffset));
+            if (!lane || !walker) return 0;
+            return Math.max(0, lane.clientWidth - walker.offsetWidth - 20);
+        }
+
+        function getTeacherCenterOffset() {
+            const lane = document.getElementById('board-teacher-lane');
+            const walker = document.getElementById('board-teacher-walker');
+            if (!lane || !walker) return 0;
+            const centeredOffset = (lane.clientWidth - walker.offsetWidth) / 2 - 10;
+            return Math.max(0, Math.min(centeredOffset, getTeacherMaxLaneOffset()));
+        }
+
+        function getTeacherSideStepTarget(currentOffset) {
+            const centerOffset = getTeacherCenterOffset();
+            const maxOffset = getTeacherMaxLaneOffset();
+            const stepRange = Math.min(44, centerOffset, maxOffset - centerOffset);
+            if (stepRange < 8) return centerOffset;
+            return currentOffset >= centerOffset ? centerOffset - stepRange : centerOffset + stepRange;
         }
 
         function moveTeacherToOtherCorner() {
             const walker = document.getElementById('board-teacher-walker');
-            const lane = document.getElementById('board-teacher-lane');
-            if (!walker || !lane || !teacherAtBoard) return;
+            if (!walker || !teacherAtBoard) return;
 
             teacherStepTimers.forEach(timer => clearTimeout(timer));
             teacherStepTimers = [];
-            const laneLeft = lane.getBoundingClientRect().left;
-            const currentOffset = walker.getBoundingClientRect().left - laneLeft - 10;
-            const rightOffset = getTeacherRightCornerOffset();
-            const nextOffset = currentOffset > rightOffset / 2 ? 0 : rightOffset;
+            const currentOffset = Number.parseFloat(walker.style.getPropertyValue('--walker-offset')) || 0;
+            const nextOffset = getTeacherSideStepTarget(currentOffset);
+            if (Math.abs(nextOffset - currentOffset) < 8) return;
             walker.classList.remove('walking');
             walker.style.setProperty('--walker-offset', `${nextOffset}px`);
             walker.classList.add('walking');
@@ -19398,10 +19409,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (!canAnimateTeacherDuringClass()) return;
 
                 const walker = document.getElementById('board-teacher-walker');
-                const stepRange = Math.min(44, getTeacherRightCornerOffset());
                 const currentOffset = Number.parseFloat(walker.style.getPropertyValue('--walker-offset')) || 0;
-                const targetOffset = currentOffset > stepRange / 2 ? 0 : stepRange;
-                if (stepRange >= 8 && Math.abs(targetOffset - currentOffset) >= 8) {
+                const targetOffset = getTeacherSideStepTarget(currentOffset);
+                if (Math.abs(targetOffset - currentOffset) >= 8) {
                     walker.classList.add('walking');
                     walker.style.setProperty('--walker-offset', `${targetOffset}px`);
                 }
@@ -19416,12 +19426,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function startTeacherEntranceSteps() {
             const walker = document.getElementById('board-teacher-walker');
-            const maxOffset = Math.min(54, getTeacherRightCornerOffset());
+            const centerOffset = getTeacherCenterOffset();
+            if (centerOffset < 8) {
+                teacherEntranceReadyAt = Date.now();
+                return;
+            }
             const steps = [
-                { delay: 250, offset: Math.round(maxOffset * 0.32) },
-                { delay: 1400, offset: Math.round(maxOffset * 0.64) },
-                { delay: 3450, offset: maxOffset }
+                { delay: 100, offset: Math.round(centerOffset * 0.34) },
+                { delay: 1700, offset: Math.round(centerOffset * 0.68) },
+                { delay: 3300, offset: centerOffset }
             ];
+            teacherEntranceReadyAt = Date.now() + steps[steps.length - 1].delay + 1350;
 
             steps.forEach(step => {
                 const startTimer = setTimeout(() => {
@@ -19439,6 +19454,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             teacherStepTimers.forEach(timer => clearTimeout(timer));
             teacherStepTimers = [];
             stopTeacherClassroomMotion();
+            if (teacherEntranceWaitTimer) {
+                clearTimeout(teacherEntranceWaitTimer);
+                teacherEntranceWaitTimer = null;
+            }
+            teacherEntranceReadyAt = 0;
             teacherAtBoard = false;
             teacherFrontLessonId = null;
             document.getElementById('avatar-stage').classList.remove('walking-front');
@@ -21501,6 +21521,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const teacher = TEACHERS[currentTeacherKey];
             const teacherIsPlaying = classroomEntered && appMode === 'class' && classPlaying;
             const teacherIsPaused = classroomEntered && appMode === 'class' && !classPlaying;
+            const teacherIsEntering = teacherIsPlaying && Date.now() < teacherEntranceReadyAt;
             if (teacherIsPlaying && teacherAtBoard) scheduleTeacherClassroomMotion();
             else stopTeacherClassroomMotion();
             document.body.classList.toggle(
@@ -21509,13 +21530,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             );
             document.body.classList.toggle('teacher-playing', teacherIsPlaying);
             if (walker && teacher) {
-                const action = teacherIsPlaying
-                    ? 'Está dando clase. Haz clic para que camine al otro lado del salón.'
+                const action = teacherIsEntering
+                    ? 'El profesor está caminando al centro; al llegar podrá moverse un poco hacia un lado.'
+                    : teacherIsPlaying
+                    ? 'Está dando clase. Haz clic para que dé un paso corto hacia un lado u otro.'
                     : teacherIsPaused
                         ? 'La clase no está reproduciéndose. Haz clic para escuchar una frase.'
                         : 'En clase podrás hacer clic para moverlo o, al pausar, escuchar una frase.';
                 walker.setAttribute('aria-label', `${teacher.name}, ${teacher.role}. ${action}`);
-                walker.setAttribute('aria-disabled', String(!teacherIsPlaying && !teacherIsPaused));
+                walker.setAttribute('aria-disabled', String(teacherIsEntering || (!teacherIsPlaying && !teacherIsPaused)));
                 walker.title = action;
             }
             if (classPlaying) {
@@ -26357,6 +26380,11 @@ ${selection.material}`;
             if (!teacherAtBoard) showTeacherAtBoard();
             teacherStepTimers.forEach(timer => clearTimeout(timer));
             teacherStepTimers = [];
+            if (teacherEntranceWaitTimer) {
+                clearTimeout(teacherEntranceWaitTimer);
+                teacherEntranceWaitTimer = null;
+            }
+            teacherEntranceReadyAt = Date.now();
             examTeacherPreviousOffset = walker.style.getPropertyValue('--walker-offset') || '0px';
             document.body.classList.add('exam-mode');
             const laneRect = lane.getBoundingClientRect();
@@ -30372,6 +30400,19 @@ EXPLICACIONES:
 
         function playCurrentClassBlock() {
             if (!classBlocks.length) return;
+            if (classPlaying && classroomEntered && teacherAtBoard &&
+                !document.body.classList.contains('exam-mode') && Date.now() < teacherEntranceReadyAt) {
+                if (!teacherEntranceWaitTimer) {
+                    teacherEntranceWaitTimer = setTimeout(() => {
+                        teacherEntranceWaitTimer = null;
+                        if (classPlaying && classroomEntered && teacherAtBoard) {
+                            updatePlayButtons();
+                            playCurrentClassBlock();
+                        }
+                    }, teacherEntranceReadyAt - Date.now());
+                }
+                return;
+            }
             while (classIndex < classBlocks.length && isImageOnlyBlock(classBlocks[classIndex])) {
                 classIndex++;
             }
