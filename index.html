@@ -1719,6 +1719,56 @@
             margin: 10px auto;
             border-radius: 8px;
             object-fit: contain;
+            cursor: zoom-in;
+        }
+
+        .class-visual-resource img:focus-visible {
+            outline: 3px solid var(--accent-bright);
+            outline-offset: 3px;
+        }
+
+        .class-image-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            align-items: center;
+            justify-content: center;
+            padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+                max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+            background: rgba(2, 6, 16, 0.94);
+        }
+
+        .class-image-lightbox.open {
+            display: flex;
+        }
+
+        .class-image-lightbox > img {
+            display: block;
+            width: auto;
+            height: auto;
+            max-width: 96vw;
+            max-height: 92vh;
+            max-height: 92dvh;
+            object-fit: contain;
+            border-radius: 8px;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55);
+        }
+
+        .class-image-lightbox-close {
+            position: absolute;
+            top: max(10px, env(safe-area-inset-top));
+            right: max(10px, env(safe-area-inset-right));
+            display: grid;
+            width: 46px;
+            height: 46px;
+            place-items: center;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 50%;
+            background: #101c30;
+            color: #fff;
+            font-size: 1.6rem;
+            cursor: pointer;
         }
 
         .class-visual-resource-image-placeholder {
@@ -20870,6 +20920,16 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         }
                         const image = document.createElement('img');
                         image.alt = resource.title || 'Imagen educativa de la clase';
+                        image.tabIndex = 0;
+                        image.setAttribute('role', 'button');
+                        image.setAttribute('aria-label', `${image.alt}. Toca para ampliar`);
+                        image.title = 'Toca para ampliar';
+                        image.addEventListener('click', () => window.openClassImageLightbox(image));
+                        image.addEventListener('keydown', event => {
+                            if (event.key !== 'Enter' && event.key !== ' ') return;
+                            event.preventDefault();
+                            window.openClassImageLightbox(image);
+                        });
                         image.onload = () => {
                             imageResolved = true;
                             clearTimeout(imageTimeout);
@@ -32885,6 +32945,47 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 }
             });
         });
+    </script>
+    <div class="class-image-lightbox" id="class-image-lightbox" role="dialog" aria-modal="true"
+        aria-label="Imagen ampliada" aria-hidden="true">
+        <button class="class-image-lightbox-close" id="class-image-lightbox-close" type="button"
+            aria-label="Cerrar imagen ampliada">✕</button>
+        <img id="class-image-lightbox-image" alt="">
+    </div>
+    <script>
+        (() => {
+            const lightbox = document.getElementById('class-image-lightbox');
+            const expandedImage = document.getElementById('class-image-lightbox-image');
+            const closeButton = document.getElementById('class-image-lightbox-close');
+            let imageTrigger = null;
+
+            const closeLightbox = () => {
+                if (!lightbox.classList.contains('open')) return;
+                lightbox.classList.remove('open');
+                lightbox.setAttribute('aria-hidden', 'true');
+                expandedImage.removeAttribute('src');
+                if (imageTrigger?.isConnected) imageTrigger.focus();
+                imageTrigger = null;
+            };
+
+            window.openClassImageLightbox = image => {
+                if (!image?.src) return;
+                imageTrigger = image;
+                expandedImage.src = image.currentSrc || image.src;
+                expandedImage.alt = image.alt;
+                lightbox.classList.add('open');
+                lightbox.setAttribute('aria-hidden', 'false');
+                closeButton.focus();
+            };
+
+            closeButton.addEventListener('click', closeLightbox);
+            lightbox.addEventListener('click', event => {
+                if (event.target === lightbox) closeLightbox();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closeLightbox();
+            });
+        })();
     </script>
     <script>
         if ('serviceWorker' in navigator) {
