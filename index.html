@@ -30397,7 +30397,8 @@ EXPLICACIONES:
             feedbackBox.style.display = '';
             renderMathSmart(feedbackBox);
             document.getElementById('btn-dyn-continue').style.display = '';
-            speakWithTeacher(textToClassSpeech(feedbackText), { pointToBoard: false });
+            const spokenFeedbackText = feedbackText.replace(/^[✅❌]\s*/, '');
+            speakWithTeacher(textToClassSpeech(spokenFeedbackText), { pointToBoard: false });
         }
 
         function showDynamicHint() {
