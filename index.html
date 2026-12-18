@@ -1805,6 +1805,15 @@
             margin-top: 0.42em;
         }
 
+        .class-visual-resource-paragraph + .class-visual-resource-paragraph {
+            margin-top: 1em;
+        }
+
+        .class-visual-resource-paragraph .btn {
+            margin-top: 6px;
+            font-size: 0.75rem;
+        }
+
         .class-visual-resource .offline-math-block {
             display: block;
             margin: 0.5em 0;
@@ -19766,7 +19775,16 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (options.onEnd) options.onEnd();
             };
             utter.onend = finishSpeech;
-            utter.onerror = finishSpeech;
+            utter.onerror = event => {
+                if (speechGeneration !== teacherSpeechGeneration) return;
+                if (!options.onError) {
+                    finishSpeech();
+                    return;
+                }
+                teacherSpeechGeneration++;
+                stopTalkingAnimation();
+                options.onError(event);
+            };
             synth.speak(utter);
         }
 
@@ -20786,6 +20804,64 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
+        function getVisualExplanationParagraphs(text) {
+            return String(text || '').split(/\r?\n+/).map(paragraph => paragraph.trim()).filter(Boolean);
+        }
+
+        function splitVisualSpeech(text) {
+            const parts = [];
+            let remaining = text.trim();
+            const maxLength = 200;
+            while (remaining.length > maxLength) {
+                const limit = remaining.slice(0, maxLength);
+                const sentenceBreaks = [...limit.matchAll(/[.!?…;:](?=\s|$)/g)];
+                let end = sentenceBreaks.length ? sentenceBreaks[sentenceBreaks.length - 1].index + 1 : -1;
+                if (end < maxLength / 2) end = limit.lastIndexOf(' ');
+                if (end <= 0) end = maxLength;
+                parts.push(remaining.slice(0, end).trim());
+                remaining = remaining.slice(end).trimStart();
+            }
+            if (remaining) parts.push(remaining);
+            return parts;
+        }
+
+        function speakVisualExplanation(paragraphs, startIndex, status, introduction = '') {
+            if (classPlaying) toggleClassPlay();
+            const segments = [];
+            if (introduction) {
+                splitVisualSpeech(textToClassSpeech(introduction)).forEach(text => segments.push({ text, paragraph: -1 }));
+            }
+            paragraphs.slice(startIndex).forEach((paragraph, offset) => {
+                const spoken = textToClassSpeech(normalizeExternalMathMarkup(paragraph));
+                splitVisualSpeech(spoken).forEach(text => segments.push({ text, paragraph: startIndex + offset }));
+            });
+            if (!segments.length) {
+                if (status) status.textContent = 'No hay texto disponible para leer.';
+                return;
+            }
+            let index = 0;
+            const speakNext = () => {
+                if (index >= segments.length) {
+                    if (status) status.textContent = 'Lectura completa.';
+                    return;
+                }
+                const segment = segments[index];
+                if (status && segment.paragraph >= 0) {
+                    status.textContent = `Párrafo ${segment.paragraph + 1} de ${paragraphs.length}. Usa «Escuchar desde aquí» para retomar la lectura.`;
+                }
+                speakWithTeacher(segment.text, {
+                    pointToBoard: true,
+                    onEnd: () => { index++; speakNext(); },
+                    onError: event => {
+                        const paragraph = Math.max(startIndex, segment.paragraph);
+                        console.warn('No se pudo completar la lectura del recurso visual:', event.error);
+                        if (status) status.textContent = `La lectura se interrumpió. Usa «Escuchar desde aquí» en el párrafo ${paragraph + 1} para retomarla.`;
+                    }
+                });
+            };
+            speakNext();
+        }
+
         function renderLessonVisualResources(board, lesson, options = {}) {
             const allResources = Array.isArray(lesson.visualResources) ? lesson.visualResources : [];
             const hasAnchorFilter = Object.prototype.hasOwnProperty.call(options, 'anchorBlockIndex');
@@ -20822,17 +20898,44 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             resources.forEach(resource => {
                 const card = document.createElement('article');
                 card.className = 'class-visual-resource';
+                card.dataset.resourceId = resource.id || '';
                 const title = document.createElement('h4');
                 title.textContent = resource.title || options.inlineTitle || 'Recurso de clase';
                 card.appendChild(title);
 
+                const explanationParagraphs = getVisualExplanationParagraphs(resource.explanation);
+                const speechStatus = document.createElement('div');
+                speechStatus.className = 'backpack-status';
+                speechStatus.setAttribute('role', 'status');
+                speechStatus.setAttribute('aria-live', 'polite');
                 if (resource.explanation) {
                     const explanation = document.createElement('div');
                     explanation.className = 'class-visual-resource-text';
-                    explanation.innerHTML = normalizeExternalMathMarkup(resource.explanation)
-                        .split(/\r?\n/)
-                        .map(line => line ? formatMarkdownLine(line, true) : '<br>')
-                        .join('');
+                    if (resource.type === 'image') {
+                        explanationParagraphs.forEach((paragraph, index) => {
+                            const section = document.createElement('div');
+                            section.className = 'class-visual-resource-paragraph';
+                            const content = document.createElement('div');
+                            content.innerHTML = normalizeExternalMathMarkup(paragraph)
+                                .split(/\r?\n/)
+                                .map(line => formatMarkdownLine(line, true))
+                                .join('<br>');
+                            section.appendChild(content);
+                            const resumeButton = document.createElement('button');
+                            resumeButton.className = 'btn';
+                            resumeButton.type = 'button';
+                            resumeButton.textContent = '🔊 Escuchar desde aquí';
+                            resumeButton.setAttribute('aria-label', `Escuchar desde el párrafo ${index + 1}`);
+                            resumeButton.onclick = () => speakVisualExplanation(explanationParagraphs, index, speechStatus);
+                            section.appendChild(resumeButton);
+                            explanation.appendChild(section);
+                        });
+                    } else {
+                        explanation.innerHTML = normalizeExternalMathMarkup(resource.explanation)
+                            .split(/\r?\n/)
+                            .map(line => line ? formatMarkdownLine(line, true) : '<br>')
+                            .join('');
+                    }
                     card.appendChild(explanation);
                     renderMathSmart(explanation);
                 }
@@ -20993,7 +21096,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     speakButton.textContent = '🔊 Escuchar explicación';
                     speakButton.onclick = () => {
                         const spokenText = exerciseSpeech || resource.explanation;
-                        speakWithTeacher(textToClassSpeech(normalizeExternalMathMarkup(spokenText)), { pointToBoard: false });
+                        if (resource.type === 'image') {
+                            speakVisualExplanation(explanationParagraphs, 0, speechStatus);
+                        } else {
+                            speakWithTeacher(textToClassSpeech(normalizeExternalMathMarkup(spokenText)), { pointToBoard: false });
+                        }
                     };
                     actions.appendChild(speakButton);
                 }
@@ -21010,6 +21117,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 removeButton.onclick = () => removeVisualResource(resource);
                 actions.appendChild(removeButton);
                 card.appendChild(actions);
+                if (resource.type === 'image' && explanationParagraphs.length) card.appendChild(speechStatus);
                 section.appendChild(card);
             });
             return section;
@@ -24439,15 +24547,25 @@ Reglas estrictas:
                 metadataSaved = true;
                 closeModal('modal-visual-resources');
                 updateLessonChromeUI();
+                document.getElementById('board-content')._renderedClassBlocks = null;
                 renderClassBoard();
-                const latestResourceCard = document.querySelector('#board-content .class-visual-resource:last-child');
+                const latestResourceCard = Array.from(document.querySelectorAll('#board-content .class-visual-resource'))
+                    .find(card => card.dataset.resourceId === resource.id);
                 if (latestResourceCard) latestResourceCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                const teacherMessage = isExerciseSet
-                    ? `Guardé ${exercises.length} ejercicios para resolver en esta clase. Ya puedes escribir tus respuestas en el espacio de cada ejercicio.`
-                    : isVideo
-                        ? `Guardé ${links.length} recomendación${links.length === 1 ? '' : 'es'} de video en el pizarrón. Puedes abrirlas y comentarme cualquier duda.`
-                        : `Ya puse en el pizarrón la imagen sobre ${title}. ${response.length > 2000 ? `${response.slice(0, 2000)}. La explicación completa quedó escrita en el pizarrón.` : response}`;
-                speakWithTeacher(textToClassSpeech(normalizeExternalMathMarkup(teacherMessage)), { pointToBoard: true });
+                if (isImage) {
+                    const speechStatus = latestResourceCard?.querySelector('[role="status"]');
+                    speakVisualExplanation(
+                        getVisualExplanationParagraphs(response),
+                        0,
+                        speechStatus,
+                        `Ya puse en el pizarrón la imagen sobre ${title}.`
+                    );
+                } else {
+                    const teacherMessage = isExerciseSet
+                        ? `Guardé ${exercises.length} ejercicios para resolver en esta clase. Ya puedes escribir tus respuestas en el espacio de cada ejercicio.`
+                        : `Guardé ${links.length} recomendación${links.length === 1 ? '' : 'es'} de video en el pizarrón. Puedes abrirlas y comentarme cualquier duda.`;
+                    speakWithTeacher(textToClassSpeech(normalizeExternalMathMarkup(teacherMessage)), { pointToBoard: true });
+                }
             } catch (error) {
                 status.textContent = metadataSaved
                     ? `El recurso quedó guardado, pero no se pudo terminar de mostrarlo: ${error.message}`
