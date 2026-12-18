@@ -19309,10 +19309,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 document.querySelector('#avatar-stage .prof-svg'),
                 document.querySelector('#board-teacher-walker .prof-svg')
             ].filter(Boolean);
+            const motionScale = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
+            const gazeTime = performance.now();
+            const dx = Math.sin(gazeTime / 1250) * 0.35 * motionScale;
+            const dy = Math.sin(gazeTime / 1700) * 0.14 * motionScale;
 
             actors.forEach(svg => {
-                let dx = 0;
-                let dy = 0;
                 let pointerAngle = 0;
                 if (target) {
                     const targetRect = target.getBoundingClientRect();
@@ -19322,11 +19324,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         const scaleY = svgRect.height / 380;
                         const targetX = targetRect.left + targetRect.width / 2;
                         const targetY = targetRect.top + Math.min(targetRect.height / 2, 45);
-                        const eyeX = svgRect.left + svgRect.width * 0.5;
-                        const eyeY = svgRect.top + svgRect.height * (92 / 380);
-                        dx = Math.max(-1.8, Math.min(1.8, (targetX - eyeX) / (scaleX * 24)));
-                        dy = Math.max(-1.8, Math.min(1.8, (targetY - eyeY) / (scaleY * 24)));
-
                         const handX = svgRect.left + svgRect.width * (197 / 240);
                         const handY = svgRect.top + svgRect.height * (182 / 380);
                         const desired = Math.atan2((targetY - handY) / scaleY, (targetX - handX) / scaleX);
