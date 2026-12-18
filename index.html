@@ -6094,6 +6094,11 @@
                 height: auto;
             }
 
+            body.director-mode {
+                height: var(--app-viewport-height, 100vh);
+                overflow: hidden;
+            }
+
             .workspace {
                 grid-template-columns: 1fr;
                 overflow: visible;
@@ -6138,7 +6143,8 @@
             }
 
             .director-room {
-                min-height: 100vh;
+                height: auto;
+                min-height: 0;
                 overflow-y: auto;
                 align-items: flex-start;
             }
