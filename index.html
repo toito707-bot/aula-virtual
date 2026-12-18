@@ -97,15 +97,15 @@
         }
 
         body.board-white {
-            --board-bg-grad: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
-            --board-frame: #94a3b8;
-            --board-frame-inner: #64748b;
-            --board-text: #0f172a;
-            --board-title: #b45309;
-            --board-link: #0369a1;
-            --board-active-bg: rgba(14, 165, 233, 0.14);
-            --board-active-border: #0284c7;
-            --board-cursor: #d97706;
+            --board-bg-grad: linear-gradient(145deg, #111827 0%, #05080d 100%);
+            --board-frame: #374151;
+            --board-frame-inner: #111827;
+            --board-text: #f1f5f9;
+            --board-title: #7dd3fc;
+            --board-link: #93c5fd;
+            --board-active-bg: rgba(56, 189, 248, 0.16);
+            --board-active-border: #38bdf8;
+            --board-cursor: #facc15;
         }
 
         * {
@@ -1240,8 +1240,8 @@
         }
 
         body.board-white .board-header {
-            background: rgba(15, 23, 42, 0.06);
-            border-bottom-color: rgba(15, 23, 42, 0.12);
+            background: rgba(0, 0, 0, 0.34);
+            border-bottom-color: rgba(255, 255, 255, 0.14);
         }
 
         .bh-left,
@@ -1265,9 +1265,9 @@
         }
 
         body.board-white .b-btn {
-            background: rgba(255, 255, 255, 0.85);
-            border-color: rgba(15, 23, 42, 0.2);
-            color: #0f172a;
+            background: rgba(31, 41, 55, 0.92);
+            border-color: rgba(203, 213, 225, 0.3);
+            color: #f1f5f9;
         }
 
         .b-btn.active {
@@ -1374,22 +1374,22 @@
         }
 
         body.board-white .lesson-context {
-            background: rgba(15, 23, 42, 0.045);
-            border-bottom-color: rgba(15, 23, 42, 0.1);
+            background: rgba(255, 255, 255, 0.06);
+            border-bottom-color: rgba(255, 255, 255, 0.14);
         }
 
         body.board-white .lesson-context-unit,
         body.board-white .lesson-context-subunit {
-            color: #166534;
+            color: #86efac;
         }
 
         body.board-white .lesson-context-introduction {
-            color: #475569;
+            color: #cbd5e1;
         }
 
         body.board-white .lesson-phases-strip {
-            background: rgba(15, 23, 42, 0.035);
-            border-bottom-color: rgba(15, 23, 42, 0.1);
+            background: rgba(0, 0, 0, 0.28);
+            border-bottom-color: rgba(255, 255, 255, 0.14);
         }
 
         .phase-tab-group {
@@ -1415,8 +1415,9 @@
         }
 
         body.board-white .phase-tab {
-            background: rgba(255, 255, 255, 0.8);
-            border-color: rgba(15, 23, 42, 0.18);
+            background: rgba(31, 41, 55, 0.92);
+            border-color: rgba(203, 213, 225, 0.28);
+            color: #e2e8f0;
         }
 
         .phase-tab.active {
@@ -1446,8 +1447,8 @@
         }
 
         body.board-white .key-status-chip {
-            color: #065f46;
-            background: #d1fae5;
+            color: #a7f3d0;
+            background: rgba(6, 95, 70, 0.55);
         }
 
         /* BANNER INTERACTIVO DE DUDAS EN EL RESUMEN */
@@ -1471,8 +1472,8 @@
         }
 
         body.board-white .doubts-summary-banner {
-            background: #fef3c7;
-            color: #78350f;
+            background: rgba(120, 53, 15, 0.48);
+            color: #fde68a;
         }
 
         .swatch {
@@ -1503,7 +1504,7 @@
         }
 
         .swatch-white {
-            background: #f8fafc;
+            background: #090d13;
         }
 
         /* TARJETA DE FOCO DE DICTADO */
@@ -1518,7 +1519,7 @@
         }
 
         body.board-white .dictation-card {
-            background: rgba(226, 232, 240, 0.75);
+            background: rgba(3, 7, 18, 0.72);
         }
 
         body.mode-dictation .dictation-card {
@@ -1580,7 +1581,7 @@
         }
 
         body.board-white .board-scroll::-webkit-scrollbar-thumb {
-            background: rgba(15, 23, 42, 0.25);
+            background: rgba(226, 232, 240, 0.32);
         }
 
         .chalk-block {
@@ -1684,7 +1685,7 @@
         }
 
         body.board-white .class-visual-resources {
-            border-top-color: rgba(15, 23, 42, 0.24);
+            border-top-color: rgba(255, 255, 255, 0.24);
         }
 
         .class-visual-resources h3 {
@@ -1883,6 +1884,15 @@
             top: 14px;
             bottom: 14px;
             max-height: calc(100% - 28px);
+        }
+
+        body.expanded-cinema #doubt-drawer {
+            position: fixed;
+            top: 12px;
+            right: 14px;
+            bottom: 12px;
+            width: min(560px, calc(100vw - 28px));
+            max-height: calc(100dvh - 24px);
         }
 
         .aux-drawer.grade-drawer {
@@ -9803,7 +9813,7 @@
                         <button class="swatch swatch-blue" id="sw-quantum" onclick="setBoardTheme('quantum')"
                             title="Pizarrón azul"></button>
                         <button class="swatch swatch-white" id="sw-white" onclick="setBoardTheme('white')"
-                            title="Pizarrón blanco"></button>
+                            title="Pizarrón negro (tema oscuro)"></button>
 
                         <button class="btn btn-grade" style="padding:4px 10px; font-size:0.75rem;"
                             onclick="openGradeDrawer()"
@@ -9999,6 +10009,7 @@
                                 data-form-type="other"
                                 placeholder="Escribe tu duda sobre este punto de la clase..."
                                 oninput="autoResizeVoiceField(this)"
+                                onfocus="keepDoubtDrawerInViewport()"
                                 onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();askDoubtAI()}"></textarea>
                             <button class="btn" type="button" aria-label="Responder hablando" title="Responder hablando"
                                 onclick="toggleContinuousVoiceDictation('doubt-input', this)">🎤</button>
@@ -10064,7 +10075,8 @@
                             <summary>📥 Pegar respuesta de tu IA externa</summary>
                             <div class="doubt-external-body">
                                 <textarea id="doubt-external-response" rows="4"
-                                    placeholder="Pega aquí la respuesta de tu IA externa"></textarea>
+                                    placeholder="Pega aquí la respuesta de tu IA externa"
+                                    onfocus="keepDoubtDrawerInViewport()"></textarea>
                                 <button class="btn btn-cyan" id="btn-save-external-doubt-response" type="button"
                                     onclick="saveExternalDoubtResponse()">💾
                                     Guardar y Escuchar al Profesor</button>
@@ -23465,7 +23477,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             updateDoubtParticipationPrompt();
             updateMobileDoubtViewport();
             document.getElementById('doubt-drawer').classList.add('open');
-            document.getElementById('doubt-input').focus();
+            document.getElementById('doubt-input').focus({ preventScroll: true });
             document.getElementById('teacher-state-bar').textContent = '✋ Clase en pausa para escuchar tu participación';
             speakWithTeacher('Claro, puedes hacer una pregunta, compartir tu opinión o conectar la clase con algo que leíste.', { pointToBoard: false });
         }
@@ -23476,6 +23488,15 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             document.documentElement.style.setProperty('--mobile-viewport-offset-top', `${window.visualViewport.offsetTop + 12}px`);
         }
 
+        function keepDoubtDrawerInViewport() {
+            const drawer = document.getElementById('doubt-drawer');
+            if (!drawer?.classList.contains('open')) return;
+            requestAnimationFrame(() => {
+                syncAppViewportHeight();
+                drawer.scrollTop = 0;
+            });
+        }
+
         window.visualViewport?.addEventListener('resize', updateMobileDoubtViewport);
         window.visualViewport?.addEventListener('scroll', updateMobileDoubtViewport);
 
@@ -23483,7 +23504,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             const input = document.getElementById('doubt-input');
             input.value = `Sobre el recurso "${resource.title || 'de la clase'}": `;
             raiseHand();
-            input.focus();
+            input.focus({ preventScroll: true });
             input.setSelectionRange(input.value.length, input.value.length);
         }
 
@@ -23612,7 +23633,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             document.getElementById('btn-copy-doubt-prompt').disabled = true;
             document.getElementById('doubts-log-drawer').classList.remove('open');
             document.getElementById('doubt-drawer').classList.add('open');
-            document.getElementById('doubt-external-response').focus();
+            document.getElementById('doubt-external-response').focus({ preventScroll: true });
         }
 
         function cancelDoubtAnswerEdit() {
@@ -23855,13 +23876,22 @@ Reglas estrictas:
         }
 
         function setBoardTheme(theme) {
+            if (!['classic', 'quantum', 'white'].includes(theme)) return;
             document.body.classList.remove('board-quantum', 'board-white');
             if (theme === 'quantum') document.body.classList.add('board-quantum');
             if (theme === 'white') document.body.classList.add('board-white');
             document.getElementById('sw-classic').classList.toggle('active', theme === 'classic');
             document.getElementById('sw-quantum').classList.toggle('active', theme === 'quantum');
             document.getElementById('sw-white').classList.toggle('active', theme === 'white');
+            localStorage.setItem('aula_board_theme', theme);
         }
+
+        function restoreBoardTheme() {
+            const theme = localStorage.getItem('aula_board_theme') || 'classic';
+            setBoardTheme(['classic', 'quantum', 'white'].includes(theme) ? theme : 'classic');
+        }
+
+        restoreBoardTheme();
 
         function updateExpandButtonLabels(isExpanded) {
             const topButton = document.getElementById('btn-expand-top');
