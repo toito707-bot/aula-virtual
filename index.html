@@ -5830,6 +5830,15 @@
         }
 
         @media (max-width: 620px) {
+            .board-frame {
+                height: min(76vh, 760px);
+                height: min(76dvh, 760px);
+            }
+
+            .board-scroll {
+                flex: 1 1 0;
+                min-height: 0;
+            }
 
             #modal-syllabus .archive-panel-summary {
                 flex-wrap: wrap;
@@ -18859,6 +18868,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             } else if (activeRect.bottom > visibleBottom) {
                 targetTop += activeRect.bottom - visibleBottom;
             } else {
+                keepMobileTeacherInView();
                 return;
             }
             const maxScrollTop = Math.max(0, board.scrollHeight - board.clientHeight);
@@ -18870,7 +18880,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (activeElement.isConnected && activeElement.classList.contains('active-idea')) {
                     updateTeacherGaze(activeElement);
                 }
+                keepMobileTeacherInView();
             }, 360);
+        }
+
+        function keepMobileTeacherInView() {
+            if (window.innerWidth > 620) return;
+            const lane = document.getElementById('board-teacher-lane');
+            if (!lane) return;
+            const laneRect = lane.getBoundingClientRect();
+            if (laneRect.top >= 0 && laneRect.bottom <= window.innerHeight) return;
+            lane.scrollIntoView({ behavior: 'smooth', block: 'end' });
         }
 
         function renderClassBoard(animateActive = false) {
