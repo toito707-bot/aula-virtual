@@ -19149,7 +19149,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 [/\b(magnet|campo magnetico)\w*/, '🧲', 'un imán'],
                 [/\b(luz|optica|lente|reflexion|refraccion)\w*/, '🔭', 'un telescopio'],
                 [/\b(geometr|triangulo|angulo|poligono|area|perimetro)\w*/, '📐', 'una escuadra'],
-                [/\b(calculo|derivada|integral|algebra|ecuacion|funcion matematica)\w*/, '∑', 'un símbolo matemático'],
+                [/\b(matematic\w*|conjunt\w* numer\w*|numer\w* reales?|aritmetic\w*|operacion\w* matematic\w*|notacion cientifica|calculo|derivada|integral|algebra|ecuacion\w*|funcion\w* matematic\w*|fraccion\w*|potencia\w*)\b/, '∑', 'un símbolo matemático'],
                 [/\b(probabilidad|estadistic|grafica|datos|porcentaje)\w*/, '📊', 'una gráfica'],
                 [/\b(historia|civilizacion|antiguedad|arqueolog|imperio)\w*/, '🏺', 'una pieza histórica'],
                 [/\b(mapa|geografia|continente|paisaje|cartografia)\w*/, '🗺️', 'un mapa'],
@@ -19165,7 +19165,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function setTeacherPropForText(text, lesson) {
-            const prop = text ? (findTeacherProp(text) || findTeacherProp(lesson?.title)) : null;
+            const lessonContext = (text || lesson) ? [
+                text,
+                lesson?.title,
+                lesson?.objective,
+                getActiveCourse()?.name
+            ].filter(Boolean).join(' ') : '';
+            const prop = lessonContext
+                ? (findTeacherProp(lessonContext) || { icon: '📘', label: 'un libro de la clase' })
+                : null;
             const actors = [
                 document.querySelector('#avatar-stage .prof-svg'),
                 document.querySelector('#board-teacher-walker .prof-svg')
@@ -19177,7 +19185,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const icon = propGroup.querySelector('text');
                 const title = propGroup.querySelector('title');
                 if (icon) icon.textContent = prop ? prop.icon : '';
-                if (title) title.textContent = prop ? `La profesora muestra ${prop.label}` : '';
+                if (title) title.textContent = prop ? `El docente muestra ${prop.label}` : '';
                 propGroup.setAttribute('display', prop ? 'inline' : 'none');
                 propGroup.setAttribute('aria-hidden', prop ? 'false' : 'true');
                 svg.classList.toggle('has-teacher-prop', Boolean(prop));
