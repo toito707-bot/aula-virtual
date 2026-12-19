@@ -15944,7 +15944,8 @@ ${objectiveHtml}
                 programType: course.programType || 'Curso completo de aprendizaje (10 a 16 clases)',
                 learningStyle: course.learningStyle || notebook.studentProfile.learningStyle,
                 sourcesWorkspaceUrl: course.sourcesWorkspaceUrl || '',
-                studyPlanContext: buildStudyPlanContextForCourse(course)
+                studyPlanContext: buildStudyPlanContextForCourse(course),
+                courseMode: course.courseMode || 'standard'
             });
             const promptField = document.getElementById('course-profile-syllabus-prompt');
             promptField.value = prompt;
@@ -30803,7 +30804,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 ? data.diagnosticResult.recommendations.filter(item => typeof item === 'string' && item.trim())
                 : [];
             const hasAcceptedDiagnosticRecommendations = acceptedDiagnosticRecommendations.length > 0;
-            const evaluationPlanInstructions = !includeEvaluationPlan ? '' : `
+            const researchEvaluationPlanInstructions = `
 [HITOS]
 Incluye dentro de [HITOS]...[/HITOS] únicamente un arreglo JSON válido, sin bloques Markdown ni explicaciones. Ajusta la cantidad y el tipo de hitos al temario real; agrupa unidades según su carga y progresión, sin crear un hito por cada unidad. Incluye exactamente un hito con "kind":"Final" y asígnale todos los unitCodes de las unidades existentes en [TEMARIO]. Si incluyes hitos no finales (por ejemplo, "Parcial"), entre todos deben cubrir el 100% de las unidades de [TEMARIO], sin omitir ni repetir ninguna unidad. Usa kind "Parcial", "Práctica Integradora" o "Final". En unitCodes escribe strings con los códigos numéricos exactos de las unidades (por ejemplo, ["1","2"]); no agregues una U delante.
 [
@@ -30811,6 +30812,16 @@ Incluye dentro de [HITOS]...[/HITOS] únicamente un arreglo JSON válido, sin bl
   {"title":"Evaluación Final Integradora","kind":"Final","unitCodes":["1","2"]}
 ]
 [/HITOS]`;
+            const standardEvaluationPlanInstructions = `
+[HITOS]
+Incluye dentro de [HITOS]...[/HITOS] únicamente un arreglo JSON válido, sin bloques Markdown ni explicaciones. Ajusta la cantidad de hitos al temario real; agrupa unidades según su carga y progresión, sin crear un hito por cada unidad. Usa únicamente dos valores de "kind": "Parcial" y "Final". Incluye exactamente un hito con "kind":"Final" y asígnale todos los unitCodes de las unidades existentes en [TEMARIO].
+Antes de cerrar [HITOS], cuenta todas las unidades creadas en [TEMARIO] y asegúrate de que los hitos "Parcial" cubran entre todos el 100% de las unidades, sin omitir ni repetir ninguna — incluida la última unidad aunque sea un proyecto integrador (está prohibido dejar una unidad únicamente en el hito "Final").
+Ejemplo de 4 unidades: [{"title":"Parcial 1","kind":"Parcial","unitCodes":["1","2"]},{"title":"Parcial 2","kind":"Parcial","unitCodes":["3","4"]},{"title":"Evaluación Final Integradora","kind":"Final","unitCodes":["1","2","3","4"]}]
+Recuerda: unitCodes son strings exactos del número de unidad sin prefijo U; entrega JSON válido sin cercas Markdown.
+[/HITOS]`;
+            const evaluationPlanInstructions = !includeEvaluationPlan ? ''
+                : data.courseMode === 'research' ? researchEvaluationPlanInstructions
+                    : standardEvaluationPlanInstructions;
             const evaluationPlanFormatRule = includeEvaluationPlan
                 ? ' En [HITOS], entrega solo JSON válido, sin cercas de código ni explicaciones.'
                 : '';
@@ -31462,7 +31473,10 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 return;
             }
             if (!validateNewCourseWorkspaceUrl(data)) return;
-            const prompt = buildStrictCoursePrompt(data);
+            const prompt = buildStrictCoursePrompt({
+                ...data,
+                courseMode: data.courseMode || 'standard'
+            });
             const promptField = document.getElementById('new-course-v5-prompt');
             promptField.value = prompt;
             promptField.style.display = '';
