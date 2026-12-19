@@ -13383,12 +13383,12 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     const duration = getStudyPlanDurationValue(plan, planCourses, structure);
                     const durationLabelCount = Number.parseInt(String(plan.durationLabel || ''), 10);
                     const isDamagedVulcanologyPlan =
+                        plan.id === 'study_plan_1797482982698_i2rdjf6' &&
                         structure === 'carrera' &&
                         String(plan.goalTopic || '').trim().toLowerCase() === 'vulcanología y sismología' &&
                         planCourses.length === 40 &&
-                        durationLabelCount === 0;
+                        duration === 8;
                     const collapsedLegacyPeriods = isDamagedVulcanologyPlan &&
-                        !declaredDuration &&
                         planCourses.length > 1 &&
                         planCourses.every(course => getStudyPlanCoursePeriod(course) === 1);
                     if (collapsedLegacyPeriods) pendingStudyPlanGroupingMigration = true;
