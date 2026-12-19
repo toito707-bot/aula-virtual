@@ -30798,9 +30798,14 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         function buildStrictCoursePrompt(data) {
             const p = notebook.studentProfile;
             const includeEvaluationPlan = data.includeEvaluationPlan !== false;
+            const acceptedDiagnosticRecommendations = data.diagnosticResult?.completed
+                && Array.isArray(data.diagnosticResult.recommendations)
+                ? data.diagnosticResult.recommendations.filter(item => typeof item === 'string' && item.trim())
+                : [];
+            const hasAcceptedDiagnosticRecommendations = acceptedDiagnosticRecommendations.length > 0;
             const evaluationPlanInstructions = !includeEvaluationPlan ? '' : `
 [HITOS]
-Incluye un arreglo JSON válido de hitos pedagógicos. Ajusta la cantidad y el tipo de hitos al temario real; agrupa unidades según su carga y progresión, sin crear un hito por cada unidad. Incluye exactamente un hito kind "Final" al final y asígnale todas las unidades. Si también incluyes hitos no finales, estos deben cubrir todas las unidades sin repetirlas. Usa kind "Parcial", "Práctica Integradora" o "Final". En unitCodes escribe exactamente los códigos numéricos de unidad del temario (por ejemplo, ["0","1"]); no agregues una U delante.
+Incluye dentro de [HITOS]...[/HITOS] únicamente un arreglo JSON válido, sin bloques Markdown ni explicaciones. Ajusta la cantidad y el tipo de hitos al temario real; agrupa unidades según su carga y progresión, sin crear un hito por cada unidad. Incluye exactamente un hito con "kind":"Final" y asígnale todos los unitCodes de las unidades existentes en [TEMARIO]. Si incluyes hitos no finales (por ejemplo, "Parcial"), entre todos deben cubrir el 100% de las unidades de [TEMARIO], sin omitir ni repetir ninguna unidad. Usa kind "Parcial", "Práctica Integradora" o "Final". En unitCodes escribe strings con los códigos numéricos exactos de las unidades (por ejemplo, ["1","2"]); no agregues una U delante.
 [
   {"title":"Parcial 1: título breve","kind":"Parcial","unitCodes":["1","2"]},
   {"title":"Evaluación Final Integradora","kind":"Final","unitCodes":["1","2"]}
@@ -30820,9 +30825,9 @@ TIPO Y EXTENSIÓN OBLIGATORIA: ${data.programType}
 PAÍS: ${data.country || 'No especificado'}
 PLAN CURRICULAR: ${data.curriculum || 'General'}
 ALCANCE PROPUESTO: ${data.scope || 'Proponer según la materia'}
-PRERREQUISITOS PROPUESTOS: ${data.prerequisites || 'Proponer según la materia'}
+PRERREQUISITOS PROPUESTOS (referencia informativa de saberes o materias previas sugeridas; por sí solos no autorizan una Unidad 0. Solo las recomendaciones aceptadas explicitadas en EVALUACIÓN DIAGNÓSTICA pueden formarla): ${data.prerequisites || 'Proponer según la materia'}
 ${data.baseMaterial?.trim() ? `MATERIAL O INDICACIONES BASE (REFERENCIA OPCIONAL):\n${data.baseMaterial.trim()}\nUtiliza esta referencia cuando sea pertinente, sin inventar datos ni desplazar el perfil del curso. Respeta exactamente el mismo formato de salida solicitado en este prompt, incluidas todas sus etiquetas, secciones y reglas de importación.\n` : ''}
-${data.diagnosticResult?.completed ? `EVALUACIÓN DIAGNÓSTICA: Resultado ${data.diagnosticResult.correct}/${data.diagnosticResult.total} (${data.diagnosticResult.percent}%). El nivel aceptado es ${data.diagnosticResult.selectedLevel || data.level}. Al inicio del temario crea una Unidad 0 aplicada a esta materia únicamente para estas recomendaciones aceptadas: ${data.diagnosticResult.recommendations.length ? data.diagnosticResult.recommendations.join('; ') : 'ninguna'}.` : ''}
+${hasAcceptedDiagnosticRecommendations ? `EVALUACIÓN DIAGNÓSTICA: Resultado ${data.diagnosticResult.correct}/${data.diagnosticResult.total} (${data.diagnosticResult.percent}%). El nivel aceptado es ${data.diagnosticResult.selectedLevel || data.level}. Al inicio del temario crea una Unidad 0 aplicada a esta materia únicamente para estas recomendaciones aceptadas: ${acceptedDiagnosticRecommendations.join('; ')}.` : 'SIN DIAGNÓSTICO COMPLETADO CON RECOMENDACIONES ACEPTADAS: NO crees "Unidad 0", unidad de nivelación ni unidad introductoria de conocimientos previos, ni en [TEMARIO] ni en [PROGRESION]. El [TEMARIO] debe empezar obligatoriamente en la Unidad 1. Los PRERREQUISITOS PROPUESTOS son solo referencia informativa de saberes o materias previas sugeridas y no se convierten en una unidad.'}
 PERFIL DEL ESTUDIANTE: ${p.firstName}; ${p.gender}; ${p.educationLevel}; estilo: ${p.learningStyle}; intereses: ${p.interests || 'No indicados'}.
 PREFERENCIAS PERSONALES DE APRENDIZAJE: ${p.learningPreferences || 'No indicadas'}.
 ESTILO EFECTIVO PARA ESTA MATERIA: ${data.learningStyle || p.learningStyle}.
@@ -30837,15 +30842,15 @@ PROHIBIDO incluir saludos, introducciones, despedidas, explicaciones fuera de fo
 [RESULTADOS]texto[/RESULTADOS]
 [PROGRESION]texto[/PROGRESION]
 [TEMARIO]
-0 Nombre de unidad
-0.1 Nombre de subunidad | Intro: Introducción de 2 oraciones.
-0.1.1 Nombre de clase | Objetivo: Verbo observable + aprendizaje concreto.
+${hasAcceptedDiagnosticRecommendations ? '0' : '1'} Nombre de unidad
+${hasAcceptedDiagnosticRecommendations ? '0' : '1'}.1 Nombre de subunidad | Intro: Introducción de 2 oraciones.
+${hasAcceptedDiagnosticRecommendations ? '0' : '1'}.1.1 Nombre de clase | Objetivo: Verbo observable + aprendizaje concreto.
 [/TEMARIO]${evaluationPlanInstructions}
 Opcionalmente, al final agrega:
 [BIBLIOGRAFIA]
 Título del libro o recurso | Autor | Año | Tipo (libro/articulo_cientifico/revista) | Qué temas de la materia cubre y por qué sirve | URL oficial solo si es verificable o dejar vacío
 [/BIBLIOGRAFIA]
-Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códigos numéricos consecutivos, únicos y jerárquicos: unidades con un número (0, 1, 2...), subunidades con dos (0.1, 0.2...) y clases con tres (0.1.1, 0.1.2...). No omitas ni repitas códigos, no saltes números dentro de una misma jerarquía, conserva cada clase bajo su subunidad y cada subunidad bajo su unidad, y no uses un cuarto nivel.${evaluationPlanFormatRule} No agregues nada fuera de las etiquetas.`;
+Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códigos numéricos consecutivos, únicos y jerárquicos: unidades con un número (${hasAcceptedDiagnosticRecommendations ? '0, 1, 2...' : '1, 2, 3...'}), subunidades con dos (${hasAcceptedDiagnosticRecommendations ? '0.1, 0.2...' : '1.1, 1.2...'}) y clases con tres (${hasAcceptedDiagnosticRecommendations ? '0.1.1, 0.1.2...' : '1.1.1, 1.1.2...'}). No omitas ni repitas códigos, no saltes números dentro de una misma jerarquía, conserva cada clase bajo su subunidad y cada subunidad bajo su unidad, y no uses un cuarto nivel.${evaluationPlanFormatRule} No agregues nada fuera de las etiquetas.`;
         }
 
         function readNewCourseFormData() {
@@ -31122,18 +31127,28 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             }
 
             const partialCoverage = new Set();
-            importedPlan.filter(item => item.kind !== 'Final').forEach(milestone => {
+            const duplicatedPartialUnits = new Set();
+            const partialMilestones = importedPlan.filter(item => item.kind !== 'Final');
+            partialMilestones.forEach(milestone => {
                 milestone.unitIds.forEach(unitId => {
-                    if (partialCoverage.has(unitId)) {
-                        const unit = units.find(candidate => candidate.id === unitId);
-                        throw new Error(`La unidad "${unit?.code || unit?.name || unitId}" aparece en más de un hito no final.`);
-                    }
+                    if (partialCoverage.has(unitId)) duplicatedPartialUnits.add(unitId);
                     partialCoverage.add(unitId);
                 });
             });
-            if (partialCoverage.size && (partialCoverage.size !== units.length
-                || units.some(unit => !partialCoverage.has(unit.id)))) {
-                throw new Error('Los hitos no finales deben cubrir todas las unidades sin repetirlas.');
+            const missingPartialUnits = partialMilestones.length
+                ? units.filter(unit => !partialCoverage.has(unit.id))
+                : [];
+            if (missingPartialUnits.length || duplicatedPartialUnits.size) {
+                const unitLabel = unit => unit.code || unit.name || unit.id;
+                const missingLabels = missingPartialUnits.map(unitLabel);
+                const duplicatedLabels = [...duplicatedPartialUnits].map(id =>
+                    unitLabel(units.find(unit => unit.id === id) || { id })
+                );
+                throw new Error(
+                    `Los hitos no finales deben cubrir todas las unidades sin repetirlas. ` +
+                    `Unidades faltantes: ${missingLabels.length ? missingLabels.join(', ') : 'ninguna'}. ` +
+                    `Unidades duplicadas: ${duplicatedLabels.length ? duplicatedLabels.join(', ') : 'ninguna'}.`
+                );
             }
             return importedPlan;
         }
@@ -31174,12 +31189,23 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                     return;
                 }
 
-                const matching = merged.find(milestone =>
-                    milestone.kind === incoming.kind &&
-                    normalizeCourseOptionText(milestone.title) === normalizeCourseOptionText(incoming.title)
-                );
+                const matching = merged.find(milestone => {
+                    if (milestone.kind !== incoming.kind) return false;
+                    const sameTitle = normalizeCourseOptionText(milestone.title)
+                        === normalizeCourseOptionText(incoming.title);
+                    const sameUnitCoverage = milestone.unitIds.length === incoming.unitIds.length
+                        && incoming.unitIds.every(id => milestone.unitIds.includes(id));
+                    return sameTitle || sameUnitCoverage;
+                });
                 if (matching) {
-                    matching.unitIds = [...new Set([...matching.unitIds, ...incoming.unitIds])];
+                    const unitsCoveredElsewhere = new Set(merged
+                        .filter(milestone => milestone !== matching && milestone.kind !== 'Final')
+                        .flatMap(milestone => milestone.unitIds));
+                    matching.unitIds = [...new Set([
+                        ...matching.unitIds,
+                        ...incoming.unitIds.filter(id => !unitsCoveredElsewhere.has(id))
+                    ])];
+                    matching.title = incoming.title;
                     matching.unitIds.forEach(id => coveredPartialUnits.add(id));
                     return;
                 }
