@@ -14839,6 +14839,40 @@ ${objectiveHtml}
             box.style.display = box.style.display === 'none' ? 'block' : 'none';
         }
 
+        function renderSyllabusCourseSelector(courseSel, activeCourse) {
+            const plans = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
+                .map(plan => ({
+                    id: plan.id,
+                    name: String(plan.goalTopic || 'Plan de Estudio').trim() || 'Plan de Estudio'
+                }))
+                .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
+            const planIds = new Set(plans.map(plan => plan.id));
+            const appendCourseOption = (group, course) => {
+                const option = document.createElement('option');
+                option.value = course.id;
+                option.textContent = `${course.name} (${course.lessons.length} clases)`;
+                if (course.id === activeCourse.id) option.selected = true;
+                group.appendChild(option);
+            };
+            courseSel.replaceChildren();
+            plans.forEach(plan => {
+                const group = document.createElement('optgroup');
+                group.label = `Plan: ${plan.name}`;
+                notebook.courses
+                    .filter(course => course.studyPlanId === plan.id)
+                    .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+                    .forEach(course => appendCourseOption(group, course));
+                courseSel.appendChild(group);
+            });
+            const independentGroup = document.createElement('optgroup');
+            independentGroup.label = 'Sin plan';
+            notebook.courses
+                .filter(course => !course.studyPlanId || !planIds.has(course.studyPlanId))
+                .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+                .forEach(course => appendCourseOption(independentGroup, course));
+            courseSel.appendChild(independentGroup);
+        }
+
         function renderSyllabusModalList() {
             notebook.courses = Array.isArray(notebook.courses)
                 ? notebook.courses.filter(course => course && typeof course === 'object' && !Array.isArray(course))
@@ -14858,7 +14892,7 @@ ${objectiveHtml}
             profilePanel.querySelectorAll('input, select, textarea, button').forEach(control => {
                 control.disabled = !activeCourse;
             });
-            courseSel.innerHTML = '';
+            courseSel.replaceChildren();
             const listEl = document.getElementById('syllabus-list');
             listEl.innerHTML = '';
             if (!activeCourse) {
@@ -14949,13 +14983,7 @@ ${objectiveHtml}
             document.getElementById('course-profile-prompt-status').textContent = '';
             renderCourseBibliography(activeCourse);
             renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), activeCourse.sourcesWorkspaceUrl);
-            notebook.courses.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.id;
-                opt.textContent = `${c.name} (${c.lessons.length} clases)`;
-                if (c.id === activeCourse.id) opt.selected = true;
-                courseSel.appendChild(opt);
-            });
+            renderSyllabusCourseSelector(courseSel, activeCourse);
             if (!activeCourse.evaluationPlan.length) {
                 const hint = document.createElement('p');
                 hint.className = 'syllabus-paper-note';
@@ -15889,6 +15917,7 @@ ${objectiveHtml}
             course.sourcesWorkspaceUrl = validateExternalHttpUrl(workspaceInput);
             if (saveNotebookToBrowser(true)) {
                 status.textContent = '✅ Perfil de la materia guardado.';
+                renderSyllabusCourseSelector(document.getElementById('course-select'), course);
                 renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), course.sourcesWorkspaceUrl);
                 refreshAllLessonViews();
                 return true;

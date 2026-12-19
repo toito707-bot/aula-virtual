@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aula-virtual-v62';
+const CACHE_NAME = 'aula-virtual-v63';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', event => {
