@@ -1729,6 +1729,17 @@
             text-shadow: 0 0 5px rgba(250, 204, 21, 0.2);
         }
 
+        .chalk-block.chalk-writing strong {
+            background: transparent;
+            padding: 0;
+        }
+
+        .chalk-block.chalk-writing strong .chalk-revealed-highlight {
+            background: rgba(250, 204, 21, 0.12);
+            border-radius: 3px;
+            padding: 0 2px;
+        }
+
         .chalk-final-research-section {
             margin: 20px 14px 14px;
             padding: 14px 14px 6px;
@@ -20973,7 +20984,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function animateChalkWriting(blockEl) {
-            if (activeTypewriterTimer) { clearInterval(activeTypewriterTimer); activeTypewriterTimer = null; }
+            if (activeTypewriterTimer) {
+                clearInterval(activeTypewriterTimer);
+                activeTypewriterTimer = null;
+                document.querySelectorAll('.chalk-block.chalk-writing').forEach(block => block.classList.remove('chalk-writing'));
+            }
+            blockEl.classList.add('chalk-writing');
             const units = [];
 
             function collectUnits(node) {
@@ -20984,6 +21000,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const frag = document.createDocumentFragment();
                     parts.forEach(part => {
                         const sp = document.createElement('span');
+                        if (node.parentElement.closest('strong')) sp.classList.add('chalk-revealed-highlight');
                         sp.textContent = part;
                         sp.style.visibility = 'hidden';
                         frag.appendChild(sp);
@@ -21005,6 +21022,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             cursor.className = 'chalk-cursor writing-now';
 
             if (!units.length) {
+                blockEl.classList.remove('chalk-writing');
                 cursor.classList.remove('writing-now');
                 blockEl.appendChild(cursor);
                 return;
@@ -21024,6 +21042,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 } else {
                     clearInterval(activeTypewriterTimer);
                     activeTypewriterTimer = null;
+                    blockEl.classList.remove('chalk-writing');
                     cursor.classList.remove('writing-now');
                 }
             }, stepMs);
