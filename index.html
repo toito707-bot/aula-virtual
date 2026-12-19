@@ -18882,6 +18882,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let classRawText = '';
         let classBlocks = [];
         let classResearchBlocks = [];
+        let classResearchSpeechIndex = 0;
         let classIndex = 0;
         let classPlaying = false;
         let classHasStarted = false;
@@ -19131,6 +19132,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 applyModeVisuals('class');
                 classRawText = phase === 1 ? (les.phase1 || '') : getPhase2NarrativeText(les.phase2 || '');
                 classResearchBlocks = [];
+                classResearchSpeechIndex = 0;
                 let playbackText = classRawText;
                 if (phase === 1) {
                     const splitContent = splitFinalResearchSection(classRawText);
@@ -22178,7 +22180,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 updatePlayButtons();
                 updateProgressUI();
             } else {
-                if (classIndex >= classBlocks.length) classIndex = 0;
+                if (classIndex >= classBlocks.length &&
+                    (!classResearchBlocks.length || classResearchSpeechIndex >= classResearchBlocks.length)) {
+                    classIndex = 0;
+                    classResearchSpeechIndex = 0;
+                }
                 lastAnimatedBlockIndex = -1;
                 classPlaying = true;
                 classHasStarted = true;
@@ -22204,7 +22210,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             classPlaying = false;
             cancelCurrentSpeech();
             const direction = delta >= 0 ? 1 : -1;
-            let currentBlockIndex = Math.max(0, Math.min(classBlocks.length - 1, classIndex + delta));
+            const hasFinalResearch = (getActiveLesson()?.activePhase || 1) === 1 &&
+                classResearchBlocks.length > 0;
+            const lastNavigableIndex = hasFinalResearch ? classBlocks.length : classBlocks.length - 1;
+            let currentBlockIndex = Math.max(0, Math.min(lastNavigableIndex, classIndex + delta));
             while (isImageOnlyBlock(classBlocks[currentBlockIndex])) {
                 const nextBlockIndex = currentBlockIndex + direction;
                 if (nextBlockIndex < 0 || nextBlockIndex >= classBlocks.length) break;
@@ -22212,6 +22221,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             classIndex = currentBlockIndex;
             lastAnimatedBlockIndex = -1;
+            if (classIndex < classBlocks.length) classResearchSpeechIndex = 0;
+            if (hasFinalResearch && classIndex >= classBlocks.length) {
+                classHasStarted = true;
+                classPlaying = true;
+                classIsPaused = false;
+                updatePlayButtons();
+                playCurrentClassBlock();
+                return;
+            }
             if (wasPlaying) {
                 classPlaying = true;
                 classIsPaused = false;
@@ -22236,6 +22254,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function jumpToClassBlock(idx) {
             classIndex = idx;
+            classResearchSpeechIndex = 0;
             lastAnimatedBlockIndex = -1;
             const wasPlaying = classPlaying;
             classPlaying = false;
@@ -22260,6 +22279,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             cancelCurrentSpeech();
             if (!classroomEntered) hideTeacherAtBoard();
             classIndex = 0;
+            classResearchSpeechIndex = 0;
             lastAnimatedBlockIndex = -1;
             updatePlayButtons();
             renderClassBoard(false);
@@ -31702,11 +31722,27 @@ EXPLICACIONES:
                 classIndex++;
             }
             if (classIndex >= classBlocks.length) {
+                const lesson = getActiveLesson();
+                const lessonPhase = lesson?.activePhase || 1;
+                while (lessonPhase === 1 && classResearchSpeechIndex < classResearchBlocks.length &&
+                    !textToClassSpeech(classResearchBlocks[classResearchSpeechIndex]).trim()) {
+                    classResearchSpeechIndex++;
+                }
+                if (lessonPhase === 1 && classResearchSpeechIndex < classResearchBlocks.length) {
+                    renderClassBoard(false);
+                    speakWithTeacher(textToClassSpeech(classResearchBlocks[classResearchSpeechIndex]), {
+                        pointToBoard: true,
+                        onEnd: () => {
+                            if (!classPlaying) return;
+                            classResearchSpeechIndex++;
+                            playCurrentClassBlock();
+                        }
+                    });
+                    return;
+                }
                 classPlaying = false;
                 classIsPaused = false;
                 if (!classroomEntered) hideTeacherAtBoard();
-                const lesson = getActiveLesson();
-                const lessonPhase = lesson?.activePhase || 1;
                 if (lessonPhase === 1 && classResearchBlocks.length) renderClassBoard(false);
                 updatePlayButtons();
                 updateProgressUI();
