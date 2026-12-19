@@ -838,6 +838,77 @@
             transform: translateX(var(--walker-offset, 0px)) translateY(0);
         }
 
+        .doubt-speech-bubble {
+            position: absolute;
+            z-index: 18;
+            left: clamp(190px, 20vw, 280px);
+            bottom: 32px;
+            width: min(520px, calc(100% - 220px));
+            max-height: min(178px, 42%);
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            padding: 11px 13px 10px;
+            border: 2px solid rgba(96, 165, 250, 0.75);
+            border-radius: 18px 18px 18px 5px;
+            background: rgba(8, 15, 29, 0.96);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+            color: #f8fafc;
+            pointer-events: auto;
+        }
+
+        .doubt-speech-bubble.visible {
+            display: flex;
+            animation: doubt-bubble-enter 220ms ease-out;
+        }
+
+        .doubt-speech-bubble::before {
+            content: "";
+            position: absolute;
+            left: -12px;
+            bottom: 18px;
+            width: 22px;
+            height: 22px;
+            border-left: 2px solid rgba(96, 165, 250, 0.75);
+            border-bottom: 2px solid rgba(96, 165, 250, 0.75);
+            background: rgba(8, 15, 29, 0.96);
+            transform: rotate(45deg);
+            clip-path: polygon(0 48%, 100% 48%, 100% 100%, 0 100%);
+        }
+
+        .doubt-speech-bubble-title {
+            flex: 0 0 auto;
+            color: #93c5fd;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .doubt-speech-bubble-content {
+            min-height: 42px;
+            max-height: 112px;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding-right: 5px;
+            line-height: 1.55;
+            scrollbar-color: #60a5fa rgba(15, 23, 42, 0.7);
+        }
+
+        .doubt-speech-bubble-actions {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: flex-end;
+            gap: 7px;
+        }
+
+        .doubt-speech-bubble-actions .b-btn {
+            font-size: 0.76rem;
+        }
+
+        @keyframes doubt-bubble-enter {
+            from { opacity: 0; transform: translateY(8px) scale(0.985); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
         body.teacher-paused .board-teacher-walker,
         body.teacher-playing .board-teacher-walker {
             pointer-events: auto;
@@ -1948,6 +2019,60 @@
             background: rgba(251, 146, 60, 0.12);
             color: var(--board-text);
         }
+
+        .dict-illustration-panel {
+            margin-top: 8px;
+            padding: 7px 10px;
+            border: 1px solid rgba(250, 204, 21, 0.45);
+            border-radius: 8px;
+            background: rgba(250, 204, 21, 0.07);
+            font-size: 0.86rem;
+        }
+
+        .dict-illustration-panel summary {
+            cursor: pointer;
+            color: #fde047;
+            font-weight: 700;
+        }
+
+        #dict-illustration-content {
+            margin-top: 7px;
+            line-height: 1.55;
+        }
+
+        .dict-document-heading {
+            display: block;
+            margin: 14px 0 8px;
+            color: var(--board-title);
+            font-weight: 800;
+            line-height: 1.35;
+        }
+
+        .dict-document-heading.level-1 { font-size: 1.35em; }
+        .dict-document-heading.level-2 { font-size: 1.18em; }
+        .dict-document-heading.level-3 { font-size: 1.06em; }
+
+        .dict-document-paragraph {
+            display: block;
+            margin: 7px 0 10px;
+            line-height: 1.9;
+        }
+
+        .dict-document-bullet {
+            display: block;
+            margin: 5px 0 5px 18px;
+            line-height: 1.75;
+        }
+
+        .dict-document-bullet::before {
+            content: "• ";
+            color: #60a5fa;
+            font-weight: 800;
+        }
+
+        .dict-text-red { color: #fb7185; font-weight: 800; }
+        .dict-text-blue { color: #60a5fa; font-weight: 800; }
+        .dict-text-black { color: inherit; font-weight: 800; }
 
         /* VENTANAS AUXILIARES EN EL PIZARRÓN (DUDAS, CALIFICAR, BITÁCORA) */
         .aux-drawer {
@@ -10025,6 +10150,10 @@
                             🔊 Dictar signos ("coma", "punto"...)
                         </label>
                     </div>
+                    <details id="dict-illustration-panel" class="dict-illustration-panel" hidden>
+                        <summary>💡 Ideas para ilustrar (no se dictan)</summary>
+                        <div id="dict-illustration-content"></div>
+                    </details>
                 </div>
 
                 <!-- CONTENIDO DEL PIZARRÓN -->
@@ -10042,6 +10171,14 @@
                         onclick="handleTeacherClick(event)"
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleTeacherClick(event)}">
                     </div>
+                    <section class="doubt-speech-bubble" id="doubt-speech-bubble" aria-live="polite" hidden>
+                        <div class="doubt-speech-bubble-title" id="doubt-speech-bubble-title">Respuesta del profesor</div>
+                        <div class="doubt-speech-bubble-content" id="doubt-speech-bubble-content"></div>
+                        <div class="doubt-speech-bubble-actions">
+                            <button class="b-btn" type="button" onclick="answerDoubtUnderstood()">✅ Entendí</button>
+                            <button class="b-btn" type="button" onclick="answerDoubtNotUnderstood()">❓ No comprendí del todo</button>
+                        </div>
+                    </section>
                     <div class="classroom-desk">
                         <div class="classroom-desk-book" aria-hidden="true"></div>
                         <div class="classroom-desk-apple" aria-hidden="true"></div>
@@ -12981,6 +13118,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         let doubtReferenceChoices = new Map();
         let doubtPreviousLessonRef = null;
         let lastCopiedDoubtPrompt = '';
+        let doubtFollowupContext = '';
         let editingDoubtId = null;
         let editingDoubtIndex = null;
         let claraMouthInterval = null;
@@ -18618,6 +18756,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let dictIndex = 0;
         let dictStarted = false;
         let dictVisualNotes = [];
+        let dictDocumentBlocks = [];
         let dictFormatWarning = '';
         let dictHasInvalidMath = false;
         let teacherAtBoard = false;
@@ -18805,6 +18944,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (teacherAtBoard && classroomEntered) teacherFrontLessonId = lessonIdentity;
             const phase = les.activePhase || 1;
             dictRawText = les.phase3 || '';
+            if (phase === 3) writeMode = 'all';
             prepareDictationChunks();
 
             if (phase === 3) {
@@ -21944,6 +22084,85 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return /(^|[^\\])\$(?:\$)?/.test(outsideMath);
         }
 
+        function formatDictationInlineMarkup(text) {
+            let html = escapeHtml(String(text || ''));
+            html = html
+                .replace(/\[ROJO\]([\s\S]*?)\[\/ROJO\]/gi, '<span class="dict-text-red">$1</span>')
+                .replace(/\[AZUL\]([\s\S]*?)\[\/AZUL\]/gi, '<span class="dict-text-blue">$1</span>')
+                .replace(/\[NEGRO\]([\s\S]*?)\[\/NEGRO\]/gi, '<span class="dict-text-black">$1</span>')
+                .replace(/\*\*([^*]+)\*\*/g, '<strong class="dict-text-blue">$1</strong>');
+            return html;
+        }
+
+        function buildDictationDocumentBlocks(src, mode) {
+            const blocks = [];
+            const lines = String(src || '').replace(/\r\n?/g, '\n').split('\n');
+            let paragraphLines = [];
+
+            const flushParagraph = () => {
+                const text = paragraphLines.join(' ').trim();
+                if (text) blocks.push({ kind: 'paragraph', level: 0, text });
+                paragraphLines = [];
+            };
+
+            for (const rawLine of lines) {
+                const line = rawLine.trim();
+                if (!line) {
+                    flushParagraph();
+                    continue;
+                }
+                const heading = line.match(/^(#{1,3})\s+(.+)$/);
+                if (heading) {
+                    flushParagraph();
+                    blocks.push({ kind: 'heading', level: heading[1].length, text: heading[2].trim() });
+                    continue;
+                }
+                const bullet = line.match(/^[-*•]\s+(.+)$/);
+                if (bullet) {
+                    flushParagraph();
+                    blocks.push({ kind: 'bullet', level: 0, text: bullet[1].trim() });
+                    continue;
+                }
+                paragraphLines.push(line);
+            }
+            flushParagraph();
+
+            const size = parseInt(document.getElementById('dict-words-range').value) || 6;
+            blocks.forEach(block => {
+                block.chunkIndexes = [];
+                const text = block.text;
+                if (block.kind === 'heading') {
+                    const chunkIndex = dictChunks.length;
+                    dictChunks.push(text);
+                    block.chunkIndexes.push(chunkIndex);
+                    return;
+                }
+                if (mode === 'sentence') {
+                    const regex = /(?:\$\$[\s\S]+?\$\$|\$[^\$]+?\$|[^.!?;\n])+[.!?;\n]*/g;
+                    let match;
+                    while ((match = regex.exec(text)) !== null) {
+                        const chunk = match[0].trim();
+                        if (!chunk) continue;
+                        const chunkIndex = dictChunks.length;
+                        dictChunks.push(chunk);
+                        block.chunkIndexes.push(chunkIndex);
+                    }
+                } else {
+                    const tokenRegex = /\$\$[\s\S]+?\$\$|\$[^\$]+?\$|\S+/g;
+                    const tokens = [];
+                    let match;
+                    while ((match = tokenRegex.exec(text)) !== null) tokens.push(match[0]);
+                    for (let index = 0; index < tokens.length; index += size) {
+                        const chunk = tokens.slice(index, index + size).join(' ');
+                        const chunkIndex = dictChunks.length;
+                        dictChunks.push(chunk);
+                        block.chunkIndexes.push(chunkIndex);
+                    }
+                }
+            });
+            return blocks;
+        }
+
         function prepareDictationChunks() {
             const mode = document.getElementById('dict-mode-select').value;
             document.getElementById('dict-words-wrap').style.display = mode === 'words' ? 'inline-block' : 'none';
@@ -21972,6 +22191,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!src) {
                 dictIndex = 0;
                 dictStarted = false;
+                dictDocumentBlocks = [];
                 document.getElementById('dict-block-counter').textContent = `Bloque 0 de ${dictChunks.length}`;
                 document.getElementById('dictation-focus-text').textContent = dictVisualNotes.length
                     ? 'Las ideas visuales se muestran aparte y no se leen en voz alta.'
@@ -21979,20 +22199,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (appMode === 'dictation') renderDictationBoard();
                 return;
             }
-            if (mode === 'sentence') {
-                const regex = /(?:\$\$[\s\S]+?\$\$|\$[^\$]+?\$|[^.!?;\n])+[.!?;\n]*/g;
-                let m;
-                while ((m = regex.exec(src)) !== null) {
-                    if (m[0].trim()) dictChunks.push(m[0].trim());
-                }
-            } else {
-                const tokenRegex = /\$\$[\s\S]+?\$\$|\$[^\$]+?\$|\S+/g;
-                const tokens = [];
-                let m;
-                while ((m = tokenRegex.exec(src)) !== null) tokens.push(m[0]);
-                const size = parseInt(document.getElementById('dict-words-range').value) || 6;
-                for (let i = 0; i < tokens.length; i += size) dictChunks.push(tokens.slice(i, i + size).join(' '));
-            }
+            dictDocumentBlocks = buildDictationDocumentBlocks(src, mode);
             dictIndex = 0;
             dictStarted = false;
             document.getElementById('dict-block-counter').textContent = `Bloque 0 de ${dictChunks.length}`;
@@ -22010,19 +22217,22 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 board.appendChild(notice);
             }
 
+            const panel = document.getElementById('dict-illustration-panel');
+            const content = document.getElementById('dict-illustration-content');
             if (dictVisualNotes.length) {
-                const card = document.createElement('section');
-                card.className = 'dictation-illustration-card';
-                card.innerHTML = '<div class="dictation-illustration-title">💡 Para dibujar en tu cuaderno (no se dicta)</div>';
+                panel.hidden = false;
+                content.replaceChildren();
                 dictVisualNotes.forEach((note) => {
                     const item = document.createElement('div');
                     item.innerHTML = escapeHtml(normalizeExternalMathMarkup(note))
                         .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
                         .replace(/\n/g, '<br>');
-                    card.appendChild(item);
+                    content.appendChild(item);
                 });
-                board.appendChild(card);
-                renderMathSmart(card);
+                renderMathSmart(content);
+            } else if (panel) {
+                panel.hidden = true;
+                content.replaceChildren();
             }
         }
 
@@ -22069,20 +22279,32 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 renderDictationExtras(board);
             } else {
                 const htmlParts = [];
-                for (let i = 0; i < countToShow; i++) {
-                    const isAct = (dictStarted && i === dictIndex);
-                    const cls = 'dict-chunk-span' + (isAct ? ' active-chunk' : '') + (isImportantChunk(dictChunks[i]) ? ' key-point' : '');
-                    const extractedVoice = extractForeignVoiceTokens(
-                        normalizeExternalMathMarkup(resolveStudentName(dictChunks[i]))
-                    );
-                    const formatted = renderForeignVoiceTokens(
-                        escapeHtml(extractedVoice.text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'),
-                        extractedVoice.tokens
-                    );
-                    const cursorHtml = isAct ? '<span class="chalk-cursor"></span>' : '';
-                    htmlParts.push(`<span class="${cls}" onclick="dictationJump(${i})">${formatted}${cursorHtml}</span>`);
-                }
-                board.innerHTML = `<div style="line-height:1.95;">${htmlParts.join(' ')}</div>`;
+                const limit = countToShow;
+                dictDocumentBlocks.forEach(block => {
+                    const visibleIndexes = block.chunkIndexes.filter(index => index < limit);
+                    if (!visibleIndexes.length) return;
+                    const spanParts = visibleIndexes.map(index => {
+                        const isAct = dictStarted && index === dictIndex;
+                        const cls = 'dict-chunk-span' + (isAct ? ' active-chunk' : '') + (isImportantChunk(dictChunks[index]) ? ' key-point' : '');
+                        const extractedVoice = extractForeignVoiceTokens(
+                            normalizeExternalMathMarkup(resolveStudentName(dictChunks[index]))
+                        );
+                        const formatted = renderForeignVoiceTokens(
+                            formatDictationInlineMarkup(extractedVoice.text),
+                            extractedVoice.tokens
+                        );
+                        const cursorHtml = isAct ? '<span class="chalk-cursor"></span>' : '';
+                        return `<span class="${cls}" onclick="dictationJump(${index})">${formatted}${cursorHtml}</span>`;
+                    });
+                    if (block.kind === 'heading') {
+                        htmlParts.push(`<div class="dict-document-heading level-${block.level}">${spanParts.join(' ')}</div>`);
+                    } else if (block.kind === 'bullet') {
+                        htmlParts.push(`<div class="dict-document-bullet">${spanParts.join(' ')}</div>`);
+                    } else {
+                        htmlParts.push(`<div class="dict-document-paragraph">${spanParts.join(' ')}</div>`);
+                    }
+                });
+                board.innerHTML = `<div style="line-height:1.95;">${htmlParts.join('')}</div>`;
                 renderMathSmart(board);
                 renderDictationExtras(board);
                 const activeEl = board.querySelector('.active-chunk');
@@ -22123,7 +22345,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 normalizeExternalMathMarkup(resolveStudentName(chunk))
             );
             focusEl.innerHTML = renderForeignVoiceTokens(
-                escapeHtml(extractedVoice.text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'),
+                formatDictationInlineMarkup(extractedVoice.text),
                 extractedVoice.tokens
             );
             renderMathSmart(focusEl);
@@ -24019,6 +24241,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
                     finalInstruction = `MENSAJE DEL ESTUDIANTE: "${msg}"\nExplica claramente cómo se conecta con el punto actual.`;
                 }
                 return `Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y redacta naturalmente sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}
+${doubtFollowupContext ? `ACLARACIÓN ANTERIOR QUE NO FUE SUFICIENTE:\n${doubtFollowupContext.slice(0, 900)}\n\nLa nueva participación debe aclarar específicamente qué parte sigue siendo difícil. No repitas la aclaración anterior sin cambiar el enfoque ni el ejemplo.\n\n` : ''}
 TEMA: ${lesson.title}
 PUNTO ACTUAL DEL PIZARRÓN:
 ${boardText || '(sin punto activo disponible)'}${attachedParts.length ? '\n\n' + attachedParts.join('\n\n') : ''}
@@ -24088,6 +24311,9 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                 `TEMA: ${lesson.title}`,
                 `PUNTO ACTUAL DEL PIZARRÓN:\n${boardText || '(sin punto activo disponible)'}`
             ];
+            if (doubtFollowupContext) {
+                sections.push(`ACLARACIÓN ANTERIOR QUE NO FUE SUFICIENTE:\n${doubtFollowupContext.slice(0, 900)}\nNo repitas la aclaración anterior sin cambiar el enfoque ni el ejemplo.`);
+            }
             if (submission.reference) {
                 const referenceText = `${submission.reference.title || ''}${submission.reference.text ? ': ' + submission.reference.text : ''}`.trim();
                 if (referenceText) sections.push(`REFERENCIA ADJUNTADA:\n${referenceText.slice(0, 350)}`);
@@ -24133,6 +24359,57 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             );
         }
 
+        function showDoubtSpeechBubble(answer, participationType = 'question') {
+            const bubble = document.getElementById('doubt-speech-bubble');
+            const title = document.getElementById('doubt-speech-bubble-title');
+            const content = document.getElementById('doubt-speech-bubble-content');
+            if (!bubble || !title || !content) return;
+            const teacher = TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+            const resolvedAnswer = resolveStudentName(String(answer || '').trim());
+            doubtFollowupContext = resolvedAnswer;
+            title.textContent = `${teacher.name} · ${getDoubtParticipationLabel(participationType)}`;
+            let formatted = safeLibraryHtml(resolvedAnswer);
+            formatted = formatted
+                .replace(/\[ROJO\]([\s\S]*?)\[\/ROJO\]/gi, '<span class="dict-text-red">$1</span>')
+                .replace(/\[AZUL\]([\s\S]*?)\[\/AZUL\]/gi, '<span class="dict-text-blue">$1</span>')
+                .replace(/\[NEGRO\]([\s\S]*?)\[\/NEGRO\]/gi, '<span class="dict-text-black">$1</span>');
+            content.innerHTML = formatted;
+            renderMathSmart(content);
+            bubble.hidden = false;
+            bubble.classList.add('visible');
+            content.scrollTop = 0;
+            window.setTimeout(() => {
+                content.scrollTo({
+                    top: content.scrollHeight,
+                    behavior: 'smooth'
+                });
+            }, 180);
+            speakWithTeacher(textToClassSpeech(resolvedAnswer), { pointToBoard: false });
+        }
+
+        function answerDoubtUnderstood() {
+            const bubble = document.getElementById('doubt-speech-bubble');
+            bubble.hidden = true;
+            bubble.classList.remove('visible');
+            doubtFollowupContext = '';
+            cancelCurrentSpeech();
+            closeDoubtDrawer(true);
+        }
+
+        function answerDoubtNotUnderstood() {
+            const bubble = document.getElementById('doubt-speech-bubble');
+            bubble.hidden = true;
+            bubble.classList.remove('visible');
+            cancelCurrentSpeech();
+            raiseHand();
+            const input = document.getElementById('doubt-input');
+            input.value = '';
+            input.placeholder = '¿Qué parte no quedó clara? Escribe otra pregunta sobre este punto...';
+            input.focus({ preventScroll: true });
+            document.getElementById('doubt-answer-box').innerHTML =
+                'Haz una nueva pregunta sobre el último punto explicado. El profesor responderá con más detalle y adaptará el ejemplo.';
+        }
+
         function persistDoubtParticipation(submission, answer) {
             const resolvedAnswer = resolveStudentName(answer);
             addDoubtToActiveLesson(submission.question, resolvedAnswer, {
@@ -24150,12 +24427,18 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             document.getElementById('btn-remove-previous-lesson-ref').hidden = true;
             updateDoubtLibraryReferencePreview();
             lastCopiedDoubtPrompt = '';
-            speakWithTeacher(textToClassSpeech(resolvedAnswer), { pointToBoard: false });
+            closeDoubtDrawer(false);
+            showDoubtSpeechBubble(resolvedAnswer, submission.participationType);
         }
 
         function raiseHand() {
             document.getElementById('grade-drawer').classList.remove('open');
             document.getElementById('doubts-log-drawer').classList.remove('open');
+            const bubble = document.getElementById('doubt-speech-bubble');
+            if (bubble) {
+                bubble.hidden = true;
+                bubble.classList.remove('visible');
+            }
             if (classPlaying) {
                 pausedForDoubt = true;
                 classPlaying = false;
@@ -24536,7 +24819,8 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                     box.innerHTML = `<strong>Respuesta corregida · ${escapeHtml(getDoubtParticipationLabel(participationType))}</strong><br>${safeLibraryHtml(resolvedAnswer)}<div style="margin-top:8px;font-size:.76rem;color:#6ee7b7;">✅ Se reemplazó la respuesta anterior; la pregunta se conservó.</div>`;
                     renderMathSmart(box);
                     status.textContent = 'Respuesta corregida y guardada.';
-                    speakWithTeacher(textToClassSpeech(resolvedAnswer), { pointToBoard: false });
+                    closeDoubtDrawer(false);
+                    showDoubtSpeechBubble(resolvedAnswer, participationType);
                     return;
                 }
                 const submission = getDoubtSubmission();
@@ -24622,8 +24906,14 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
             const doubtsListText = doubts.length
                 ? doubts.map(formatDoubtForSummary).join('\n\n')
                 : '(escribe aquí tu duda)';
+            const course = getActiveCourse();
+            const courseLevelParts = String(course?.level || '').split(/\s+—\s+/, 2);
+            const teachingGuide = getEducationLevelTeachingGuidance(
+                courseLevelParts[0] || course?.level || '',
+                course?.levelDetail || courseLevelParts[1] || ''
+            );
 
-            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${getPhase3LengthPromptInstructions()}`;
+            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Materia: ${course?.name || 'no indicada'}; nivel de enseñanza: ${course?.level || 'no indicado'}.\nGUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${getPhase3LengthPromptInstructions()}`;
 
             navigator.clipboard.writeText(promptToCopy).then(() => {
                 document.getElementById('paste-lesson-title').textContent = les.title;
@@ -24661,7 +24951,13 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
 
                 const course = getActiveCourse();
                 const teacher = TEACHERS[course?.teacherKey] || TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+                const courseLevelParts = String(course?.level || '').split(/\s+—\s+/, 2);
+                const teachingGuide = getEducationLevelTeachingGuidance(
+                    courseLevelParts[0] || course?.level || '',
+                    course?.levelDetail || courseLevelParts[1] || ''
+                );
                 const system = `Eres ${teacher.name} redactando el Paso 6 (Dictado del Apunte Final para libreta).${teacherTeachingStylePromptContext(course)}
+GUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}
 Reglas estrictas:
 - Entrega únicamente el resumen en la extensión seleccionada y respeta exactamente su formato.
 - Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").
@@ -24700,6 +24996,7 @@ Reglas estrictas:
             if (!les) return;
             if (mode === 'dictation') {
                 les.activePhase = 3;
+                writeMode = 'all';
             } else if (les.activePhase === 3) {
                 les.activePhase = 1;
             }
@@ -27092,23 +27389,27 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
         }
 
         const STEP6_OUTPUT_INSTRUCTIONS = `\n\nFormato obligatorio para el Paso 6:
-- Escribe un solo párrafo breve, fluido y completo que se pueda dictar tal cual. No le pongas título ni incluyas instrucciones de dibujo.
-- Si propones un dibujo, cuadro o esquema, sepáralo después del párrafo usando exactamente estos marcadores:
+- Escribe un resumen breve y estructurado para dictado, sin convertirlo en una explicación editorial.
+- Usa títulos Markdown cortos cuando ayuden a reconocer secciones. Usa párrafos separados y palabras centrales marcadas.
+- Marca las palabras o ideas centrales con [AZUL]texto[/AZUL]. Usa [ROJO]texto[/ROJO] solo para conceptos o términos que merezcan mayor énfasis y [NEGRO]texto[/NEGRO] para advertencias importantes.
+- No repitas las instrucciones visuales dentro del texto dictado. Si propones un dibujo, cuadro o esquema, sepáralo al final usando exactamente estos marcadores:
 [[ILUSTRACION]]
 [Escribe instrucciones detalladas y accionables sobre qué dibujar, dónde colocar cada elemento, qué etiquetas escribir, qué flechas o conexiones usar, qué tamaños y formas aplicar, qué resaltar y qué colores emplear para que se vea claro y ordenado. Sugiere una paleta concreta si corresponde. No copies el texto entre corchetes.]
 [[/ILUSTRACION]]
-- El contenido entre esos marcadores es visual y no debe repetirse dentro del párrafo dictado. Si no hace falta ilustración, omite ambos marcadores.
+- Si no hace falta ilustración, omite ambos marcadores.
 - Escribe las fórmulas en LaTeX válido. Usa $...$ para expresiones en línea y $$...$$ para ecuaciones centradas; cierra cada fórmula con el mismo delimitador con que la abriste. Antes de responder, comprueba que no quede ningún $ suelto.`;
 
         function getPhase3LengthPromptInstructions(mode = getSelectedPhase3Length()) {
             if (mode === 'long') {
                 return `\n\nFormato obligatorio para el Paso 6 en modalidad larga:
-- Redacta un apunte desarrollado y bien estructurado para pasarlo en limpio a un cuaderno físico, en 3 a 5 párrafos continuos y fluidos. No uses viñetas sueltas ni tablas Markdown con "|"; el texto principal debe sonar natural al dictarse.
-- Desarrolla en orden: definición clara e idea central del tema; explicación paso a paso de los conceptos fundamentales y sus fórmulas clave; y un ejemplo o aplicación concreta que integre las respuestas a las dudas guardadas de esta clase.
+- Redacta un apunte desarrollado para pasarlo en limpio a un cuaderno físico.
+- Usa exactamente una estructura clara con ## para títulos principales, ### para subtemas y párrafos separados. Si una lista corta ayuda a copiar el apunte, usa viñetas, pero conserva frases completas y legibles al dictar.
+- Marca las ideas centrales con [AZUL]texto[/AZUL], los términos que deben destacarse con [ROJO]texto[/ROJO] y las advertencias clave con [NEGRO]texto[/NEGRO]. No colorees todo el párrafo.
+- Desarrolla en orden: título; definición e idea central; explicación paso a paso de los conceptos fundamentales y fórmulas clave; ejemplo o aplicación concreta; y dudas resueltas. Mantén 3 a 5 párrafos continuos fuera de los títulos y usa el nivel seleccionado como orientación flexible.
 - Mantén las fórmulas en LaTeX válido y cerrado, con $...$ en línea o $$...$$ para ecuaciones centradas. Revisa que no queden delimitadores $ sin pareja.
-- Después de los párrafos, fuera del texto dictado, incluye el bloque [[ILUSTRACION]]...[[/ILUSTRACION]] con instrucciones detalladas para dibujar debajo de los apuntes un diagrama, esquema o cuadro comparativo: indica elementos, etiquetas, conexiones, tamaños y una paleta clara. No repitas las instrucciones visuales dentro de los párrafos.`;
+- Si hace falta una ilustración, después del texto incluye el bloque [[ILUSTRACION]]...[[/ILUSTRACION]] con instrucciones detalladas para dibujar un diagrama, esquema o cuadro comparativo: indica elementos, etiquetas, conexiones, tamaños y una paleta clara. El bloque visual no se dicta ni se repite dentro de los párrafos.`;
             }
-            return `\n\nEscribe un solo párrafo breve y continuo, de 4 a 6 líneas compactas, con las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas de la clase resueltas.${STEP6_OUTPUT_INSTRUCTIONS}`;
+            return `\n\nEscribe un resumen corto estructurado: un título breve opcional con ##, uno o dos párrafos separados y una viñeta corta si ayuda a recordar una lista. Mantén las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas resueltas. Marca las ideas centrales con [AZUL]texto[/AZUL], los términos que deben destacarse con [ROJO]texto[/ROJO] y las advertencias clave con [NEGRO]texto[/NEGRO].${STEP6_OUTPUT_INSTRUCTIONS}`;
         }
 
         function lessonObjectivePromptContext(lesson) {
@@ -27269,13 +27570,18 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
             statusEl.textContent = '⏳ Redactando Resumen Paso 6 (integrando tus dudas si las hubo)...';
 
             try {
+                const courseLevelParts = String(course?.level || '').split(/\s+—\s+/, 2);
+                const teachingGuide = getEducationLevelTeachingGuidance(
+                    courseLevelParts[0] || course?.level || '',
+                    course?.levelDetail || courseLevelParts[1] || ''
+                );
                 const doubtsText = (les.doubts && les.doubts.length)
                     ? `\nAdemás, integra de forma natural estas participaciones, sus respuestas y las referencias citadas por el estudiante:\n` + les.doubts.map(formatDoubtForSummary).join('\n\n')
                     : '';
 
                 const summary = await callGeminiAPI(
                     PROFESOR_PERSONAL_SYSTEM,
-                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta), conectando las ideas clave, la síntesis y las dudas de la sesión, y siguiendo la extensión seleccionada:${getPhase3LengthPromptInstructions()}`
+                    `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nNIVEL DE ENSEÑANZA DE ESTA MATERIA: ${course.level || 'No indicado'}.\nGUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta), conectando las ideas clave, la síntesis y las dudas de la sesión, y siguiendo la extensión seleccionada:${getPhase3LengthPromptInstructions()}`
                 );
                 les.phase3 = summary.trim();
                 les.activePhase = 3;
