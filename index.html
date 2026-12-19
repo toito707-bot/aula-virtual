@@ -11039,6 +11039,10 @@
                             <textarea id="course-profile-progression" rows="3"
                                 placeholder="Cómo avanza el curso desde fundamentos"></textarea>
                         </label>
+                        <label>Material o indicaciones base (opcional)
+                            <textarea id="course-profile-base-material" rows="3"
+                                placeholder="Pega apuntes, material de referencia o indica temas/clases que quieras incluir"></textarea>
+                        </label>
                         <label>📓 Cuaderno o espacio de fuentes de esta materia (opcional)
                             <input id="course-profile-sources-workspace-url" type="url"
                                 placeholder="https://notebooklm.google.com/...">
@@ -11551,6 +11555,10 @@
                     <label style="font-size:0.83rem; font-weight:600;">Progresión didáctica (opcional):
                         <textarea id="new-course-profile-progression" rows="2"
                             placeholder="Cómo avanzará el curso desde fundamentos hasta aplicaciones"></textarea>
+                    </label>
+                    <label style="font-size:0.83rem; font-weight:600;">Material o indicaciones base (opcional):
+                        <textarea id="new-course-base-material" rows="3"
+                            placeholder="Pega apuntes, material de referencia o indica temas/clases que quieras incluir"></textarea>
                     </label>
                     <label style="font-size:0.83rem; font-weight:600;">📓 Cuaderno o espacio de fuentes de esta materia
                         (opcional):
@@ -12673,7 +12681,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 studyPlanPeriodLabel: '',
                 prerequisiteCourseId: '',
                 sourcesWorkspaceUrl: '',
-                profile: { scope: '', prerequisites: '', outcomes: '', progression: '' },
+                profile: { scope: '', prerequisites: '', outcomes: '', progression: '', baseMaterial: '' },
                 units: [],
                 lessons: [],
                 bibliography: [],
@@ -12687,6 +12695,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
                 prerequisites: '',
                 outcomes: '',
                 progression: '',
+                baseMaterial: '',
                 ...(values.profile && typeof values.profile === 'object' ? values.profile : {})
             };
             course.academicStatus = {
@@ -12716,7 +12725,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             }
             course.academicStatus.completed = course.academicStatus.completed === true;
             course.academicStatus.passed = course.academicStatus.passed === true;
-            ['scope', 'prerequisites', 'outcomes', 'progression'].forEach(key => {
+            ['scope', 'prerequisites', 'outcomes', 'progression', 'baseMaterial'].forEach(key => {
                 if (typeof course.profile[key] !== 'string') course.profile[key] = '';
             });
             return course;
@@ -13184,7 +13193,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 }))
                 .filter(entry => entry.title.trim());
             if (!course.profile || typeof course.profile !== 'object') course.profile = {};
-            ['scope', 'prerequisites', 'outcomes', 'progression'].forEach(key => {
+            ['scope', 'prerequisites', 'outcomes', 'progression', 'baseMaterial'].forEach(key => {
                 course.profile[key] = typeof course.profile[key] === 'string' ? course.profile[key] : '';
             });
             const remappedSubunitIds = new Map();
@@ -14858,6 +14867,7 @@ ${objectiveHtml}
                     'course-profile-prerequisites',
                     'course-profile-outcomes',
                     'course-profile-progression',
+                    'course-profile-base-material',
                     'course-profile-sources-workspace-url',
                     'course-profile-learning-style',
                     'course-profile-mode',
@@ -14896,13 +14906,14 @@ ${objectiveHtml}
             if (academicCard) listEl.appendChild(academicCard);
             if (typeof activeCourse.learningStyle !== 'string') activeCourse.learningStyle = '';
             if (!activeCourse.profile || typeof activeCourse.profile !== 'object') activeCourse.profile = {};
-            ['scope', 'prerequisites', 'outcomes', 'progression'].forEach(key => {
+            ['scope', 'prerequisites', 'outcomes', 'progression', 'baseMaterial'].forEach(key => {
                 if (typeof activeCourse.profile[key] !== 'string') activeCourse.profile[key] = '';
             });
             document.getElementById('course-profile-scope').value = activeCourse.profile.scope;
             document.getElementById('course-profile-prerequisites').value = activeCourse.profile.prerequisites;
             document.getElementById('course-profile-outcomes').value = activeCourse.profile.outcomes;
             document.getElementById('course-profile-progression').value = activeCourse.profile.progression;
+            document.getElementById('course-profile-base-material').value = activeCourse.profile.baseMaterial;
             document.getElementById('course-profile-sources-workspace-url').value = activeCourse.sourcesWorkspaceUrl || '';
             document.getElementById('course-profile-learning-style').value = activeCourse.learningStyle;
             document.getElementById('course-profile-mode').value = activeCourse.courseMode || 'standard';
@@ -15874,6 +15885,7 @@ ${objectiveHtml}
             course.profile.prerequisites = document.getElementById('course-profile-prerequisites').value.trim();
             course.profile.outcomes = document.getElementById('course-profile-outcomes').value.trim();
             course.profile.progression = document.getElementById('course-profile-progression').value.trim();
+            course.profile.baseMaterial = document.getElementById('course-profile-base-material').value.trim();
             course.sourcesWorkspaceUrl = validateExternalHttpUrl(workspaceInput);
             if (saveNotebookToBrowser(true)) {
                 status.textContent = '✅ Perfil de la materia guardado.';
@@ -15927,12 +15939,12 @@ ${objectiveHtml}
                 prerequisites: profile.prerequisites || '',
                 outcomes: profile.outcomes || '',
                 progression: profile.progression || '',
+                baseMaterial: profile.baseMaterial || '',
                 diagnosticResult: course.diagnosticResult || null,
                 programType: course.programType || 'Curso completo de aprendizaje (10 a 16 clases)',
                 learningStyle: course.learningStyle || notebook.studentProfile.learningStyle,
                 sourcesWorkspaceUrl: course.sourcesWorkspaceUrl || '',
-                studyPlanContext: buildStudyPlanContextForCourse(course),
-                includeEvaluationPlan: false
+                studyPlanContext: buildStudyPlanContextForCourse(course)
             });
             const promptField = document.getElementById('course-profile-syllabus-prompt');
             promptField.value = prompt;
@@ -16377,6 +16389,7 @@ ${objectiveHtml}
             document.getElementById('new-course-profile-prerequisites').value = '';
             document.getElementById('new-course-profile-outcomes').value = '';
             document.getElementById('new-course-profile-progression').value = '';
+            document.getElementById('new-course-base-material').value = '';
             document.getElementById('new-course-sources-workspace-url').value = '';
             renderExternalAIQuickLinks(document.getElementById('new-course-ai-shortcuts'), '');
             const learningStyleSelect = document.getElementById('new-course-learning-style');
@@ -16833,6 +16846,7 @@ ${targetLanguage ? buildTargetLanguagePromptContext({ targetLanguage }) : ''}
 ${diagnosticResult?.completed ? `Evaluación diagnóstica: ${diagnosticResult.correct}/${diagnosticResult.total} (${diagnosticResult.percent}%). El nivel aceptado es ${diagnosticResult.selectedLevel || level}. Integra únicamente estas recomendaciones no descartadas al inicio del temario como Unidad 0 aplicada a ${name}: ${diagnosticResult.recommendations.length ? diagnosticResult.recommendations.join('; ') : 'ninguna'}.` : ''}
 Resultados de aprendizaje generales: ${profile.outcomes || 'No indicados; propónlos.'}
 Progresión didáctica: ${profile.progression || 'No indicada; propónla.'}
+${profile.baseMaterial?.trim() ? `MATERIAL O INDICACIONES BASE (REFERENCIA OPCIONAL):\n${profile.baseMaterial.trim()}\nUtiliza esta referencia cuando sea pertinente, sin inventar datos ni desplazar el perfil del curso. Respeta exactamente el mismo formato de salida solicitado en este prompt, incluidas todas sus etiquetas, secciones y reglas de importación.` : ''}
 Estilo de enseñanza: ${learningStyle || notebook.studentProfile.learningStyle}
 Intereses del estudiante: ${notebook.studentProfile.interests || 'No indicados'}
 Preferencias personales de aprendizaje: ${notebook.studentProfile.learningPreferences || 'No indicadas'}
@@ -16911,7 +16925,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 scope: document.getElementById('new-course-profile-scope').value.trim(),
                 prerequisites: document.getElementById('new-course-profile-prerequisites').value.trim(),
                 outcomes: document.getElementById('new-course-profile-outcomes').value.trim(),
-                progression: document.getElementById('new-course-profile-progression').value.trim()
+                progression: document.getElementById('new-course-profile-progression').value.trim(),
+                baseMaterial: document.getElementById('new-course-base-material').value.trim()
             };
             const sourcesWorkspaceUrl = document.getElementById('new-course-sources-workspace-url').value.trim();
             const learningStyle = document.getElementById('new-course-learning-style')?.value || '';
@@ -17019,7 +17034,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     scope: data.scope,
                     prerequisites: data.prerequisites,
                     outcomes: data.outcomes,
-                    progression: data.progression
+                    progression: data.progression,
+                    baseMaterial: data.baseMaterial
                 },
                 diagnosticResult: courseDiagnosticResult || {
                     status: 'skipped',
@@ -30540,7 +30556,8 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     scope: formData?.scope || item.scope || '',
                     prerequisites: formData?.prerequisites || item.prerequisites || '',
                     outcomes: formData?.outcomes || item.outcomes || '',
-                    progression: formData?.progression || item.progression || ''
+                    progression: formData?.progression || item.progression || '',
+                    baseMaterial: formData?.baseMaterial || ''
                 },
                 diagnosticResult: courseDiagnosticResult
                     ? JSON.parse(JSON.stringify(courseDiagnosticResult))
@@ -30804,6 +30821,7 @@ PAÍS: ${data.country || 'No especificado'}
 PLAN CURRICULAR: ${data.curriculum || 'General'}
 ALCANCE PROPUESTO: ${data.scope || 'Proponer según la materia'}
 PRERREQUISITOS PROPUESTOS: ${data.prerequisites || 'Proponer según la materia'}
+${data.baseMaterial?.trim() ? `MATERIAL O INDICACIONES BASE (REFERENCIA OPCIONAL):\n${data.baseMaterial.trim()}\nUtiliza esta referencia cuando sea pertinente, sin inventar datos ni desplazar el perfil del curso. Respeta exactamente el mismo formato de salida solicitado en este prompt, incluidas todas sus etiquetas, secciones y reglas de importación.\n` : ''}
 ${data.diagnosticResult?.completed ? `EVALUACIÓN DIAGNÓSTICA: Resultado ${data.diagnosticResult.correct}/${data.diagnosticResult.total} (${data.diagnosticResult.percent}%). El nivel aceptado es ${data.diagnosticResult.selectedLevel || data.level}. Al inicio del temario crea una Unidad 0 aplicada a esta materia únicamente para estas recomendaciones aceptadas: ${data.diagnosticResult.recommendations.length ? data.diagnosticResult.recommendations.join('; ') : 'ninguna'}.` : ''}
 PERFIL DEL ESTUDIANTE: ${p.firstName}; ${p.gender}; ${p.educationLevel}; estilo: ${p.learningStyle}; intereses: ${p.interests || 'No indicados'}.
 PREFERENCIAS PERSONALES DE APRENDIZAJE: ${p.learningPreferences || 'No indicadas'}.
@@ -30861,6 +30879,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 prerequisites: document.getElementById('new-course-profile-prerequisites').value.trim(),
                 outcomes: document.getElementById('new-course-profile-outcomes').value.trim(),
                 progression: document.getElementById('new-course-profile-progression').value.trim(),
+                baseMaterial: document.getElementById('new-course-base-material').value.trim(),
                 diagnosticResult: courseDiagnosticResult ? JSON.parse(JSON.stringify(courseDiagnosticResult)) : null,
                 programType: document.getElementById('new-course-program-type').value,
                 learningStyle: document.getElementById('new-course-learning-style').value,
@@ -31119,6 +31138,59 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             return importedPlan;
         }
 
+        function mergeEvaluationPlansPreservingExisting(existingPlan, importedPlan, previousUnits, nextUnits) {
+            const unitsByCode = new Map(nextUnits.map(unit => [
+                normalizeEvaluationUnitCode(unit.code),
+                unit
+            ]));
+            const unitsByName = new Map(nextUnits.map(unit => [
+                normalizeCourseOptionText(unit.name),
+                unit
+            ]));
+            const merged = (existingPlan || []).map(milestone => ({
+                ...milestone,
+                unitIds: (milestone.unitIds || []).map(id => {
+                    const previousUnit = previousUnits.find(unit => unit.id === id);
+                    if (!previousUnit) return nextUnits.find(unit => unit.id === id)?.id || '';
+                    const matchingUnit = previousUnit.code
+                        ? unitsByCode.get(normalizeEvaluationUnitCode(previousUnit.code))
+                        : unitsByName.get(normalizeCourseOptionText(previousUnit.name));
+                    return matchingUnit?.id || '';
+                }).filter(Boolean)
+            }));
+            const coveredPartialUnits = new Set(merged
+                .filter(milestone => milestone.kind !== 'Final')
+                .flatMap(milestone => milestone.unitIds));
+
+            importedPlan.forEach(incoming => {
+                if (incoming.kind === 'Final') {
+                    const existingFinal = merged.find(milestone => milestone.kind === 'Final');
+                    if (existingFinal) {
+                        existingFinal.title = incoming.title;
+                        existingFinal.unitIds = nextUnits.map(unit => unit.id);
+                    } else {
+                        merged.push(incoming);
+                    }
+                    return;
+                }
+
+                const matching = merged.find(milestone =>
+                    milestone.kind === incoming.kind &&
+                    normalizeCourseOptionText(milestone.title) === normalizeCourseOptionText(incoming.title)
+                );
+                if (matching) {
+                    matching.unitIds = [...new Set([...matching.unitIds, ...incoming.unitIds])];
+                    matching.unitIds.forEach(id => coveredPartialUnits.add(id));
+                    return;
+                }
+                const newUnitIds = incoming.unitIds.filter(id => !coveredPartialUnits.has(id));
+                if (!newUnitIds.length) return;
+                merged.push({ ...incoming, unitIds: newUnitIds });
+                newUnitIds.forEach(id => coveredPartialUnits.add(id));
+            });
+            return merged;
+        }
+
         function createCourseFromStrictResponse(data, rawText) {
             const cleaned = String(rawText || '').replace(/^```[a-z]*\s*|\s*```$/gi, '').trim();
             const syllabus = strictTag(cleaned, 'TEMARIO');
@@ -31127,7 +31199,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 scope: strictTag(cleaned, 'ALCANCE') || data.scope,
                 prerequisites: strictTag(cleaned, 'PRERREQUISITOS') || data.prerequisites,
                 outcomes: strictTag(cleaned, 'RESULTADOS') || data.outcomes,
-                progression: strictTag(cleaned, 'PROGRESION') || data.progression
+                progression: strictTag(cleaned, 'PROGRESION') || data.progression,
+                baseMaterial: data.baseMaterial || ''
             };
             const diagnosticRecommendations = data.diagnosticResult?.completed
                 ? data.diagnosticResult.recommendations.map(item => `Unidad 0 aplicada a la materia: ${item}`)
@@ -31223,7 +31296,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                     scope: strictTag(cleaned, 'ALCANCE') || currentProfile.scope || '',
                     prerequisites: strictTag(cleaned, 'PRERREQUISITOS') || currentProfile.prerequisites || '',
                     outcomes: strictTag(cleaned, 'RESULTADOS') || currentProfile.outcomes || '',
-                    progression: strictTag(cleaned, 'PROGRESION') || currentProfile.progression || ''
+                    progression: strictTag(cleaned, 'PROGRESION') || currentProfile.progression || '',
+                    baseMaterial: currentProfile.baseMaterial || ''
                 };
                 const recommendations = course.diagnosticResult?.completed
                     ? course.diagnosticResult.recommendations.map(item => `Unidad 0 aplicada a la materia: ${item}`)
@@ -31264,12 +31338,21 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                     units: course.units,
                     lessons: course.lessons,
                     activeLessonId: course.activeLessonId,
-                    bibliography: course.bibliography
+                    bibliography: course.bibliography,
+                    evaluationPlan: course.evaluationPlan
                 };
+                const importedEvaluationPlan = parseEvaluationPlanFromCourseResponse(cleaned, hierarchy.units);
+                const evaluationPlan = mergeEvaluationPlansPreservingExisting(
+                    course.evaluationPlan,
+                    importedEvaluationPlan,
+                    course.units || [],
+                    hierarchy.units
+                );
                 course.teacherKey = teacherKey;
                 course.profile = profile;
                 course.units = hierarchy.units;
                 course.lessons = lessons;
+                course.evaluationPlan = evaluationPlan;
                 course.activeLessonId = lessons.some(lesson => lesson.id === previous.activeLessonId)
                     ? previous.activeLessonId
                     : lessons[0].id;
