@@ -9226,6 +9226,7 @@
                             onclick="saveLibraryItem()">💾 Guardar en estantería</button><button
                             class="btn btn-amber-outline" id="btn-delete-library-item" type="button"
                             onclick="requestLibraryItemDeletion()" hidden>🗑 Eliminar ficha</button></div>
+                    <div class="ai-quick-links" id="library-metadata-ai-shortcuts"></div>
                     <div class="info-box" id="library-delete-confirmation" role="alertdialog" hidden
                         style="border-color:rgba(248,113,113,.65);">
                         <span id="library-delete-confirmation-message"></span>
@@ -9358,6 +9359,7 @@
                                     Externa)</button><button class="btn btn-ai" type="button"
                                     onclick="explainLibraryReadingWithAI()">✨ Explicar ahora con IA Interna</button>
                             </div>
+                            <div class="ai-quick-links" id="library-reader-ai-shortcuts"></div>
                             <label class="library-full">Pega respuesta externa<textarea id="library-reading-response"
                                     rows="5"></textarea></label>
                             <button class="btn btn-cyan" type="button" onclick="saveExternalReadingResponse()">💾
@@ -9369,6 +9371,7 @@
                                     Estudio</button><button class="btn btn-ai" type="button"
                                     onclick="generateStudyRouteWithAI()">🧭 ¿Qué Plan de Estudio crear?</button>
                             </div>
+                            <div class="ai-quick-links" id="library-route-ai-shortcuts"></div>
                             <label class="library-full">Pega respuesta de orientación externa<textarea
                                     id="library-route-response" rows="5"></textarea></label>
                             <button class="btn" type="button" onclick="applyExternalStudyRoute()">Mostrar orientación
@@ -10233,6 +10236,7 @@
                             title="Copia un mensaje listo para pegarle a Gemini en tu chat y que te arme el resumen incluyendo tus dudas">
                             📋 Pedirle a Gemini en el chat
                         </button>
+                        <div class="ai-quick-links" id="doubts-summary-banner-ai-shortcuts"></div>
                         <button class="btn btn-ai" style="padding:4px 9px; font-size:0.74rem;" id="btn-merge-doubts-ai"
                             onclick="mergeDoubtsIntoSummaryWithAI()"
                             title="Si estás en línea, el profesor fusiona automáticamente tus dudas en el resumen actual">
@@ -10444,6 +10448,7 @@
                             <button class="btn btn-cyan" id="btn-copy-quick-practice-prompt" type="button"
                                 onclick="copyQuickPracticePromptForExternalAI('generate')">📋 Prompt para práctica externa</button>
                         </div>
+                            <div class="ai-quick-links" id="doubt-ai-shortcuts"></div>
                         <div id="quick-practice-status" class="doubt-prompt-status" role="status" aria-live="polite"></div>
                         <div id="quick-practice-workspace" hidden style="display:grid;gap:8px;">
                             <div id="quick-practice-activity" class="aux-response-box"></div>
@@ -10458,6 +10463,7 @@
                                 <button class="btn btn-cyan" id="btn-copy-quick-practice-grade-prompt" type="button"
                                     onclick="copyQuickPracticePromptForExternalAI('grade')">📋 Copiar prompt para calificar</button>
                             </div>
+                            <div class="ai-quick-links" id="quick-practice-grade-ai-shortcuts"></div>
                             <div id="quick-practice-feedback" class="aux-response-box" role="status" aria-live="polite" hidden></div>
                         </div>
                         <details class="doubt-external-details" id="doubt-external-details">
@@ -10491,6 +10497,7 @@
                                 💡 Ver todas mis dudas de esta clase
                             </button>
                         </div>
+                        <div class="ai-quick-links" id="doubt-answer-summary-ai-shortcuts"></div>
                     </div>
                 </div>
 
@@ -10536,6 +10543,7 @@
                                     </div>
                                 </div>
                                 <button class="btn btn-amber-outline" type="button" onclick="copyPhase2ChallengePrompt()">📋 Copiar Prompt para Nuevo Reto</button>
+                                <div class="ai-quick-links" id="phase2-challenge-ai-shortcuts"></div>
                                 <textarea id="phase2-challenge-prompt-preview" rows="5" readonly hidden
                                     aria-label="Prompt para renovar el reto de Fase 2"></textarea>
                                 <div class="voice-dictation-control-row">
@@ -10615,6 +10623,7 @@
                                 ✨ Integrarlas al Resumen con IA
                             </button>
                         </div>
+                        <div class="ai-quick-links" id="doubts-log-summary-ai-shortcuts"></div>
                         <button class="btn btn-amber-outline" style="font-size:0.75rem; margin-top:8px;"
                             onclick="deleteAllLessonDoubts()">🧹 Borrar todas</button>
                     </div>
@@ -11051,6 +11060,7 @@
                     <div class="advisor-actions" style="margin-top:10px;">
                         <button class="btn btn-cyan" type="button" onclick="generateCourseSyllabusPrompt()">📋 Generar / Copiar prompt de temario</button>
                     </div>
+                    <div class="ai-quick-links" id="course-profile-ai-shortcuts"></div>
                     <textarea id="course-profile-syllabus-prompt" rows="8" hidden aria-label="Prompt de temario generado"></textarea>
                     <textarea id="course-profile-v5-response" rows="5"
                         placeholder="Pega aquí la respuesta con etiquetas [PROFESOR]... [TEMARIO]... [/BIBLIOGRAFIA]"></textarea>
@@ -11179,6 +11189,7 @@
                     <button class="btn btn-amber-outline" id="exam-prompt-button" type="button"
                         onclick="copyExamPromptForGemini()">📋 Copiar prompt para Gemini</button>
                 </div>
+                <div class="ai-quick-links" id="exam-ai-shortcuts"></div>
                 <div id="exam-status" class="exam-status" aria-live="polite"></div>
                 <textarea id="exam-prompt-preview" rows="5" readonly style="display:none;"
                     aria-label="Prompt para copiar a Gemini"></textarea>
@@ -11484,6 +11495,7 @@
                             <button class="btn" type="button" onclick="copyCourseDiagnosticPrompt()">📋 Copiar prompt de diagnóstico (IA externa)</button>
                             <button class="btn btn-ai" type="button" onclick="generateCourseDiagnosticWithAI()">✨ Generar diagnóstico con IA interna</button>
                         </div>
+                        <div class="ai-quick-links" id="course-diagnostic-ai-shortcuts"></div>
                         <textarea id="diagnostic-prompt-preview" rows="4" readonly style="display:none" aria-label="Prompt de diagnóstico para IA externa"></textarea>
                         <label>Respuesta de la IA externa
                             <textarea id="diagnostic-json-input" rows="4" placeholder="Pega aquí el JSON del diagnóstico..."></textarea>
@@ -11584,6 +11596,7 @@
             </div>
             <div class="modal-footer" id="new-course-prompt-actions" style="display:none;">
                 <button class="btn btn-cyan" type="button" onclick="copyNewCoursePrompt()">📋 Copiar prompt</button>
+                <div class="ai-quick-links" id="new-course-legacy-ai-shortcuts"></div>
                 <button class="btn" type="button" onclick="closeModal('modal-new-course')">Listo</button>
             </div>
         </div>
@@ -11773,6 +11786,7 @@
                     <button class="btn btn-cyan" id="btn-study-plan-save-config" type="button"
                         onclick="saveStudyPlanConfigurationEdits()" hidden>💾 Guardar cambios del plan</button>
                 </div>
+                <div class="ai-quick-links" id="study-plan-ai-shortcuts"></div>
                 <div id="plan-status" class="advisor-plan-status" aria-live="polite"></div>
                 <div class="advisor-plan-tools">
                     <details>
@@ -12055,6 +12069,7 @@
                         href="https://commons.wikimedia.org/w/index.php?search=" target="_blank"
                         rel="noopener noreferrer">🖼️ Wikimedia Commons</a>
                 </div>
+                <div class="ai-quick-links" id="visual-resource-ai-shortcuts"></div>
                 <div>
                     <label for="visual-resource-prompt" style="font-size:0.83rem; font-weight:600;">Prompt (puedes
                         revisarlo antes de copiar)</label>
@@ -14983,6 +14998,7 @@ ${objectiveHtml}
             document.getElementById('course-profile-prompt-status').textContent = '';
             renderCourseBibliography(activeCourse);
             renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), activeCourse.sourcesWorkspaceUrl);
+            renderExternalAIQuickLinks(document.getElementById('course-profile-ai-shortcuts'), activeCourse.sourcesWorkspaceUrl);
             renderSyllabusCourseSelector(courseSel, activeCourse);
             if (!activeCourse.evaluationPlan.length) {
                 const hint = document.createElement('p');
@@ -31484,7 +31500,9 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 ['NotebookLM', 'https://notebooklm.google.com/'],
                 ['Gemini', 'https://gemini.google.com/'],
                 ['ChatGPT', 'https://chatgpt.com/'],
-                ['Claude', 'https://claude.ai/']
+                ['Claude', 'https://claude.ai/'],
+                ['Copilot', 'https://copilot.microsoft.com/'],
+                ['Qwen', 'https://chat.qwen.ai/']
             ].forEach(([name, href]) => {
                 const link = document.createElement('a');
                 link.href = href;
@@ -35007,8 +35025,25 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             const bankModal = document.createElement('div');
             bankModal.className = 'modal-backdrop';
             bankModal.id = 'modal-dynamic-bank';
-            bankModal.innerHTML = `<div class="modal-card"><div class="modal-header"><h3>⚡ Banco oculto de preguntas</h3><button class="btn" type="button" onclick="closeModal('modal-dynamic-bank')">✕</button></div><div class="modal-body"><div class="info-box">El banco se guarda con esta clase y se usa sin llamadas de IA durante la explicación. Las preguntas actuales aparecerán aquí: agrega las nuevas al final y el guardado conservará las anteriores.</div><button class="btn btn-cyan" type="button" onclick="copyDynamicBankPrompt()">📋 Copiar prompt exclusivo</button><textarea id="dyn-bank-prompt-preview" rows="5" readonly style="display:none" aria-label="Prompt para generar preguntas dinámicas"></textarea><textarea id="dyn-bank-input" rows="10" placeholder="[BANCO_DINAMICO]...[/BANCO_DINAMICO]"></textarea><label class="dyn-bank-replace-option"><input id="dyn-bank-replace-existing" type="checkbox"> Reemplazar en vez de fusionar (guardar solo lo que esté en el editor)</label><div id="dyn-bank-status" class="exam-status" aria-live="polite"></div></div><div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-dynamic-bank')">Cerrar</button><button class="btn btn-cyan" type="button" onclick="saveDynamicBankFromModal()">💾 Guardar banco</button></div></div>`;
+            bankModal.innerHTML = `<div class="modal-card"><div class="modal-header"><h3>⚡ Banco oculto de preguntas</h3><button class="btn" type="button" onclick="closeModal('modal-dynamic-bank')">✕</button></div><div class="modal-body"><div class="info-box">El banco se guarda con esta clase y se usa sin llamadas de IA durante la explicación. Las preguntas actuales aparecerán aquí: agrega las nuevas al final y el guardado conservará las anteriores.</div><button class="btn btn-cyan" type="button" onclick="copyDynamicBankPrompt()">📋 Copiar prompt exclusivo</button><div class="ai-quick-links" id="dynamic-bank-ai-shortcuts"></div><textarea id="dyn-bank-prompt-preview" rows="5" readonly style="display:none" aria-label="Prompt para generar preguntas dinámicas"></textarea><textarea id="dyn-bank-input" rows="10" placeholder="[BANCO_DINAMICO]...[/BANCO_DINAMICO]"></textarea><label class="dyn-bank-replace-option"><input id="dyn-bank-replace-existing" type="checkbox"> Reemplazar en vez de fusionar (guardar solo lo que esté en el editor)</label><div id="dyn-bank-status" class="exam-status" aria-live="polite"></div></div><div class="modal-footer"><button class="btn" type="button" onclick="closeModal('modal-dynamic-bank')">Cerrar</button><button class="btn btn-cyan" type="button" onclick="saveDynamicBankFromModal()">💾 Guardar banco</button></div></div>`;
             document.body.appendChild(bankModal);
+            [
+                'library-reader-ai-shortcuts',
+                'library-route-ai-shortcuts',
+                'library-metadata-ai-shortcuts',
+                'doubt-ai-shortcuts',
+                'quick-practice-grade-ai-shortcuts',
+                'doubts-summary-banner-ai-shortcuts',
+                'doubt-answer-summary-ai-shortcuts',
+                'doubts-log-summary-ai-shortcuts',
+                'phase2-challenge-ai-shortcuts',
+                'visual-resource-ai-shortcuts',
+                'exam-ai-shortcuts',
+                'course-diagnostic-ai-shortcuts',
+                'study-plan-ai-shortcuts',
+                'new-course-legacy-ai-shortcuts',
+                'dynamic-bank-ai-shortcuts'
+            ].forEach(id => renderExternalAIQuickLinks(document.getElementById(id)));
             syncDynamicControls();
             document.querySelectorAll('input[name="paste-phase"]').forEach(radio => {
                 if (radio.checked) updateV5PastePhase(parseInt(radio.value, 10));
