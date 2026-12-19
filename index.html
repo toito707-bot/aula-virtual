@@ -2020,12 +2020,15 @@
 
         .dict-chunk-span.active-chunk {
             background: var(--board-active-bg);
-            border-bottom: 2px solid var(--board-active-border);
+            outline: 1px solid var(--board-active-border);
+            outline-offset: 1px;
             font-weight: 600;
         }
 
-        .dict-chunk-span.key-point {
-            text-decoration: underline wavy rgba(250, 204, 21, 0.65);
+        .dict-text-highlight {
+            background: rgba(250, 204, 21, 0.24);
+            border-radius: 0.18em;
+            box-shadow: 0 0 0 0.04em rgba(250, 204, 21, 0.18);
         }
 
         .dictation-illustration-card,
@@ -10080,6 +10083,9 @@
                             <button class="expanded-control-btn" id="btn-expanded-phase2" type="button"
                                 onclick="switchLessonPhase(2)" aria-label="Ir a Fase 2: Síntesis y reto"
                                 title="Ir a Fase 2: Síntesis y reto" hidden>F2 ➔</button>
+                            <button class="expanded-control-btn" id="btn-expanded-phase3" type="button"
+                                onclick="switchLessonPhase(3)" aria-label="Ir a Fase 3: Resumen para Dictado"
+                                title="Ir a Fase 3: Resumen para Dictado" hidden>F3 ➔</button>
                             <button class="expanded-control-btn expanded-hand-btn" type="button"
                                 onclick="raiseHand()" aria-label="Levantar la mano" title="Levantar la mano">✋</button>
                             <label class="expanded-speed-control" for="speed-range-expanded" title="Velocidad de voz">
@@ -18888,6 +18894,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         let dictRawText = '';
         let dictChunks = [];
+        let dictChunkDisplayMarkup = [];
+        let dictChunkKeyPoints = [];
         let dictIndex = 0;
         let dictStarted = false;
         let dictVisualNotes = [];
@@ -18914,8 +18922,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function updateExpandedClassActions(lesson = getActiveLesson(), course = getActiveCourse()) {
             const gradeButton = document.getElementById('btn-expanded-grade');
             const phaseTwoButton = document.getElementById('btn-expanded-phase2');
+            const phaseThreeButton = document.getElementById('btn-expanded-phase3');
             const phase = lesson?.activePhase || 1;
             const dynamicQuestionOpen = document.getElementById('dynamic-question-drawer')?.classList.contains('open');
+            const gradeDrawerOpen = document.getElementById('grade-drawer')?.classList.contains('open');
             if (gradeButton) {
                 gradeButton.hidden = !lesson || phase !== 2 || course?.courseMode === 'research';
             }
@@ -18927,6 +18937,16 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     classIndex < classBlocks.length ||
                     classPlaying ||
                     Boolean(dynamicQuestionOpen);
+            }
+            if (phaseThreeButton) {
+                phaseThreeButton.hidden = !lesson ||
+                    appMode !== 'class' ||
+                    phase !== 2 ||
+                    !classBlocks.length ||
+                    classIndex < classBlocks.length ||
+                    classPlaying ||
+                    Boolean(dynamicQuestionOpen) ||
+                    Boolean(gradeDrawerOpen);
             }
         }
 
@@ -19067,6 +19087,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 classIndex = 0;
                 dictRawText = '';
                 dictChunks = [];
+                dictChunkDisplayMarkup = [];
+                dictChunkKeyPoints = [];
                 dictIndex = 0;
                 dictStarted = false;
                 dictVisualNotes = [];
@@ -21360,7 +21382,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 document.getElementById('mini-idea-counter').textContent = `Bloque ${current} / ${dictChunks.length}`;
                 document.getElementById('bottom-idea-counter').textContent = `Bloque ${current} de ${dictChunks.length}`;
                 document.getElementById('progress-bar-fill').style.width = `${pct}%`;
-                document.getElementById('mini-idea-preview').textContent = dictChunks[dictIndex] || 'Listo para dictar';
+                document.getElementById('mini-idea-preview').innerHTML = formatDictationInlineMarkup(
+                    dictChunkDisplayMarkup[dictIndex] || dictChunks[dictIndex] || 'Listo para dictar'
+                );
             }
             renderMathSmart(document.getElementById('mini-idea-preview'));
         }
@@ -22253,10 +22277,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         /* DICTADO */
-        function isImportantChunk(text) {
-            return /\*\*[^*]+\*\*|\$[^\$]+\$|^#+\s|importante|regla|clave|definición|principio|teorema/i.test(text);
-        }
-
         function extractDictationVisuals(rawText) {
             dictVisualNotes = [];
             let hasUnclosedVisual = false;
@@ -22290,10 +22310,83 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return /(^|[^\\])\$(?:\$)?/.test(outsideMath);
         }
 
+        function parseDictationInlineMarkup(text) {
+            const source = String(text || '');
+            const runs = [];
+            const colorStack = [];
+            let plainText = '';
+            let boldOpen = false;
+            let cursor = 0;
+            const append = value => {
+                if (!value) return;
+                const color = colorStack.length ? colorStack[colorStack.length - 1] : (boldOpen ? 'AZUL' : '');
+                const start = plainText.length;
+                plainText += value;
+                const end = plainText.length;
+                const previous = runs[runs.length - 1];
+                if (previous && previous.color === color && previous.end === start) {
+                    previous.text += value;
+                    previous.end = end;
+                } else {
+                    runs.push({ text: value, color, start, end });
+                }
+            };
+            const markerPattern = /\[(\/?)(AZUL|ROJO|NEGRO)\]|\*\*/gi;
+            let match;
+            while ((match = markerPattern.exec(source)) !== null) {
+                append(source.slice(cursor, match.index));
+                if (match[2]) {
+                    const color = match[2].toUpperCase();
+                    if (match[1]) {
+                        for (let index = colorStack.length - 1; index >= 0; index--) {
+                            if (colorStack[index] === color) {
+                                colorStack.splice(index, 1);
+                                break;
+                            }
+                        }
+                    } else {
+                        colorStack.push(color);
+                    }
+                } else {
+                    boldOpen = !boldOpen;
+                }
+                cursor = markerPattern.lastIndex;
+            }
+            append(source.slice(cursor));
+            return { text: plainText, runs };
+        }
+
+        function isCompactDictationEmphasis(run) {
+            const wordLimit = run.color === 'AZUL' ? 12 : run.color === 'ROJO' ? 6 : 0;
+            const wordCount = run.text.trim().split(/\s+/).filter(Boolean).length;
+            return wordLimit > 0 && wordCount <= wordLimit;
+        }
+
+        function serializeDictationChunkMarkup(text, runs, start, end) {
+            const parts = [];
+            let cursor = start;
+            runs.forEach(run => {
+                const runStart = Math.max(start, run.start);
+                const runEnd = Math.min(end, run.end);
+                if (runStart >= runEnd) return;
+                if (runStart > cursor) parts.push(text.slice(cursor, runStart));
+                const content = text.slice(runStart, runEnd);
+                const emphaticColor = ['AZUL', 'ROJO'].includes(run.color) && isCompactDictationEmphasis(run)
+                    ? `${run.color}_RESALTADO`
+                    : run.color;
+                parts.push(emphaticColor ? `[${emphaticColor}]${content}[/${emphaticColor}]` : content);
+                cursor = runEnd;
+            });
+            if (cursor < end) parts.push(text.slice(cursor, end));
+            return parts.join('');
+        }
+
         function formatDictationInlineMarkup(text) {
             let html = escapeHtml(String(text || ''));
             html = html
-                .replace(/\[ROJO\]([\s\S]*?)\[\/ROJO\]/gi, '<span class="dict-text-red">$1</span>')
+                .replace(/\[ROJO_RESALTADO\]([\s\S]*?)\[\/ROJO_RESALTADO\]/gi, '<span class="dict-text-red dict-text-highlight">$1</span>')
+                .replace(/\[AZUL_RESALTADO\]([\s\S]*?)\[\/AZUL_RESALTADO\]/gi, '<span class="dict-text-blue dict-text-highlight">$1</span>')
+                .replace(/\[ROJO\]([\s\S]*?)\[\/ROJO\]/gi, '<span class="dict-text-red dict-text-highlight">$1</span>')
                 .replace(/\[AZUL\]([\s\S]*?)\[\/AZUL\]/gi, '<span class="dict-text-blue">$1</span>')
                 .replace(/\[NEGRO\]([\s\S]*?)\[\/NEGRO\]/gi, '<span class="dict-text-black">$1</span>')
                 .replace(/\*\*([^*]+)\*\*/g, '<strong class="dict-text-blue">$1</strong>');
@@ -22336,33 +22429,45 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const size = parseInt(document.getElementById('dict-words-range').value) || 6;
             blocks.forEach(block => {
                 block.chunkIndexes = [];
-                const text = block.text;
-                if (block.kind === 'heading') {
+                const parsed = parseDictationInlineMarkup(block.text);
+                const text = parsed.text;
+                block.text = text;
+                const addChunk = (start, end) => {
+                    let chunkStart = start;
+                    let chunkEnd = end;
+                    while (chunkStart < chunkEnd && /\s/.test(text[chunkStart])) chunkStart++;
+                    while (chunkEnd > chunkStart && /\s/.test(text[chunkEnd - 1])) chunkEnd--;
+                    if (chunkStart >= chunkEnd) return;
                     const chunkIndex = dictChunks.length;
-                    dictChunks.push(text);
+                    dictChunks.push(text.slice(chunkStart, chunkEnd));
+                    dictChunkDisplayMarkup.push(serializeDictationChunkMarkup(text, parsed.runs, chunkStart, chunkEnd));
+                    dictChunkKeyPoints.push(parsed.runs.some(run =>
+                        isCompactDictationEmphasis(run) &&
+                        run.start < chunkEnd &&
+                        run.end > chunkStart
+                    ));
                     block.chunkIndexes.push(chunkIndex);
+                };
+                if (block.kind === 'heading') {
+                    addChunk(0, text.length);
                     return;
                 }
                 if (mode === 'sentence') {
                     const regex = /(?:\$\$[\s\S]+?\$\$|\$[^\$]+?\$|[^.!?;\n])+[.!?;\n]*/g;
                     let match;
                     while ((match = regex.exec(text)) !== null) {
-                        const chunk = match[0].trim();
-                        if (!chunk) continue;
-                        const chunkIndex = dictChunks.length;
-                        dictChunks.push(chunk);
-                        block.chunkIndexes.push(chunkIndex);
+                        addChunk(match.index, match.index + match[0].length);
                     }
                 } else {
                     const tokenRegex = /\$\$[\s\S]+?\$\$|\$[^\$]+?\$|\S+/g;
                     const tokens = [];
                     let match;
-                    while ((match = tokenRegex.exec(text)) !== null) tokens.push(match[0]);
+                    while ((match = tokenRegex.exec(text)) !== null) {
+                        tokens.push({ start: match.index, end: match.index + match[0].length });
+                    }
                     for (let index = 0; index < tokens.length; index += size) {
-                        const chunk = tokens.slice(index, index + size).join(' ');
-                        const chunkIndex = dictChunks.length;
-                        dictChunks.push(chunk);
-                        block.chunkIndexes.push(chunkIndex);
+                        const group = tokens.slice(index, index + size);
+                        addChunk(group[0].start, group[group.length - 1].end);
                     }
                 }
             });
@@ -22373,6 +22478,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const mode = document.getElementById('dict-mode-select').value;
             document.getElementById('dict-words-wrap').style.display = mode === 'words' ? 'inline-block' : 'none';
             dictChunks = [];
+            dictChunkDisplayMarkup = [];
+            dictChunkKeyPoints = [];
             const extracted = extractDictationVisuals(
                 normalizeExternalMathMarkup(dictRawText || '').replace(/\[\[IMAGEN:[^\]]+\]\]/g, '')
             );
@@ -22491,9 +22598,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     if (!visibleIndexes.length) return;
                     const spanParts = visibleIndexes.map(index => {
                         const isAct = dictStarted && index === dictIndex;
-                        const cls = 'dict-chunk-span' + (isAct ? ' active-chunk' : '') + (isImportantChunk(dictChunks[index]) ? ' key-point' : '');
+                        const cls = 'dict-chunk-span' + (isAct ? ' active-chunk' : '');
                         const extractedVoice = extractForeignVoiceTokens(
-                            normalizeExternalMathMarkup(resolveStudentName(dictChunks[index]))
+                            normalizeExternalMathMarkup(resolveStudentName(dictChunkDisplayMarkup[index] || dictChunks[index]))
                         );
                         const formatted = renderForeignVoiceTokens(
                             formatDictationInlineMarkup(extractedVoice.text),
@@ -22545,10 +22652,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const chunk = dictChunks[dictIndex];
             const speakPunct = document.getElementById('dict-speak-punct').checked;
             const processed = textToDictationSpeech(chunk, speakPunct);
-            const important = isImportantChunk(chunk);
+            const important = Boolean(dictChunkKeyPoints[dictIndex]);
 
             const extractedVoice = extractForeignVoiceTokens(
-                normalizeExternalMathMarkup(resolveStudentName(chunk))
+                normalizeExternalMathMarkup(resolveStudentName(dictChunkDisplayMarkup[dictIndex] || chunk))
             );
             focusEl.innerHTML = renderForeignVoiceTokens(
                 formatDictationInlineMarkup(extractedVoice.text),
@@ -22674,6 +22781,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
 
             document.getElementById('grade-drawer').classList.add('open');
+            updateExpandedClassActions(les, getActiveCourse());
             if (isInteractivePhaseTwo) syncAppViewportHeight();
             if (!isPhaseTwo) document.getElementById('grade-answer-input').focus();
         }
@@ -23954,6 +24062,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
             restorePhase2GradeDrawer();
             syncAppViewportHeight();
             cancelCurrentSpeech();
+            updateExpandedClassActions();
         }
 
         function evaluateChallengeOffline() {
@@ -27954,7 +28063,7 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
         const STEP6_OUTPUT_INSTRUCTIONS = `\n\nFormato obligatorio para el Paso 6:
 - Escribe un resumen breve y estructurado para dictado, sin convertirlo en una explicación editorial.
 - Usa títulos Markdown cortos cuando ayuden a reconocer secciones. Usa párrafos separados y palabras centrales marcadas.
-- Marca las palabras o ideas centrales con [AZUL]texto[/AZUL]. Usa [ROJO]texto[/ROJO] solo para conceptos o términos que merezcan mayor énfasis y [NEGRO]texto[/NEGRO] para advertencias importantes.
+- Marca con [AZUL]texto[/AZUL] solo frases breves que expresen una idea central; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] únicamente para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] solo para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.
 - No repitas las instrucciones visuales dentro del texto dictado. Si propones un dibujo, cuadro o esquema, sepáralo al final usando exactamente estos marcadores:
 [[ILUSTRACION]]
 [Escribe instrucciones detalladas y accionables sobre qué dibujar, dónde colocar cada elemento, qué etiquetas escribir, qué flechas o conexiones usar, qué tamaños y formas aplicar, qué resaltar y qué colores emplear para que se vea claro y ordenado. Sugiere una paleta concreta si corresponde. No copies el texto entre corchetes.]
@@ -27967,12 +28076,12 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
                 return `\n\nFormato obligatorio para el Paso 6 en modalidad larga:
 - Redacta un apunte desarrollado para pasarlo en limpio a un cuaderno físico.
 - Usa exactamente una estructura clara con ## para títulos principales, ### para subtemas y párrafos separados. Si una lista corta ayuda a copiar el apunte, usa viñetas, pero conserva frases completas y legibles al dictar.
-- Marca las ideas centrales con [AZUL]texto[/AZUL], los términos que deben destacarse con [ROJO]texto[/ROJO] y las advertencias clave con [NEGRO]texto[/NEGRO]. No colorees todo el párrafo.
+- Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.
 - Desarrolla en orden: título; definición e idea central; explicación paso a paso de los conceptos fundamentales y fórmulas clave; ejemplo o aplicación concreta; y dudas resueltas. Mantén 3 a 5 párrafos continuos fuera de los títulos y usa el nivel seleccionado como orientación flexible.
 - Mantén las fórmulas en LaTeX válido y cerrado, con $...$ en línea o $$...$$ para ecuaciones centradas. Revisa que no queden delimitadores $ sin pareja.
 - Si hace falta una ilustración, después del texto incluye el bloque [[ILUSTRACION]]...[[/ILUSTRACION]] con instrucciones detalladas para dibujar un diagrama, esquema o cuadro comparativo: indica elementos, etiquetas, conexiones, tamaños y una paleta clara. El bloque visual no se dicta ni se repite dentro de los párrafos.`;
             }
-            return `\n\nEscribe un resumen corto estructurado: un título breve opcional con ##, uno o dos párrafos separados y una viñeta corta si ayuda a recordar una lista. Mantén las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas resueltas. Marca las ideas centrales con [AZUL]texto[/AZUL], los términos que deben destacarse con [ROJO]texto[/ROJO] y las advertencias clave con [NEGRO]texto[/NEGRO].${STEP6_OUTPUT_INSTRUCTIONS}`;
+            return `\n\nEscribe un resumen corto estructurado: un título breve opcional con ##, uno o dos párrafos separados y una viñeta corta si ayuda a recordar una lista. Mantén las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas resueltas. Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.${STEP6_OUTPUT_INSTRUCTIONS}`;
         }
 
         function lessonObjectivePromptContext(lesson) {
