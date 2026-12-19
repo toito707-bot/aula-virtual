@@ -11685,7 +11685,7 @@
                             </div>
                             <div class="advisor-plan-field">
                                 <div class="field-help-heading">
-                                    <label for="plan-structure">Estructura</label>
+                                    <label for="plan-structure">Estructura del plan</label>
                                     <button class="field-help-toggle" type="button" aria-label="Ayuda sobre estructura del plan"
                                         aria-expanded="false" aria-controls="plan-structure-help"
                                         onclick="toggleFieldHelp(this)">?</button>
@@ -11700,8 +11700,8 @@
                                     <option value="carrera">Carrera / Licenciatura</option>
                                     <option value="maestria">Maestría / Posgrado</option>
                                 </select>
-                                <small id="plan-structure-hint" style="font-weight:400;">Organiza las etapas del plan; el nivel escolar se indica por separado.</small>
-                                <div id="plan-structure-help" class="field-help-popover" role="tooltip" hidden>Describe el formato general y la secuencia temporal del plan. No sustituye el nivel educativo de referencia.</div>
+                                <small id="plan-structure-hint" style="font-weight:400;">Define el formato y la progresión del plan, por ejemplo, curso, diplomado o carrera.</small>
+                                <div id="plan-structure-help" class="field-help-popover" role="tooltip" hidden>La estructura determina cómo se organiza y desarrolla el plan. El nivel educativo de referencia se usa aparte para orientar las materias propuestas.</div>
                             </div>
                             <label for="plan-duration"><span id="plan-duration-label">Duración / etapas libres</span>
                                 <select id="plan-duration" class="std-select"></select>
@@ -15455,7 +15455,6 @@ ${objectiveHtml}
             document.getElementById('study-plan-room-summary').textContent = [
                 STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                 plan.durationLabel || '',
-                plan.educationLevel ? `Nivel: ${plan.educationLevel}` : '',
                 `${createdCount} de ${planCourses.length} materias creadas`,
             ].filter(Boolean).join(' · ');
             renderStudyPlanRecognitionPanel(plan, completion);
@@ -29998,14 +29997,6 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 const duration = document.createElement('span');
                 duration.textContent = plan.durationLabel || 'Duración flexible';
                 meta.append(structure, duration);
-                if (plan.educationLevel) {
-                    const educationLevel = document.createElement('span');
-                    educationLevel.textContent = `Nivel: ${[
-                        plan.educationLevel,
-                        plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
-                    ].filter(Boolean).join(' — ')}`;
-                    meta.appendChild(educationLevel);
-                }
                 card.appendChild(meta);
                 const status = document.createElement('div');
                 status.className = 'lobby-plan-meta';
@@ -30059,14 +30050,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             content.replaceChildren();
             const overview = document.createElement('div');
             overview.className = 'info-box';
-            const educationLevelLabel = [
-                plan.educationLevel || '',
-                plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
-            ].filter(Boolean).join(' — ');
             overview.textContent = [
                 STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                 plan.durationLabel || 'Duración flexible',
-                educationLevelLabel ? `Nivel de referencia: ${educationLevelLabel}` : '',
                 plan.serialized ? '🔒 Materias seriadas' : '🔓 Materias libres'
             ].filter(Boolean).join(' · ');
             content.appendChild(overview);
@@ -30267,12 +30253,6 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 planMeta.textContent = [
                     STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                     plan.durationLabel || '',
-                    plan.educationLevel
-                        ? `Nivel de referencia: ${[
-                            plan.educationLevel,
-                            plan.educationLevel === 'Otro' ? plan.educationLevelDetail || '' : ''
-                        ].filter(Boolean).join(' — ')}`
-                        : '',
                     plan.serialized ? '🔒 Seriado' : '🔓 Libre'
                 ].filter(Boolean).join(' · ');
                 card.appendChild(planMeta);
