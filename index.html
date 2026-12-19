@@ -12925,6 +12925,48 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
             return `${periodCount} ${unit}${periodCount === 1 ? '' : 's'}${structure === 'curso' ? ' (semanas)' : ['diplomado', 'especializacion'].includes(structure) ? ' (meses)' : ''}`;
         }
 
+        function getStudyPlanDeclaredDuration(plan, structure = plan?.structure) {
+            const config = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
+            const candidates = [
+                Number(plan?.duration),
+                Number.parseInt(String(plan?.durationLabel || ''), 10)
+            ];
+            return candidates.find(value =>
+                Number.isInteger(value) && value >= config.min && value <= config.max
+            ) || 0;
+        }
+
+        function getStudyPlanCoursePeriod(course) {
+            const period = Number(course?.period);
+            if (Number.isInteger(period) && period > 0) return period;
+            const label = `${course?.periodLabel || ''}\n${course?.name || ''}`;
+            const match = label.match(/(?:Semestre|M[oó]dulo|Etapa)\s+(\d+)/i);
+            return match ? Number(match[1]) : 1;
+        }
+
+        function getStudyPlanDurationValue(plan, courses = plan?.courses || [], structure = plan?.structure) {
+            const config = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
+            const declaredDuration = getStudyPlanDeclaredDuration(plan, structure);
+            if (declaredDuration) return declaredDuration;
+
+            const lastAssignedPeriod = Math.max(1, ...courses.map(getStudyPlanCoursePeriod));
+            if (lastAssignedPeriod > 1) {
+                return Math.max(config.min, Math.min(config.max, lastAssignedPeriod));
+            }
+
+            const coursesPerPeriod = {
+                estudio_personal: 3,
+                curso: 6,
+                diplomado: 8,
+                especializacion: 6,
+                carrera_tecnica: 6,
+                carrera: 5,
+                maestria: 4
+            }[structure] || 1;
+            const inferredDuration = Math.ceil(courses.length / coursesPerPeriod) || config.min;
+            return Math.max(config.min, Math.min(config.max, inferredDuration));
+        }
+
         function buildStudyPlanContextForCourse(course) {
             const plan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
                 .find(item => item.id === course?.studyPlanId);
@@ -13255,6 +13297,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             };
         }
 
+        let pendingStudyPlanGroupingMigration = false;
         let notebook = loadNotebookFromBrowser();
         let pendingStudyPlanLink = null;
         let pendingPlanCourseAutoCreate = null;
@@ -13334,6 +13377,21 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     const structure = Object.prototype.hasOwnProperty.call(STUDY_PLAN_STRUCTURES, plan.structure)
                         ? plan.structure
                         : 'estudio_personal';
+                    const planCourses = (Array.isArray(plan.courses) ? plan.courses : [])
+                        .filter(course => course && typeof course === 'object');
+                    const declaredDuration = getStudyPlanDeclaredDuration(plan, structure);
+                    const duration = getStudyPlanDurationValue(plan, planCourses, structure);
+                    const durationLabelCount = Number.parseInt(String(plan.durationLabel || ''), 10);
+                    const isDamagedVulcanologyPlan =
+                        structure === 'carrera' &&
+                        String(plan.goalTopic || '').trim().toLowerCase() === 'vulcanología y sismología' &&
+                        planCourses.length === 40 &&
+                        durationLabelCount === 0;
+                    const collapsedLegacyPeriods = isDamagedVulcanologyPlan &&
+                        !declaredDuration &&
+                        planCourses.length > 1 &&
+                        planCourses.every(course => getStudyPlanCoursePeriod(course) === 1);
+                    if (collapsedLegacyPeriods) pendingStudyPlanGroupingMigration = true;
                     return {
                         id: typeof plan.id === 'string' && plan.id ? plan.id : createUniqueId('study_plan'),
                         goalTopic: typeof plan.goalTopic === 'string' ? plan.goalTopic : '',
@@ -13348,9 +13406,11 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                             : '',
                         practicalUse: typeof plan.practicalUse === 'string' ? plan.practicalUse : '',
                         structure,
-                        durationLabel: typeof plan.durationLabel === 'string' && plan.durationLabel.trim()
+                        duration,
+                        durationLabel: declaredDuration && durationLabelCount === duration &&
+                            typeof plan.durationLabel === 'string' && plan.durationLabel.trim()
                             ? plan.durationLabel
-                            : getStudyPlanDurationLabel(structure, STUDY_PLAN_STRUCTURES[structure].min),
+                            : getStudyPlanDurationLabel(structure, duration),
                         serialized: plan.serialized === true,
                         createdAt: typeof plan.createdAt === 'string' ? plan.createdAt : new Date().toISOString(),
                         completedAt: typeof plan.completedAt === 'string' ? plan.completedAt : '',
@@ -13375,35 +13435,33 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                             }
                             : null,
                         summary: typeof plan.summary === 'string' ? plan.summary : '',
-                        courses: (Array.isArray(plan.courses) ? plan.courses : [])
-                            .filter(course => course && typeof course === 'object')
-                            .map(course => {
-                                const normalizedPeriod = Number(course.period);
-                                const period = Number.isInteger(normalizedPeriod) && normalizedPeriod > 0
-                                    ? normalizedPeriod
-                                    : 1;
-                                return {
-                                    name: typeof course.name === 'string' ? cleanStudyPlanCourseName(course.name) : '',
-                                    courseMode: course.courseMode === 'research' ? 'research' : 'standard',
-                                    level: typeof course.level === 'string' ? course.level : '',
-                                    levelDetail: typeof course.levelDetail === 'string' ? course.levelDetail : '',
-                                    targetLanguage: typeof course.targetLanguage === 'string' ? course.targetLanguage : '',
-                                    learningStyle: typeof course.learningStyle === 'string' ? course.learningStyle : '',
-                                    scope: typeof course.scope === 'string' ? course.scope : '',
-                                    prerequisites: typeof course.prerequisites === 'string' ? course.prerequisites : '',
-                                    outcomes: typeof course.outcomes === 'string' ? course.outcomes : '',
-                                    progression: typeof course.progression === 'string' ? course.progression : '',
-                                    rationale: typeof course.rationale === 'string' ? course.rationale : '',
-                                    period,
-                                    periodLabel: typeof course.periodLabel === 'string' && course.periodLabel
-                                        ? course.periodLabel
-                                        : getStudyPlanPeriodLabel(structure, period),
-                                    prerequisiteCourseName: plan.serialized === true && typeof course.prerequisiteCourseName === 'string'
-                                        ? course.prerequisiteCourseName
-                                        : '',
-                                    createdCourseId: typeof course.createdCourseId === 'string' ? course.createdCourseId : ''
-                                };
-                            })
+                        courses: planCourses.map((course, index) => {
+                            const period = collapsedLegacyPeriods
+                                ? Math.floor(index * duration / planCourses.length) + 1
+                                : getStudyPlanCoursePeriod(course);
+                            return {
+                                name: typeof course.name === 'string' ? cleanStudyPlanCourseName(course.name) : '',
+                                courseMode: course.courseMode === 'research' ? 'research' : 'standard',
+                                level: typeof course.level === 'string' ? course.level : '',
+                                levelDetail: typeof course.levelDetail === 'string' ? course.levelDetail : '',
+                                targetLanguage: typeof course.targetLanguage === 'string' ? course.targetLanguage : '',
+                                learningStyle: typeof course.learningStyle === 'string' ? course.learningStyle : '',
+                                scope: typeof course.scope === 'string' ? course.scope : '',
+                                prerequisites: typeof course.prerequisites === 'string' ? course.prerequisites : '',
+                                outcomes: typeof course.outcomes === 'string' ? course.outcomes : '',
+                                progression: typeof course.progression === 'string' ? course.progression : '',
+                                rationale: typeof course.rationale === 'string' ? course.rationale : '',
+                                period,
+                                periodLabel: !collapsedLegacyPeriods &&
+                                    typeof course.periodLabel === 'string' && course.periodLabel
+                                    ? course.periodLabel
+                                    : getStudyPlanPeriodLabel(structure, period),
+                                prerequisiteCourseName: plan.serialized === true && typeof course.prerequisiteCourseName === 'string'
+                                    ? course.prerequisiteCourseName
+                                    : '',
+                                createdCourseId: typeof course.createdCourseId === 'string' ? course.createdCourseId : ''
+                            };
+                        })
                     };
                 });
             Object.keys(profileDefaults).forEach(key => {
@@ -13611,6 +13669,14 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 });
                 normalizeCourseHierarchy(course);
             });
+            if (pendingStudyPlanGroupingMigration) {
+                data.studyPlans.forEach(plan => {
+                    plan.courses.forEach(item => {
+                        const linkedCourse = data.courses.find(course => course.id === item.createdCourseId);
+                        if (linkedCourse) linkedCourse.studyPlanPeriodLabel = item.periodLabel;
+                    });
+                });
+            }
             data.introducedTeacherKeys = Array.from(introducedTeachers);
             data.version = 14;
             return data;
@@ -13630,6 +13696,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 console.warn('Aviso almacenamiento local:', e);
                 return false;
             }
+            pendingStudyPlanGroupingMigration = false;
             if (markFileDirty) {
                 unsavedFileChanges = true;
                 updateSaveButtonState();
@@ -15375,6 +15442,9 @@ ${objectiveHtml}
             if (updateStudyPlanCompletionMetadata()) saveNotebookToBrowser(true);
             const completion = getStudyPlanCompletionData(plan);
             linkUnassignedStudyPlanCoursesByName();
+            if (pendingStudyPlanGroupingMigration && !isAdminInspecting && !saveNotebookToBrowser(true)) {
+                setStudyPlanStatus('El plan se agrupó en esta sesión, pero no se pudo guardar la corrección en el navegador.', true);
+            }
             activeStudyPlanRoomId = planId;
             const periodCount = getStudyPlanPeriodCount(plan);
             activeStudyPlanPeriod = Math.min(periodCount, Math.max(1, Number(period) || 1));
@@ -29036,7 +29106,9 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             document.getElementById('plan-use').value = plan.practicalUse || '';
             document.getElementById('plan-serialized').checked = plan.serialized === true;
             updateStudyPlanDurationOptions();
-            document.getElementById('plan-duration').value = String(plan.duration || 1);
+            document.getElementById('plan-duration').value = String(
+                getStudyPlanDurationValue(plan, plan.courses || [], plan.structure)
+            );
             if (plan.specialization) {
                 document.getElementById('plan-specialization-source').value = plan.specialization.source || 'manual';
                 document.getElementById('plan-specialization-previous-title').value = plan.specialization.previousTitle || '';
@@ -29068,6 +29140,32 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 if (interview.educationLevel === 'Otro' && !interview.educationLevelDetail) {
                     throw new Error('Especifica el detalle del nivel educativo.');
                 }
+                const planCourses = Array.isArray(plan.courses) ? plan.courses : [];
+                const lastAssignedPeriod = Math.max(1, ...planCourses.map(getStudyPlanCoursePeriod));
+                if (lastAssignedPeriod > interview.duration) {
+                    throw new Error(
+                        `No se puede reducir la duración a ${interview.duration} periodos: ` +
+                        `hay materias asignadas hasta el periodo ${lastAssignedPeriod}. ` +
+                        'No se modificó el plan ni sus materias.'
+                    );
+                }
+                const planIndex = notebook.studyPlans.indexOf(plan);
+                const previousPlan = JSON.parse(JSON.stringify(plan));
+                const previousStructure = plan.structure;
+                const linkedCourseSnapshots = new Map();
+                planCourses.forEach(item => {
+                    const linkedCourse = item.createdCourseId
+                        ? notebook.courses.find(course => course.id === item.createdCourseId)
+                        : null;
+                    if (linkedCourse && !linkedCourseSnapshots.has(linkedCourse)) {
+                        linkedCourseSnapshots.set(linkedCourse, {
+                            level: linkedCourse.level,
+                            levelDetail: linkedCourse.levelDetail,
+                            studyPlanPeriodLabel: linkedCourse.studyPlanPeriodLabel,
+                            programType: linkedCourse.programType
+                        });
+                    }
+                });
                 plan.goalTopic = interview.goalTopic;
                 plan.currentKnowledge = interview.currentKnowledge;
                 plan.targetDepth = interview.targetDepth;
@@ -29080,10 +29178,14 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 plan.specialization = interview.specialization;
                 plan.serialized = interview.serialized;
 
-                const applyCommonLevel = Boolean(plan.educationLevel);
-                (Array.isArray(plan.courses) ? plan.courses : []).forEach(item => {
-                    item.period = Math.max(1, Math.min(plan.duration, Number(item.period) || 1));
-                    item.periodLabel = getStudyPlanPeriodLabel(plan.structure, item.period);
+                const applyCommonLevel = Boolean(plan.educationLevel) &&
+                    (previousPlan.educationLevel !== plan.educationLevel ||
+                        previousPlan.educationLevelDetail !== plan.educationLevelDetail);
+                planCourses.forEach(item => {
+                    item.periodLabel = getStudyPlanPeriodLabel(
+                        plan.structure,
+                        getStudyPlanCoursePeriod(item)
+                    );
                     if (applyCommonLevel) {
                         item.level = plan.educationLevel;
                         item.levelDetail = plan.educationLevel === 'Otro'
@@ -29101,15 +29203,19 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                     }
                     if (linkedCourse) {
                         linkedCourse.studyPlanPeriodLabel = item.periodLabel;
-                        linkedCourse.programType = ['carrera_tecnica', 'carrera'].includes(plan.structure)
-                            ? 'Materia Universitaria Semestral (30 a 45 clases)'
-                            : ['diplomado', 'maestria', 'especializacion'].includes(plan.structure)
-                                ? 'Diplomado / Especialización profesional (18 a 28 clases)'
-                                : linkedCourse.programType;
+                        if (previousStructure !== plan.structure) {
+                            linkedCourse.programType = ['carrera_tecnica', 'carrera'].includes(plan.structure)
+                                ? 'Materia Universitaria Semestral (30 a 45 clases)'
+                                : ['diplomado', 'maestria', 'especializacion'].includes(plan.structure)
+                                    ? 'Diplomado / Especialización profesional (18 a 28 clases)'
+                                    : linkedCourse.programType;
+                        }
                     }
                 });
 
                 if (!saveNotebookToBrowser(true)) {
+                    notebook.studyPlans[planIndex] = previousPlan;
+                    linkedCourseSnapshots.forEach((snapshot, course) => Object.assign(course, snapshot));
                     throw new Error('No se pudieron guardar los cambios del plan en el navegador.');
                 }
                 renderSavedStudyPlans();
@@ -29133,6 +29239,10 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                     : 'Escribe el tema o proyecto que quieres dominar.');
             }
             const duration = Number(document.getElementById('plan-duration').value);
+            const durationConfig = STUDY_PLAN_STRUCTURES[structure] || STUDY_PLAN_STRUCTURES.estudio_personal;
+            if (!Number.isInteger(duration) || duration < durationConfig.min || duration > durationConfig.max) {
+                throw new Error('Selecciona una duración válida para la estructura del Plan de Estudio.');
+            }
             const educationLevel = document.getElementById('plan-education-level').value;
             const educationLevelDetail = document.getElementById('plan-education-level-detail').value.trim();
             if (educationLevel && !COURSE_EDUCATION_LEVELS.includes(educationLevel)) {
@@ -29245,6 +29355,7 @@ Duración / periodos: ${interview.durationLabel}
 ${specializationInstruction}
 Materias seriadas: ${interview.serialized ? 'Sí' : 'No'}
 ${serializationInstruction}
+AGRUPACIÓN OBLIGATORIA: asigna cada materia al semestre, módulo o etapa en que corresponde usando "period" y "periodLabel". Distribuye la progresión entre los periodos; no coloques todas las materias en el periodo 1 ni entregues un único grupo cuando la duración y la carga requieran varios. Mantén juntas en el mismo periodo solo las materias que pedagógicamente correspondan.
 MATERIAS DE INVESTIGACIÓN: ${researchInstruction} REGLA OBLIGATORIA: las materias con "courseMode":"research" NUNCA pueden aparecer antes del último periodo; solo se permiten en el periodo ${interview.duration} (period === interview.duration). En ese último periodo se permite un máximo de 2 materias research, nunca más de 2. Cualquier materia metodológica o de laboratorio de periodos intermedios debe llevar "courseMode":"standard". En Cursos y Estudio personal solo incluye research si el estudiante lo solicitó expresamente, y únicamente en el último periodo. Todas las demás materias deben llevar "courseMode":"standard".
 ${courseLoadInstruction}
 
@@ -29426,6 +29537,28 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     createdCourseId: ''
                 };
             });
+            const maxCoursesPerPeriod = {
+                carrera_tecnica: 6,
+                carrera: 6,
+                maestria: 4
+            }[interview?.structure];
+            if (maxCoursesPerPeriod) {
+                const courseCountsByPeriod = new Map();
+                courses.forEach(course => {
+                    courseCountsByPeriod.set(
+                        course.period,
+                        (courseCountsByPeriod.get(course.period) || 0) + 1
+                    );
+                });
+                courseCountsByPeriod.forEach((count, period) => {
+                    if (count > maxCoursesPerPeriod) {
+                        throw new Error(
+                            `${getStudyPlanPeriodLabel(interview.structure, period)} tiene ${count} materias. ` +
+                            `Distribúyelas en otros semestres (máximo ${maxCoursesPerPeriod} por semestre).`
+                        );
+                    }
+                });
+            }
             if (interview?.serialized) {
                 courses.forEach(course => {
                     if (!course.prerequisiteCourseName) return;
@@ -29694,10 +29827,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         }
 
         function getStudyPlanPeriodCount(plan) {
-            const durationCount = parseInt(String(plan.durationLabel || ''), 10);
-            const courseCount = Math.max(1, ...(plan.courses || []).map(item =>
-                Number.isInteger(item.period) && item.period > 0 ? item.period : 1
-            ));
+            const courses = Array.isArray(plan.courses) ? plan.courses : [];
+            const durationCount = getStudyPlanDurationValue(plan, courses, plan.structure);
+            const courseCount = Math.max(1, ...courses.map(getStudyPlanCoursePeriod));
             return Math.min(20, Math.max(Number.isInteger(durationCount) ? durationCount : 1, courseCount));
         }
 
