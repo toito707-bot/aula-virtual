@@ -21343,8 +21343,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function splitFinalResearchSection(rawText) {
-            const source = String(rawText || '');
-            const headingPattern = /^[ \t]{0,3}(?:#{1,6}[ \t]*)?(?:\*\*|__)?Para profundizar y seguir investigando(?:\*\*|__)?[ \t]*:?[ \t]*$/im;
+            const source = String(rawText || '').replace(/\r\n?/g, '\n').replace(/\uFEFF/g, '');
+            const headingPattern = /^[ \t]{0,3}(?:#{1,6}[ \t]*)?(?:\*\*|__)?[ \t]*(?:para\s+profundizar(?:\s+y\s+seguir\s+investigando)?|para\s+saber\s+m[aá]s|para\s+aprender\s+m[aá]s|para\s+investigar\s+m[aá]s|para\s+seguir\s+(?:investigando|explorando)|seguir\s+investigando)(?:\*\*|__)?[ \t]*:?[ \t]*$/im;
             const heading = headingPattern.exec(source);
             if (!heading) return { playbackText: source, researchText: '' };
 
