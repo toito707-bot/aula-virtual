@@ -18736,7 +18736,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let activeStudyPlanPeriod = 1;
         let returnToStudyPlanRoomId = '';
         let returnToStudyPlanPeriod = 1;
-        let writeMode = 'live';
+        let classWriteMode = 'live';
+        let dictationWriteMode = 'all';
         let boardFontSize = 1.08;
 
         let classRawText = '';
@@ -18944,7 +18945,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (teacherAtBoard && classroomEntered) teacherFrontLessonId = lessonIdentity;
             const phase = les.activePhase || 1;
             dictRawText = les.phase3 || '';
-            if (phase === 3) writeMode = 'all';
             prepareDictationChunks();
 
             if (phase === 3) {
@@ -21241,7 +21241,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 board._renderedClassBlocks.length === classBlocks.length &&
                 board._renderedClassBlocks.every((block, index) => block === classBlocks[index]);
             const renderedBlockElements = board.querySelectorAll('.chalk-block');
-            if (writeMode !== 'live' && lessonForRender && board._renderedClassPhase === phaseForRender &&
+            if (classWriteMode !== 'live' && lessonForRender && board._renderedClassPhase === phaseForRender &&
                 unchangedBlocks && renderedBlockElements.length === classBlocks.length) {
                 renderedBlockElements.forEach((block, index) => {
                     block.querySelectorAll('.chalk-cursor').forEach(cursor => cursor.remove());
@@ -21293,7 +21293,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
 
-            const limit = writeMode === 'live' ? Math.max(1, classIndex + 1) : classBlocks.length;
+            const limit = classWriteMode === 'live' ? Math.max(1, classIndex + 1) : classBlocks.length;
             let activeElement = null;
 
             for (let i = 0; i < limit && i < classBlocks.length; i++) {
@@ -21334,7 +21334,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             renderLessonVisualResources(board, les, { generation: resourceGeneration });
 
             if (activeElement) {
-                if (animateActive && writeMode === 'live' && lastAnimatedBlockIndex !== classIndex) {
+                if (animateActive && classWriteMode === 'live' && lastAnimatedBlockIndex !== classIndex) {
                     lastAnimatedBlockIndex = classIndex;
                     animateChalkWriting(activeElement);
                 } else {
@@ -22269,8 +22269,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
 
             const countToShow = !dictStarted
-                ? (writeMode === 'all' ? dictChunks.length : 0)
-                : (writeMode === 'live' ? Math.min(dictIndex + 1, dictChunks.length) : dictChunks.length);
+                ? (dictationWriteMode === 'all' ? dictChunks.length : 0)
+                : (dictationWriteMode === 'live' ? Math.min(dictIndex + 1, dictChunks.length) : dictChunks.length);
 
             if (countToShow === 0) {
                 board.innerHTML = `<div style="opacity:0.82; text-align:center; padding-top:34px;">
@@ -24989,6 +24989,9 @@ Reglas estrictas:
             document.getElementById('tab-dictation').classList.toggle('active', mode === 'dictation');
             document.getElementById('controls-class').style.display = mode === 'class' ? 'flex' : 'none';
             document.getElementById('controls-dictation').style.display = mode === 'dictation' ? 'flex' : 'none';
+            const writeMode = mode === 'class' ? classWriteMode : dictationWriteMode;
+            document.getElementById('btn-write-live').classList.toggle('active', writeMode === 'live');
+            document.getElementById('btn-write-all').classList.toggle('active', writeMode === 'all');
         }
 
         function switchAppMode(mode) {
@@ -24996,7 +24999,7 @@ Reglas estrictas:
             if (!les) return;
             if (mode === 'dictation') {
                 les.activePhase = 3;
-                writeMode = 'all';
+                dictationWriteMode = 'all';
             } else if (les.activePhase === 3) {
                 les.activePhase = 1;
             }
@@ -25005,7 +25008,8 @@ Reglas estrictas:
         }
 
         function setWriteMode(mode) {
-            writeMode = mode;
+            if (appMode === 'class') classWriteMode = mode;
+            else dictationWriteMode = mode;
             document.getElementById('btn-write-live').classList.toggle('active', mode === 'live');
             document.getElementById('btn-write-all').classList.toggle('active', mode === 'all');
             if (appMode === 'class') renderClassBoard(false);
