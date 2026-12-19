@@ -392,9 +392,7 @@
         body.expanded-cinema .lesson-context,
         body.expanded-cinema .doubts-summary-banner,
         body.expanded-cinema .bottom-bar,
-        body.expanded-cinema #contextual-next-action-btn,
-        body.expanded-cinema #backpack-toggle,
-        body.expanded-cinema #mobile-hand-toggle {
+        body.expanded-cinema #contextual-next-action-btn {
             display: none !important;
         }
 
@@ -438,6 +436,10 @@
             color: #e2e8f0;
             font-size: 0.82rem;
             cursor: pointer;
+        }
+
+        .expanded-control-btn[hidden] {
+            display: none !important;
         }
 
         .expanded-control-btn:hover {
@@ -1714,6 +1716,16 @@
             border-left: 4px solid transparent;
             transition: background 0.2s, border-color 0.2s;
             cursor: pointer;
+        }
+
+        .chalk-final-research-section {
+            margin: 20px 14px 14px;
+            padding: 14px 14px 6px;
+            border-top: 1px solid rgba(226, 232, 240, 0.3);
+        }
+
+        .chalk-final-research-block {
+            margin-bottom: 8px;
         }
 
         .lang-audio-chip {
@@ -5918,6 +5930,9 @@
             gap: 26px;
             overflow-x: auto;
             overflow-y: hidden;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x pinch-zoom;
+            overscroll-behavior-x: contain;
             scroll-snap-type: x proximity;
             scrollbar-width: thin;
             scrollbar-color: #a77b54 #e8ddc8;
@@ -8420,6 +8435,36 @@
             }
         }
 
+        @media (min-width: 760px) and (max-width: 1360px) and (min-height: 560px) and (orientation: landscape) {
+            .subject-lobby {
+                gap: 8px;
+                padding: 8px clamp(12px, 3vw, 36px);
+            }
+
+            .lobby-navigation-row {
+                grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+                gap: 10px;
+            }
+
+            .lobby-direction-block {
+                gap: 8px;
+                padding: 40px 8px 10px;
+            }
+
+            .lobby-corridor-stage .lobby-corridor {
+                padding-inline: 18px;
+            }
+
+            .lobby-corridor-controls .btn {
+                min-width: 104px;
+                min-height: 40px;
+            }
+
+            .lobby-hint {
+                font-size: .75rem;
+            }
+        }
+
         @media (max-width: 620px) {
             .subject-lobby {
                 gap: 7px;
@@ -8663,6 +8708,21 @@
                 grid-template-rows: 180px minmax(360px, 1fr);
             }
         }
+
+        body.expanded-cinema #backpack-toggle,
+        body.expanded-cinema #mobile-hand-toggle {
+            display: flex !important;
+        }
+
+        body.expanded-cinema #mobile-hand-toggle {
+            top: calc(50% + 42px);
+            right: 12px;
+            transform: none;
+        }
+
+        body.expanded-cinema .expanded-hand-btn {
+            display: none !important;
+        }
     </style>
 </head>
 
@@ -8735,8 +8795,8 @@
                 <div class="lobby-corridor" id="subject-doors" aria-label="Puertas de materias"></div>
             </div>
         </div>
-        <div class="lobby-hint">Cada salón conserva su profesor y su número. Dentro puedes organizar unidades,
-            subunidades y clases.</div>
+        <div class="lobby-hint">Desliza horizontalmente las puertas de materias o usa los botones del pasillo para recorrerlas.
+            Cada salón conserva su profesor, número y organización.</div>
     </main>
 
     <main class="study-plan-room" id="study-plan-room" tabindex="-1" aria-label="Plan de Estudio" aria-hidden="true">
@@ -10017,6 +10077,9 @@
                                 title="Responder el reto de Fase 2" hidden>📝 Reto</button>
                             <button class="expanded-control-btn" type="button" onclick="navigateExpandedBlock(1)"
                                 aria-label="Bloque siguiente" title="Bloque siguiente">⏭</button>
+                            <button class="expanded-control-btn" id="btn-expanded-phase2" type="button"
+                                onclick="switchLessonPhase(2)" aria-label="Ir a Fase 2: Síntesis y reto"
+                                title="Ir a Fase 2: Síntesis y reto" hidden>F2 ➔</button>
                             <button class="expanded-control-btn expanded-hand-btn" type="button"
                                 onclick="raiseHand()" aria-label="Levantar la mano" title="Levantar la mano">✋</button>
                             <label class="expanded-speed-control" for="speed-range-expanded" title="Velocidad de voz">
@@ -18812,6 +18875,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         let classRawText = '';
         let classBlocks = [];
+        let classResearchBlocks = [];
         let classIndex = 0;
         let classPlaying = false;
         let classHasStarted = false;
@@ -18846,6 +18910,25 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let isStudentProfileRequired = false;
         let mouthInterval = null;
         let gazeInterval = null;
+
+        function updateExpandedClassActions(lesson = getActiveLesson(), course = getActiveCourse()) {
+            const gradeButton = document.getElementById('btn-expanded-grade');
+            const phaseTwoButton = document.getElementById('btn-expanded-phase2');
+            const phase = lesson?.activePhase || 1;
+            const dynamicQuestionOpen = document.getElementById('dynamic-question-drawer')?.classList.contains('open');
+            if (gradeButton) {
+                gradeButton.hidden = !lesson || phase !== 2 || course?.courseMode === 'research';
+            }
+            if (phaseTwoButton) {
+                phaseTwoButton.hidden = !lesson ||
+                    appMode !== 'class' ||
+                    phase !== 1 ||
+                    !classBlocks.length ||
+                    classIndex < classBlocks.length ||
+                    classPlaying ||
+                    Boolean(dynamicQuestionOpen);
+            }
+        }
 
         function initializeLessonContextDisclosure() {
             const details = document.getElementById('lesson-context');
@@ -18887,6 +18970,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 });
                 document.getElementById('btn-class-play').disabled = true;
                 document.getElementById('btn-expanded-grade').hidden = true;
+                document.getElementById('btn-expanded-phase2').hidden = true;
                 document.getElementById('btn-renew-phase2-challenge').hidden = true;
                 document.getElementById('doubts-count-chip').textContent = '0';
                 document.getElementById('banner-doubts-num').textContent = '0';
@@ -18931,8 +19015,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('ptab-1').classList.toggle('active', phase === 1);
             document.getElementById('ptab-2').classList.toggle('active', phase === 2);
             document.getElementById('ptab-3').classList.toggle('active', phase === 3);
-            document.getElementById('btn-expanded-grade').hidden =
-                phase !== 2 || c.courseMode === 'research';
+            updateExpandedClassActions(les, c);
             document.getElementById('btn-renew-phase2-challenge').hidden =
                 phase !== 2 || c.courseMode === 'research';
 
@@ -19025,7 +19108,14 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 appMode = 'class';
                 applyModeVisuals('class');
                 classRawText = phase === 1 ? (les.phase1 || '') : getPhase2NarrativeText(les.phase2 || '');
-                classBlocks = parseClassBlocks(classRawText);
+                classResearchBlocks = [];
+                let playbackText = classRawText;
+                if (phase === 1) {
+                    const splitContent = splitFinalResearchSection(classRawText);
+                    playbackText = splitContent.playbackText;
+                    classResearchBlocks = parseClassBlocks(splitContent.researchText);
+                }
+                classBlocks = parseClassBlocks(playbackText);
                 classIndex = (phase === 1 && les.savedBlockIndex < classBlocks.length) ? (les.savedBlockIndex || 0) : 0;
                 if (classIndex > 0 && classIndex < classBlocks.length) {
                     classHasStarted = true;
@@ -21230,6 +21320,24 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return blocks;
         }
 
+        function splitFinalResearchSection(rawText) {
+            const source = String(rawText || '');
+            const headingPattern = /^[ \t]{0,3}(?:#{1,6}[ \t]*)?(?:\*\*|__)?Para profundizar y seguir investigando(?:\*\*|__)?[ \t]*:?[ \t]*$/im;
+            const heading = headingPattern.exec(source);
+            if (!heading) return { playbackText: source, researchText: '' };
+
+            const sectionStart = heading.index;
+            const tailStart = sectionStart + heading[0].length;
+            const tail = source.slice(tailStart);
+            const nextSectionPattern = /^[ \t]*(?:\[BANCO_DINAMICO\]|#{1,6}[ \t]*(?:preguntas?\s+sorpresa|preguntas?\s+din[aá]micas|banco\s+din[aá]mico)\b)/im;
+            const nextSection = nextSectionPattern.exec(tail);
+            const sectionEnd = nextSection ? tailStart + nextSection.index : source.length;
+            return {
+                playbackText: `${source.slice(0, sectionStart)}${source.slice(sectionEnd)}`.trim(),
+                researchText: source.slice(sectionStart, sectionEnd).trim()
+            };
+        }
+
         function updateProgressUI() {
             if (appMode === 'class') {
                 const total = classBlocks.length || 1;
@@ -21308,9 +21416,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 phaseForRender === 1 ? (classBlocks[classIndex] || '') : '',
                 lessonForRender
             );
+            const shouldShowResearchSection = phaseForRender === 1 &&
+                classIndex >= classBlocks.length &&
+                classResearchBlocks.length > 0;
             const unchangedBlocks = board._renderedClassBlocks &&
                 board._renderedClassBlocks.length === classBlocks.length &&
-                board._renderedClassBlocks.every((block, index) => block === classBlocks[index]);
+                board._renderedClassBlocks.every((block, index) => block === classBlocks[index]) &&
+                Boolean(board.querySelector('.chalk-final-research-section')) === shouldShowResearchSection;
             const renderedBlockElements = board.querySelectorAll('.chalk-block');
             if (classWriteMode !== 'live' && lessonForRender && board._renderedClassPhase === phaseForRender &&
                 unchangedBlocks && renderedBlockElements.length === classBlocks.length) {
@@ -21350,7 +21462,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             const phase = les.activePhase || 1;
 
-            if (!classBlocks.length) {
+            if (!classBlocks.length && !shouldShowResearchSection) {
                 const phaseLabel = phase === 1 ? 'Fase 1 (Clase Magistral)' : 'Fase 2 (Síntesis y Ejercicio)';
                 board.innerHTML = `<div style="opacity:0.84; text-align:center; padding:42px 20px;">
                     <div style="font-size:1.2rem; font-weight:700; margin-bottom:8px;">📌 ${phaseLabel} aún está vacía en "${escapeHtml(les.title)}"</div>
@@ -21404,6 +21516,25 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             renderMathSmart(board);
             renderLessonVisualResources(board, les, { generation: resourceGeneration });
 
+            let firstResearchBlock = null;
+            if (shouldShowResearchSection) {
+                const section = document.createElement('section');
+                section.className = 'chalk-final-research-section';
+                section.setAttribute('aria-label', 'Para profundizar y seguir investigando');
+                classResearchBlocks.forEach((text, index) => {
+                    const block = document.createElement('div');
+                    block.className = 'chalk-final-research-block';
+                    block.innerHTML = formatMarkdownLine(
+                        normalizeExternalMathMarkup(resolveStudentName(text)),
+                        true
+                    );
+                    section.appendChild(block);
+                    if (index === 0) firstResearchBlock = block;
+                });
+                board.appendChild(section);
+                renderMathSmart(section);
+            }
+
             if (activeElement) {
                 if (animateActive && classWriteMode === 'live' && lastAnimatedBlockIndex !== classIndex) {
                     lastAnimatedBlockIndex = classIndex;
@@ -21412,6 +21543,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     appendStaticChalkCursor(activeElement);
                 }
                 scrollBoardToActiveBlock(board, activeElement);
+            } else if (firstResearchBlock) {
+                scrollBoardToActiveBlock(board, firstResearchBlock);
             }
 
             if (phase === 1) {
@@ -21910,6 +22043,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 ? (synth.paused ? 'Reanudar dictado' : synth.speaking ? 'Pausar dictado' : dictStarted ? 'Continuar dictado' : 'Iniciar dictado')
                 : (classPlaying ? 'Pausar clase' : (classIsPaused || currentDynamicQuestion ? 'Reanudar clase' : 'Iniciar clase'));
             if (expandedPlayButton) setExpandedPlayButton(expandedIsPlaying, expandedPlayLabel);
+            updateExpandedClassActions();
         }
 
         function navigateExpandedBlock(delta) {
@@ -21973,12 +22107,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 classPlaying = false;
                 classIsPaused = false;
                 if (!classroomEntered) hideTeacherAtBoard();
+                const les = getActiveLesson();
+                const phase = les?.activePhase || 1;
+                if (phase === 1 && classResearchBlocks.length) renderClassBoard(false);
                 updatePlayButtons();
                 updateProgressUI();
-                const les = getActiveLesson();
-                const phase = les.activePhase || 1;
                 if (phase === 1) {
-                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Pasa a Fase 2 (Reto) o levanta la mano';
+                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
                 } else {
                     document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Responde el cuestionario para revisar cómo vas.';
                     if (phase === 2 && getActiveCourse()?.courseMode !== 'research' && parsePhase2Challenge(les).length) {
@@ -31461,13 +31596,14 @@ EXPLICACIONES:
                 classPlaying = false;
                 classIsPaused = false;
                 if (!classroomEntered) hideTeacherAtBoard();
+                const lesson = getActiveLesson();
+                const lessonPhase = lesson?.activePhase || 1;
+                if (lessonPhase === 1 && classResearchBlocks.length) renderClassBoard(false);
                 updatePlayButtons();
                 updateProgressUI();
-                const lesson = getActiveLesson();
-                const lessonPhase = lesson.activePhase || 1;
                 if (lessonPhase === 1) {
-                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Pasa a Fase 2 (Reto) o levanta la mano';
-                    showContextualNextAction('⚡ Ir a Fase 2: Reto ➔', 'phase2');
+                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
+                    showContextualNextAction('⚡ Ir a Fase 2: Síntesis y reto ➔', 'phase2');
                 } else if (lessonPhase === 2) {
                     document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Responde el cuestionario para revisar cómo vas.';
                     if (getActiveCourse()?.courseMode !== 'research' && parsePhase2Challenge(lesson).length) {
