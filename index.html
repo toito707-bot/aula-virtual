@@ -10238,6 +10238,211 @@
     font-size: 0.7rem;
   }
 }
+
+#subject-lobby .subject-door,
+#subject-lobby .director-entry-door,
+#subject-lobby .lobby-direction-door,
+#subject-lobby .library-door,
+#subject-lobby .lobby-library-door,
+#subject-lobby .study-plan-entry-door,
+#study-plan-course-doors .study-plan-course-door {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-color: transparent !important;
+  background-size: 138% 108% !important;
+  background-position: center center !important;
+  padding: 0 22px 26px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+#subject-lobby .subject-door::before,
+#study-plan-course-doors .study-plan-course-door::before {
+  display: none !important;
+  content: none !important;
+}
+
+#subject-lobby .subject-door *,
+#study-plan-course-doors .study-plan-course-door * {
+  max-width: 88% !important;
+  width: auto !important;
+  box-sizing: border-box;
+}
+
+#subject-lobby .door-room-number,
+#study-plan-course-doors .door-room-number {
+  font-size: 0.65rem !important;
+  padding: 3px 8px !important;
+  line-height: 1.15;
+  text-align: center;
+}
+
+#subject-lobby .door-subject-name,
+#study-plan-course-doors .door-subject-name {
+  font-size: 0.72rem !important;
+  padding: 5px 8px !important;
+  line-height: 1.2;
+  text-align: center;
+}
+
+#subject-lobby .door-study-plan,
+#subject-lobby .door-teacher-label,
+#study-plan-course-doors .door-study-plan,
+#study-plan-course-doors .door-teacher-label,
+#study-plan-course-doors .plan-viewer-lock {
+  font-size: 0.64rem !important;
+  padding: 4px 7px !important;
+  line-height: 1.2;
+  text-align: center;
+}
+
+#subject-lobby .door-teacher-label select,
+#study-plan-course-doors .door-teacher-label select,
+#subject-lobby .door-enter-btn,
+#study-plan-course-doors .door-enter-btn,
+#study-plan-course-doors .plan-viewer-lock {
+  font-size: 0.68rem !important;
+  padding: 5px 10px !important;
+  width: 86% !important;
+  margin: 2px auto 0 !important;
+}
+
+#subject-lobby .door-enter-btn,
+#study-plan-course-doors .door-enter-btn,
+#subject-lobby .door-teacher-label select,
+#study-plan-course-doors .door-teacher-label select {
+  align-self: center !important;
+}
+
+#subject-lobby #lobby-plans-corkboard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher {
+  align-items: center;
+  justify-content: center;
+  margin: auto;
+  max-width: 84%;
+}
+
+#subject-doors,
+#study-plan-course-doors {
+  scrollbar-width: none;
+}
+
+#subject-doors::-webkit-scrollbar,
+#study-plan-course-doors::-webkit-scrollbar {
+  display: none;
+}
+
+#subject-lobby .lobby-corridor-controls {
+  gap: 12px;
+}
+
+#subject-lobby .lobby-corridor-controls .btn {
+  position: relative;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid #d8ccb8;
+  border-radius: 50%;
+  background: #fffdf9;
+  color: transparent;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#subject-lobby .lobby-corridor-controls .btn::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #244a73;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+@media (max-width: 680px) {
+  #subject-lobby {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "board"
+      "doors"
+      "corridor"
+      "hint";
+    grid-template-rows: auto auto auto auto minmax(300px, 1fr) auto;
+  }
+
+  #subject-lobby .lobby-direction-block.lobby-fixed-doors {
+    position: relative !important;
+    display: flex !important;
+    grid-area: doors;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    gap: 12px;
+    justify-content: center;
+    min-width: 0;
+    margin-bottom: 12px !important;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pinch-zoom;
+  }
+
+  #subject-lobby #subject-doors {
+    position: relative !important;
+    z-index: 1;
+    grid-area: corridor;
+    clear: both;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    width: 100%;
+    min-width: 0;
+    margin-top: 16px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+    touch-action: pan-x pinch-zoom;
+  }
+
+  #subject-lobby .lobby-corridor-stage {
+    grid-area: corridor;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  #subject-lobby .lobby-fixed-doors .subject-door,
+  #subject-lobby #subject-doors .subject-door,
+  #study-plan-course-doors .study-plan-course-door {
+    flex: 0 0 190px !important;
+    width: 190px !important;
+    min-width: 190px !important;
+    height: 340px !important;
+    min-height: 340px !important;
+    padding: 0 18px 20px !important;
+    scroll-snap-align: start;
+  }
+
+  #study-plan-course-doors {
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    gap: 14px;
+    touch-action: pan-x pinch-zoom;
+  }
+}
     </style>
 </head>
 
