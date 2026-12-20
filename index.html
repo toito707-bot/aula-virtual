@@ -16876,7 +16876,7 @@ ${objectiveHtml}
 DATOS DEL CURSO
 Materia: ${name}
 Nivel: ${level}
-El nivel indicado es la etapa educativa de esta materia; respétalo aunque la profundidad o el uso práctico del Plan de Estudio describan algo distinto.
+El nivel indicado define cómo se enseña esta materia (lenguaje, claridad y ejemplos). La profundidad conceptual objetivo y el uso práctico del Plan de Estudio orientan qué tanto profundizar y contextualizar los contenidos, sin contradecir el nivel educativo ni invadir temas de materias posteriores.
 GUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${getEducationLevelTeachingGuidance(educationLevel, educationLevelDetail)}
 ${targetLanguage ? `Idioma a aprender: ${targetLanguage}` : ''}
 Tipo y extensión del programa: ${programType || 'Curso completo de aprendizaje (10 a 16 clases)'}
@@ -30885,7 +30885,7 @@ MATERIA: ${data.name}
 NIVEL: ${data.level}
 GUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${getEducationLevelTeachingGuidance(data.level, data.levelDetail)}
 ${data.studyPlanContext ? `${data.studyPlanContext}\nDiseña un temario progresivo acorde a este plan y periodo, sin repetir temas de materias previas ni invadir temas de materias posteriores.\n` : ''}
-El nivel indicado para esta materia es obligatorio y tiene prioridad sobre la profundidad conceptual general del plan y sobre el perfil del estudiante. El enfoque práctico del plan aporta contexto, pero no define por sí mismo el país ni el currículo oficial de esta materia.
+El nivel indicado para esta materia es obligatorio y define cómo se enseña (lenguaje, claridad y ejemplos), teniendo prioridad sobre el perfil del estudiante. La profundidad conceptual objetivo del plan define qué tanto profundizar y abarcar dentro del temario, sin contradecir el nivel educativo ni invadir temas de materias posteriores. El enfoque práctico del plan aporta contexto, pero no define por sí mismo el país ni el currículo oficial de esta materia.
 ${data.targetLanguage ? `IDIOMA A APRENDER: ${data.targetLanguage}\n${buildTargetLanguagePromptContext({ targetLanguage: data.targetLanguage })}` : ''}
 TIPO Y EXTENSIÓN OBLIGATORIA: ${data.programType}
 PAÍS: ${data.country || 'No especificado'}
