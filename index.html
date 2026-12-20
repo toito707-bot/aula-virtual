@@ -2689,73 +2689,119 @@
             max-height: calc(100vh - 28px);
             z-index: 1102;
             flex-direction: column;
-            gap: 5px;
-            overflow: hidden;
+            gap: 7px;
+            overflow: auto;
             transform: translate(-50%, -50%);
-            border: 1px solid #4b7186;
-            border-radius: 15px;
-            background: #0b1424;
-            color: #e2e8f0;
-            padding: 8px;
-            box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72);
+            border: 1px solid #dcdcdc;
+            border-radius: 12px;
+            background: #f3f3f3;
+            color: #1a1a1a;
+            padding: 10px;
+            box-shadow: 0 18px 48px rgba(0, 0, 0, .24);
+            color-scheme: light;
         }
 
         #scientific-calculator-panel.open {
             display: flex;
         }
 
-        .scientific-calculator-header,
-        .scientific-calculator-row,
-        .scientific-calculator-actions {
+        #scientific-calculator-panel .scientific-calculator-header,
+        #scientific-calculator-panel .scientific-calculator-toolbar,
+        #scientific-calculator-panel .scientific-calculator-mode-row,
+        #scientific-calculator-panel .scientific-calculator-memory-row,
+        #scientific-calculator-panel .scientific-calculator-dropdowns {
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            gap: 7px;
+            gap: 5px;
         }
 
-        .scientific-calculator-header {
-            margin: -8px -8px 0;
+        #scientific-calculator-panel .scientific-calculator-header {
+            justify-content: space-between;
+            gap: 8px;
+            margin: -10px -10px 0;
             padding: 8px 10px;
-            background: #123044;
-            border-bottom: 1px solid #285064;
+            border-bottom: 1px solid #e1e1e1;
+            background: #f3f3f3;
             cursor: grab;
             touch-action: none;
             user-select: none;
         }
 
-        .scientific-calculator-header.dragging {
+        #scientific-calculator-panel .scientific-calculator-header.dragging {
             cursor: grabbing;
         }
 
-        .scientific-calculator-history {
-            display: flex;
+        #scientific-calculator-panel .scientific-calculator-header strong {
+            flex: 1 1 auto;
+            font-size: .92rem;
+            font-weight: 600;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-toolbar {
+            flex: 0 0 auto;
+            gap: 3px;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-header .btn,
+        #scientific-calculator-panel .scientific-calculator-mode-row .btn,
+        #scientific-calculator-panel .scientific-calculator-memory-row .btn,
+        #scientific-calculator-panel .scientific-calculator-dropdowns summary,
+        #scientific-calculator-panel .scientific-calculator-keypad .btn {
+            min-width: 0;
+            border: 1px solid #e2e2e2;
+            border-radius: 5px;
+            background: #f9f9f9;
+            color: #1a1a1a;
+            box-shadow: none;
+            cursor: pointer;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-header .btn {
+            min-height: 27px;
+            padding: 3px 6px;
+            font-size: .68rem;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-header .btn:hover,
+        #scientific-calculator-panel .scientific-calculator-mode-row .btn:hover,
+        #scientific-calculator-panel .scientific-calculator-memory-row .btn:hover,
+        #scientific-calculator-panel .scientific-calculator-dropdowns summary:hover,
+        #scientific-calculator-panel .scientific-calculator-keypad .btn:hover {
+            background: #ededed;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-history {
+            display: none;
             flex-direction: column;
             gap: 4px;
-            min-height: 58px;
-            max-height: 78px;
+            max-height: 112px;
             overflow-y: auto;
             scrollbar-gutter: stable;
             padding: 6px;
-            border: 1px solid #34556a;
-            border-radius: 9px;
-            background: #081522;
+            border: 1px solid #e2e2e2;
+            border-radius: 7px;
+            background: #fff;
         }
 
-        .scientific-calculator-history-heading {
+        #scientific-calculator-panel .scientific-calculator-history.open {
+            display: flex;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-history-heading {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            color: #a5c4d2;
+            color: #555;
             font-size: .78rem;
             font-weight: 700;
         }
 
-        .scientific-calculator-history-heading .btn {
+        #scientific-calculator-panel .scientific-calculator-history-heading .btn {
             padding: 3px 7px;
             font-size: .72rem;
         }
 
-        #scientific-calculator-history-list {
+        #scientific-calculator-panel #scientific-calculator-history-list {
             display: flex;
             flex-direction: column;
             gap: 5px;
@@ -2764,209 +2810,312 @@
             list-style: none;
         }
 
-        .scientific-calculator-history-entry {
+        #scientific-calculator-panel .scientific-calculator-history-entry {
             display: flex;
             flex-direction: column;
             gap: 1px;
             min-width: 0;
             padding: 4px;
-            border: 1px solid #21394b;
+            border: 1px solid #e8e8e8;
             border-radius: 6px;
-            background: #0d1d2b;
+            background: #fafafa;
             text-align: right;
             overflow-wrap: anywhere;
             flex-shrink: 0;
         }
 
-        .scientific-calculator-history-entry:last-child {
+        #scientific-calculator-panel .scientific-calculator-history-entry:last-child {
             padding: 4px;
-            border: 1px solid #21394b;
+            border: 1px solid #e8e8e8;
         }
 
-        .scientific-calculator-history-expression {
-            color: #a5c4d2;
+        #scientific-calculator-panel .scientific-calculator-history-expression {
+            color: #666;
             font-size: .72rem;
             line-height: 1.2;
         }
 
-        .scientific-calculator-history-result {
-            color: #f0f9ff;
+        #scientific-calculator-panel .scientific-calculator-history-result {
+            color: #1a1a1a;
             font-size: .82rem;
             font-weight: 700;
         }
 
-        #scientific-calculator-history-empty {
+        #scientific-calculator-panel #scientific-calculator-history-empty {
             margin: 0;
-            color: #8ca3b2;
+            color: #666;
             font-size: .8rem;
         }
 
-        .scientific-calculator-screen {
-            min-height: 76px;
-            padding: 9px 11px;
-            border: 1px solid #34556a;
-            border-radius: 9px;
-            background: #06101a;
+        #scientific-calculator-panel .scientific-calculator-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            min-height: 92px;
+            padding: 8px 10px;
+            border: 1px solid #e2e2e2;
+            border-radius: 7px;
+            background: #fff;
             text-align: right;
             overflow-wrap: anywhere;
         }
 
-        #scientific-calculator-formula {
+        #scientific-calculator-panel #scientific-calculator-formula {
             min-height: 1.35em;
-            color: #a5c4d2;
-            font-size: .82rem;
+            color: #555;
+            font-size: .78rem;
         }
 
-        #scientific-calculator-result {
+        #scientific-calculator-panel #scientific-calculator-result {
             min-height: 1.35em;
-            color: #f0f9ff;
-            font-size: 1.45rem;
+            color: #1a1a1a;
+            font-size: 1.75rem;
             font-variant-numeric: tabular-nums;
-            font-weight: 750;
+            font-weight: 700;
         }
 
-        #scientific-calculator-expression {
+        #scientific-calculator-panel #scientific-calculator-expression {
             min-width: 0;
             width: 100%;
-            min-height: 58px;
-            max-height: 78px;
-            overflow: hidden;
-            background: #080f1d;
-            color: #e2e8f0;
-            border: 1px solid #34556a;
-            border-radius: 8px;
-            padding: 8px 10px;
+            min-height: 34px;
+            max-height: 66px;
+            overflow: auto;
+            background: transparent;
+            color: #1a1a1a;
+            border: 0;
+            outline: 0;
+            padding: 2px 0 5px;
             font-family: inherit;
-            font-size: 1rem;
+            font-size: 1.05rem;
             line-height: 1.35;
             overflow-wrap: anywhere;
             white-space: pre-wrap;
             cursor: text;
         }
 
-        #scientific-calculator-expression:empty::before {
+        #scientific-calculator-panel #scientific-calculator-expression:empty::before {
             content: attr(data-placeholder);
-            color: #74899a;
+            color: #888;
             pointer-events: none;
         }
 
-        #scientific-calculator-expression [data-calc-fraction] {
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-fraction] {
             display: inline-grid;
             grid-template-rows: auto 2px auto;
             align-items: stretch;
-            min-width: 2.2em;
+            min-width: 1.8em;
             margin: 0 .12em;
             vertical-align: middle;
         }
 
-        #scientific-calculator-expression [data-calc-numerator],
-        #scientific-calculator-expression [data-calc-denominator] {
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-numerator],
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-denominator] {
             display: inline-block;
-            min-width: 2.2em;
-            min-height: 1.35em;
-            padding: 1px 5px;
-            border: 1px dashed #5e8ca3;
-            border-radius: 4px;
+            min-width: 1.5em;
+            min-height: 1.1em;
+            padding: 0 4px;
+            border: 1px dashed #b5b5b5;
+            border-radius: 3px;
             text-align: center;
             vertical-align: middle;
         }
 
-        #scientific-calculator-expression [data-calc-numerator]:empty::before,
-        #scientific-calculator-expression [data-calc-denominator]:empty::before {
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-numerator]:empty::before,
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-denominator]:empty::before,
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-exponent]:empty::before,
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-root-index]:empty::before,
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-radicand]:empty::before {
             content: "□";
-            color: #75a8be;
+            color: #777;
             pointer-events: none;
         }
 
-        #scientific-calculator-expression [data-calc-fraction-bar] {
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-fraction-bar] {
             height: 2px;
-            background: #9bd5e8;
+            background: #444;
         }
 
-        .scientific-calculator-fraction-key {
-            display: inline-grid;
-            grid-template-rows: 1fr 1px 1fr;
-            align-items: center;
-            vertical-align: middle;
-            width: 15px;
-            height: 22px;
-        }
-
-        .scientific-calculator-fraction-key span {
-            border: 1px solid currentColor;
-            border-radius: 2px;
-            font-size: .58rem;
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-exponent] {
+            display: inline-block;
+            min-width: .7em;
+            min-height: .8em;
+            margin-left: 1px;
+            padding: 0 2px;
+            border: 1px dashed #b5b5b5;
+            border-radius: 3px;
+            vertical-align: super;
+            font-size: .72em;
             line-height: 1;
         }
 
-        .scientific-calculator-fraction-key i {
-            height: 1px;
-            background: currentColor;
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-root] {
+            display: inline-flex;
+            align-items: flex-start;
+            margin: 0 .08em;
+            vertical-align: middle;
         }
 
-        .scientific-calculator-keypad {
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-root-index] {
+            align-self: flex-start;
+            min-width: .8em;
+            min-height: .8em;
+            margin-right: -2px;
+            border: 1px dashed #b5b5b5;
+            border-radius: 3px;
+            font-size: .62em;
+            line-height: 1;
+        }
+
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-root-sign] {
+            align-self: flex-end;
+            font-size: 1.2em;
+            line-height: 1;
+        }
+
+        #scientific-calculator-panel #scientific-calculator-expression [data-calc-radicand] {
+            min-width: 1em;
+            min-height: 1.25em;
+            padding: 0 3px;
+            border-top: 1px solid #444;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-mode-row,
+        #scientific-calculator-panel .scientific-calculator-memory-row {
+            justify-content: space-between;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-mode-row .btn,
+        #scientific-calculator-panel .scientific-calculator-memory-row .btn {
+            flex: 1 1 0;
+            min-height: 27px;
+            padding: 3px 6px;
+            font-size: .72rem;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-mode-row .btn[data-calc-action="angle"] {
+            color: #005a9e;
+            font-weight: 700;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-dropdowns {
+            justify-content: flex-start;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-dropdown {
+            position: relative;
+            flex: 0 0 auto;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-dropdowns summary {
+            min-height: 28px;
+            padding: 4px 8px;
+            font-size: .72rem;
+            list-style: none;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-dropdowns summary::-webkit-details-marker {
+            display: none;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-menu-items {
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            z-index: 15;
+            display: none;
+            grid-template-columns: repeat(3, minmax(56px, 1fr));
+            gap: 4px;
+            min-width: 200px;
+            max-height: 190px;
+            overflow: auto;
+            padding: 7px;
+            border: 1px solid #dcdcdc;
+            border-radius: 7px;
+            background: #fff;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, .18);
+        }
+
+        #scientific-calculator-panel .scientific-calculator-dropdown[open] .scientific-calculator-menu-items {
             display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 2px;
         }
 
-        .scientific-calculator-symbol-palette {
+        #scientific-calculator-panel .scientific-calculator-menu-items .btn {
+            min-height: 28px;
+            padding: 3px 5px;
+            border: 1px solid #e2e2e2;
+            border-radius: 4px;
+            background: #f9f9f9;
+            color: #1a1a1a;
+            font-size: .72rem;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-keypad {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 4px;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-keypad .btn {
+            min-height: 36px;
+            padding: 4px 2px;
+            font-size: .88rem;
+            font-weight: 500;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-keypad .btn[data-calc-key="number"] {
+            border-color: #e2e2e2;
+            background: #fff;
+            font-size: 1rem;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-keypad .btn[data-calc-action="equals"] {
+            border-color: #0067c0;
+            background: #0067c0;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-keypad .btn[data-calc-action="equals"]:hover {
+            border-color: #005a9e;
+            background: #005a9e;
+        }
+
+        #scientific-calculator-panel .scientific-calculator-symbol-palette {
             display: none;
             position: absolute;
             left: 8px;
             right: 8px;
-            bottom: 34px;
-            z-index: 5;
+            top: 42px;
+            z-index: 20;
             grid-template-columns: repeat(7, minmax(0, 1fr));
             gap: 3px;
             padding: 7px;
-            border: 1px solid #67e8f9;
-            border-radius: 10px;
-            background: #10283a;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, .72);
+            border: 1px solid #dcdcdc;
+            border-radius: 8px;
+            background: #fff;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, .2);
         }
 
-        .scientific-calculator-symbol-palette.open {
+        #scientific-calculator-panel .scientific-calculator-symbol-palette.open {
             display: grid;
         }
 
-        .scientific-calculator-symbol-palette .btn {
+        #scientific-calculator-panel .scientific-calculator-symbol-palette .btn {
             min-width: 0;
             min-height: 27px;
             padding: 2px;
+            border: 1px solid #e2e2e2;
+            background: #f9f9f9;
+            color: #1a1a1a;
             font-size: .73rem;
         }
 
-        .scientific-calculator-keypad .btn {
-            min-width: 0;
-            min-height: 25px;
-            padding: 2px;
-            border-color: #34556a;
-            background: #17283a;
-            color: #e2e8f0;
-            font-size: .68rem;
-        }
-
-        .scientific-calculator-keypad .btn[data-calc-action="equals"] {
-            border-color: #0e7490;
-            background: #0e7490;
-            color: white;
-            font-size: .9rem;
-            font-weight: 800;
-        }
-
-        .scientific-calculator-keypad .btn[data-calc-action="angle"] {
-            color: #a5f3fc;
-        }
-
-        #scientific-calculator-status {
+        #scientific-calculator-panel #scientific-calculator-status {
             margin: 0;
-            color: #b6c8d6;
+            color: #555;
             font-size: .68rem;
             line-height: 1.4;
-        }
-
-        #scientific-calculator-status {
             min-height: 1em;
         }
 
@@ -3219,6 +3368,23 @@
                 width: min(390px, calc(100vw - 20px));
                 max-height: 82vh;
                 border-radius: 15px;
+                gap: 5px;
+                padding: 8px;
+                transform: none;
+            }
+
+            #scientific-calculator-panel .scientific-calculator-header {
+                margin: -8px -8px 0;
+                padding: 7px 8px;
+            }
+
+            #scientific-calculator-panel .scientific-calculator-header .btn {
+                padding: 3px 4px;
+                font-size: .64rem;
+            }
+
+            #scientific-calculator-panel .scientific-calculator-keypad .btn {
+                min-height: 34px;
             }
 
             .classroom-exam-chair {
@@ -7377,6 +7543,97 @@
             color: #73372d;
         }
 
+        #modal-plan-viewer .modal-card {
+            border-color: #dfd4bf;
+            background: #fbf7ef;
+            color: #2c241b;
+            box-shadow: 0 16px 38px rgba(44, 36, 27, .22);
+        }
+
+        #modal-plan-viewer .modal-header,
+        #modal-plan-viewer .modal-footer {
+            border-color: #dfd4bf;
+            color: #2c241b;
+        }
+
+        #modal-plan-viewer .modal-header h3,
+        #modal-plan-viewer .modal-body,
+        #modal-plan-viewer #plan-viewer-content {
+            color: #2c241b;
+        }
+
+        #modal-plan-viewer .info-box,
+        #modal-plan-viewer .plan-viewer-period,
+        #modal-plan-viewer .plan-viewer-course {
+            border-color: #d8ccb8;
+            border-radius: 10px;
+            background: #fffdf9;
+            color: #2c241b;
+            box-shadow: 0 3px 10px rgba(71, 57, 39, .07);
+        }
+
+        #modal-plan-viewer .plan-viewer-period h4,
+        #modal-plan-viewer .plan-viewer-course-details {
+            color: #2c241b;
+        }
+
+        #modal-plan-viewer .plan-viewer-course-meta,
+        #modal-plan-viewer .study-plan-rationale,
+        #modal-plan-viewer #plan-viewer-content > p {
+            color: #6a5d4f;
+        }
+
+        #modal-plan-viewer .study-plan-rationale {
+            margin-top: 5px;
+            font-size: .76rem;
+            font-style: normal;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        #modal-plan-viewer .plan-viewer-course .mini-chip {
+            border-color: #cbbda6;
+            background: #f2e9d8;
+            color: #4a3b2b;
+        }
+
+        #modal-plan-viewer .plan-viewer-course .mini-chip.done {
+            border-color: #a9cdb5;
+            background: #e4f1e7;
+            color: #245c3d;
+        }
+
+        #modal-plan-viewer .plan-viewer-lock {
+            color: #80520f;
+        }
+
+        #modal-plan-viewer .plan-viewer-course.prerequisite-target {
+            border-color: #b5832f;
+            background: #fff3d3;
+            box-shadow: 0 0 0 3px rgba(181, 131, 47, .2);
+            transition: background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+        }
+
+        #modal-plan-viewer .btn {
+            border-color: #244a73;
+            background: #244a73;
+            color: #fff;
+        }
+
+        #modal-plan-viewer .btn:hover {
+            background: #315d8c;
+        }
+
+        #modal-plan-viewer .btn.btn-amber-outline {
+            border-color: #80520f;
+            background: #80520f;
+            color: #fff;
+        }
+
+        #modal-plan-viewer .btn.btn-amber-outline:hover {
+            background: #94600f;
+        }
+
         .lobby-plans-launcher {
             display: flex;
             width: 100%;
@@ -10920,9 +11177,18 @@
         onclick="toggleScientificCalculatorPanel()">🧮</button>
     <aside id="scientific-calculator-panel" aria-label="Calculadora científica" aria-hidden="true">
         <div class="scientific-calculator-header">
-            <strong>🧮 Calculadora científica</strong>
-            <button class="btn" type="button" aria-label="Cerrar calculadora"
+            <strong>Científica</strong>
+            <div class="scientific-calculator-toolbar">
+                <button class="btn" id="scientific-calculator-history-toggle" type="button"
+                    aria-expanded="false" onclick="toggleScientificCalculatorHistory()">Historial</button>
+                <button class="btn" type="button" aria-label="Abrir símbolos y variables" title="Símbolos y variables"
+                    data-calc-action="symbols" aria-expanded="false"
+                    onclick="toggleScientificCalculatorSymbols()">Σ</button>
+                <button class="btn" type="button" onclick="copyScientificCalculatorResult()">Copiar</button>
+                <button class="btn" type="button" onclick="insertScientificCalculatorResult()">Insertar</button>
+                <button class="btn" type="button" aria-label="Cerrar calculadora"
                 onclick="toggleScientificCalculatorPanel(false)">✕</button>
+            </div>
         </div>
         <section class="scientific-calculator-history" aria-label="Historial de operaciones">
             <div class="scientific-calculator-history-heading">
@@ -10932,29 +11198,57 @@
             <ol id="scientific-calculator-history-list"></ol>
             <p id="scientific-calculator-history-empty">Tus cálculos aparecerán aquí.</p>
         </section>
-        <label id="scientific-calculator-expression-label"
-            title="Puedes definir variables y después sustituirlas. Ejemplo: ΔB=5; ΔT=2; ΔB/ΔT">
-            Operación actual · variables con ;
-        </label>
-        <div id="scientific-calculator-expression" contenteditable="true" role="textbox" aria-multiline="true"
-            aria-labelledby="scientific-calculator-expression-label" tabindex="0" inputmode="decimal" spellcheck="false"
-            data-placeholder="Ejemplo: ΔB=5; ΔT=2; ΔB/ΔT" oninput="previewScientificCalculatorExpression()"
-            onkeydown="handleScientificCalculatorKeydown(event)"></div>
-        <div class="scientific-calculator-row">
-            <button class="btn" type="button" aria-label="Borrar último carácter" title="Borrar último carácter"
-                onclick="backspaceScientificCalculator()">⌫</button>
-            <button class="btn" type="button" aria-label="Borrar toda la fórmula" title="Borrar toda la fórmula"
-                onclick="clearScientificCalculator()">SUB</button>
-            <button class="btn" type="button" aria-label="Abrir símbolos y variables" title="Símbolos y variables"
-                data-calc-action="symbols" onclick="toggleScientificCalculatorSymbols()">Σ</button>
-        </div>
         <div class="scientific-calculator-screen" aria-live="polite">
+            <div id="scientific-calculator-expression" contenteditable="true" role="textbox" aria-multiline="true"
+                aria-label="Operación actual; define variables con punto y coma" tabindex="0" inputmode="decimal"
+                spellcheck="false" data-placeholder="Escribe una operación"
+                oninput="previewScientificCalculatorExpression()" onkeydown="handleScientificCalculatorKeydown(event)">
+            </div>
             <div id="scientific-calculator-formula">Escribe una operación y pulsa =</div>
             <div id="scientific-calculator-result">—</div>
         </div>
-        <div class="scientific-calculator-actions">
-            <button class="btn btn-cyan" type="button" onclick="copyScientificCalculatorResult()">Copiar operación</button>
-            <button class="btn" type="button" onclick="insertScientificCalculatorResult()">Insertar en respuesta</button>
+        <div class="scientific-calculator-mode-row" aria-label="Modo angular">
+            <button class="btn" type="button" data-calc-action="angle"
+                onclick="toggleScientificCalculatorAngle()">DEG</button>
+        </div>
+        <div class="scientific-calculator-memory-row" aria-label="Memoria">
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('clear')">MC</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('recall')">MR</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('add')">M+</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('subtract')">M−</button>
+            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('store')">MS</button>
+        </div>
+        <div class="scientific-calculator-dropdowns">
+            <details class="scientific-calculator-dropdown" id="scientific-calculator-trig-menu">
+                <summary onclick="event.preventDefault(); toggleScientificCalculatorDropdown('scientific-calculator-trig-menu')">Trigonometría ⌄</summary>
+                <div class="scientific-calculator-menu-items">
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('sin(')">sin</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('cos(')">cos</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('tan(')">tan</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('asin(')">sin⁻¹</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('acos(')">cos⁻¹</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('atan(')">tan⁻¹</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('sinh(')">sinh</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('cosh(')">cosh</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('tanh(')">tanh</button>
+                </div>
+            </details>
+            <details class="scientific-calculator-dropdown" id="scientific-calculator-function-menu">
+                <summary onclick="event.preventDefault(); toggleScientificCalculatorDropdown('scientific-calculator-function-menu')">Función ⌄</summary>
+                <div class="scientific-calculator-menu-items">
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('ln(')">ln</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('log(')">log</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorRoot('3')">∛x</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('abs(')">|x|</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('inv(')">1/x</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('exp(')">eˣ</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('floor(')">floor</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('ceil(')">ceil</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('round(')">round</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('Δ')">Δ</button>
+                    <button class="btn" type="button" onclick="appendScientificCalculatorToken('Ans')">Ans</button>
+                </div>
+            </details>
         </div>
         <div id="scientific-calculator-symbol-palette" class="scientific-calculator-symbol-palette"
             aria-label="Símbolos y variables">
@@ -10988,57 +11282,43 @@
             <button class="btn" type="button" onclick="toggleScientificCalculatorSymbols()">×</button>
         </div>
         <div class="scientific-calculator-keypad" aria-label="Teclas de la calculadora">
-            <button class="btn" type="button" data-calc-action="angle" onclick="toggleScientificCalculatorAngle()">DEG</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('sin(')">sin</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('cos(')">cos</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('tan(')">tan</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('ln(')">ln</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('log(')">log</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('sqrt(')">√</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('cbrt(')">∛</button>
+            <button class="btn" type="button" onclick="toggleScientificCalculatorTrigMenu()">2nd</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('π')">π</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('e')">e</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('asin(')">sin⁻¹</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('acos(')">cos⁻¹</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('atan(')">tan⁻¹</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('abs(')">abs</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('exp(')">eˣ</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('sinh(')">sinh</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('cosh(')">cosh</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('tanh(')">tanh</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('floor(')">floor</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('Δ')">Δ</button>
+            <button class="btn" type="button" aria-label="Borrar toda la fórmula" title="Borrar toda la fórmula"
+                onclick="clearScientificCalculator()">C</button>
+            <button class="btn" type="button" aria-label="Borrar último carácter" title="Borrar último carácter"
+                onclick="backspaceScientificCalculator()">⌫</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorPower('2')">x²</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorPower()">xʸ</button>
+            <button class="btn" type="button" aria-label="Diez elevado a" onclick="appendScientificCalculatorTenPower()">10ˣ</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('log(')">log</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('ln(')">ln</button>
+            <button class="btn" type="button" aria-label="Insertar fracción" onclick="appendScientificCalculatorFraction()">a/b</button>
+            <button class="btn" type="button" aria-label="Raíz cuadrada" onclick="appendScientificCalculatorRoot()">√x</button>
+            <button class="btn" type="button" aria-label="Raíz enésima" onclick="appendScientificCalculatorRoot('')">ⁿ√x</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('(')">(</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken(')')">)</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('^2')">x²</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('^')">xʸ</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('inv(')">1/x</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('7')">7</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('8')">8</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('9')">9</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('/')">÷</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('!')">x!</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('4')">4</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('5')">5</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('6')">6</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('*')">×</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('!')">n!</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('7')" data-calc-key="number">7</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('8')" data-calc-key="number">8</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('9')" data-calc-key="number">9</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('/')" aria-label="Dividir">÷</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('*')" aria-label="Multiplicar">×</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('4')" data-calc-key="number">4</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('5')" data-calc-key="number">5</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('6')" data-calc-key="number">6</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('-')" aria-label="Restar">−</button>
             <button class="btn" type="button" onclick="appendScientificCalculatorToken('%')">%</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('1')">1</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('2')">2</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('3')">3</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('-')">−</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('±')">+/−</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('0')">0</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('.')">.</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('Ans')">Ans</button>
-            <button class="btn" type="button" onclick="appendScientificCalculatorToken('+')">+</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('1')" data-calc-key="number">1</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('2')" data-calc-key="number">2</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('3')" data-calc-key="number">3</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('+')" aria-label="Sumar">+</button>
             <button class="btn" type="button" data-calc-action="equals"
                 onclick="evaluateScientificCalculator()">=</button>
-            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('clear')">MC</button>
-            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('recall')">MR</button>
-            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('add')">M+</button>
-            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('subtract')">M−</button>
-            <button class="btn" type="button" onclick="handleScientificCalculatorMemory('store')">MS</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('±')">+/−</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('0')" data-calc-key="number">0</button>
+            <button class="btn" type="button" onclick="appendScientificCalculatorToken('.')" data-calc-key="number">.</button>
         </div>
         <p id="scientific-calculator-status" role="status" aria-live="polite"></p>
     </aside>
@@ -17978,7 +18258,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function setScientificCalculatorStatus(message, isError) {
             const status = document.getElementById('scientific-calculator-status');
             status.textContent = message;
-            status.style.color = isError ? '#fca5a5' : '#a5f3fc';
+            status.style.color = isError ? '#b42318' : '#005a9e';
         }
 
         function getScientificCalculatorEditorRange() {
@@ -18015,6 +18295,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const denominator = [...node.children].find(child => child.hasAttribute('data-calc-denominator'));
                 return `(${serializeScientificCalculatorEditor(numerator)})/(${serializeScientificCalculatorEditor(denominator)})`;
             }
+            if (node.hasAttribute('data-calc-exponent')) {
+                return `^(${[...node.childNodes].map(serializeScientificCalculatorEditor).join('')})`;
+            }
+            if (node.hasAttribute('data-calc-root')) {
+                const index = [...node.children].find(child => child.hasAttribute('data-calc-root-index'));
+                const radicand = [...node.children].find(child => child.hasAttribute('data-calc-radicand'));
+                const serializedRadicand = serializeScientificCalculatorEditor(radicand);
+                if (!index) return `sqrt(${serializedRadicand})`;
+                const serializedIndex = serializeScientificCalculatorEditor(index);
+                if (serializedIndex === '3') return `cbrt(${serializedRadicand})`;
+                return `(${serializedRadicand})^(1/(${serializedIndex}))`;
+            }
             if (node.tagName === 'BR') return ';';
             const content = [...node.childNodes].map(serializeScientificCalculatorEditor).join('');
             if (node.id === 'scientific-calculator-expression') return content;
@@ -18038,13 +18330,35 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function appendScientificCalculatorToken(token) {
             const input = document.getElementById('scientific-calculator-expression');
+            closeScientificCalculatorDropdowns();
             if (token === '±') {
                 const expression = getScientificCalculatorExpression();
-                const nextExpression = expression.startsWith('-(') && expression.endsWith(')')
-                    ? expression.slice(2, -1)
-                    : expression ? `-(${expression})` : '-';
-                input.replaceChildren(document.createTextNode(nextExpression));
-                setScientificCalculatorEditorCaret(input);
+                const prefix = input.firstElementChild?.getAttribute('data-calc-sign-wrapper') === 'prefix'
+                    ? input.firstElementChild
+                    : null;
+                const suffix = input.lastElementChild?.getAttribute('data-calc-sign-wrapper') === 'suffix'
+                    ? input.lastElementChild
+                    : null;
+                if (prefix && suffix) {
+                    prefix.remove();
+                    suffix.remove();
+                    setScientificCalculatorEditorCaret(input);
+                } else if (expression) {
+                    const signPrefix = document.createElement('span');
+                    signPrefix.setAttribute('data-calc-sign-wrapper', 'prefix');
+                    signPrefix.setAttribute('contenteditable', 'false');
+                    signPrefix.textContent = '-(';
+                    const signSuffix = document.createElement('span');
+                    signSuffix.setAttribute('data-calc-sign-wrapper', 'suffix');
+                    signSuffix.setAttribute('contenteditable', 'false');
+                    signSuffix.textContent = ')';
+                    input.insertBefore(signPrefix, input.firstChild);
+                    input.append(signSuffix);
+                    setScientificCalculatorEditorCaret(input);
+                } else {
+                    input.replaceChildren(document.createTextNode('-'));
+                    setScientificCalculatorEditorCaret(input);
+                }
                 previewScientificCalculatorExpression();
                 setScientificCalculatorStatus('', false);
                 return;
@@ -18055,7 +18369,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function setScientificCalculatorEditorCaretAfter(node) {
             const editor = document.getElementById('scientific-calculator-expression');
-            const activeSlot = node.parentElement?.closest('[data-calc-numerator], [data-calc-denominator]');
+            const activeSlot = node.parentElement?.closest('[data-calc-slot]');
             (activeSlot || editor).focus();
             const range = document.createRange();
             range.setStartAfter(node);
@@ -18065,16 +18379,46 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             selection.addRange(range);
         }
 
-        function appendScientificCalculatorFraction() {
-            const input = document.getElementById('scientific-calculator-expression');
+        function focusScientificCalculatorSlot(slot, atEnd = false) {
+            slot.focus();
+            const range = document.createRange();
+            range.selectNodeContents(slot);
+            range.collapse(!atEnd);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+
+        function setScientificCalculatorCaretAroundNode(node, after) {
+            const editor = document.getElementById('scientific-calculator-expression');
+            const activeSlot = node.parentElement?.closest('[data-calc-slot]');
+            (activeSlot || editor).focus();
+            const range = document.createRange();
+            if (after) range.setStartAfter(node);
+            else range.setStartBefore(node);
+            range.collapse(true);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+
+        function insertScientificCalculatorEditorNode(node, focusSlot) {
             const range = getScientificCalculatorEditorRange();
             range.deleteContents();
+            range.insertNode(node);
+            if (focusSlot) focusScientificCalculatorSlot(focusSlot);
+            else setScientificCalculatorCaretAroundNode(node, true);
+            previewScientificCalculatorExpression();
+        }
 
+        function appendScientificCalculatorFraction() {
+            closeScientificCalculatorDropdowns();
             const fraction = document.createElement('span');
             fraction.setAttribute('data-calc-fraction', '');
             fraction.setAttribute('contenteditable', 'false');
             const numerator = document.createElement('span');
             numerator.setAttribute('data-calc-numerator', '');
+            numerator.setAttribute('data-calc-slot', '');
             numerator.setAttribute('contenteditable', 'true');
             numerator.setAttribute('role', 'textbox');
             numerator.setAttribute('aria-label', 'Numerador de la fracción');
@@ -18084,22 +18428,75 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             bar.setAttribute('aria-hidden', 'true');
             const denominator = document.createElement('span');
             denominator.setAttribute('data-calc-denominator', '');
+            denominator.setAttribute('data-calc-slot', '');
             denominator.setAttribute('contenteditable', 'true');
             denominator.setAttribute('role', 'textbox');
             denominator.setAttribute('aria-label', 'Denominador de la fracción');
             denominator.tabIndex = 0;
             fraction.append(numerator, bar, denominator);
-            range.insertNode(fraction);
-
-            numerator.focus();
-            const selection = window.getSelection();
-            const numeratorRange = document.createRange();
-            numeratorRange.selectNodeContents(numerator);
-            numeratorRange.collapse(true);
-            selection.removeAllRanges();
-            selection.addRange(numeratorRange);
-            previewScientificCalculatorExpression();
+            insertScientificCalculatorEditorNode(fraction, numerator);
             setScientificCalculatorStatus('Escribe en los cuadros de arriba y abajo; puedes insertar fracciones anidadas.', false);
+        }
+
+        function appendScientificCalculatorPower(exponent = '') {
+            closeScientificCalculatorDropdowns();
+            const power = document.createElement('sup');
+            power.setAttribute('data-calc-exponent', '');
+            power.setAttribute('data-calc-slot', '');
+            power.setAttribute('contenteditable', 'true');
+            power.setAttribute('role', 'textbox');
+            power.setAttribute('aria-label', 'Exponente');
+            power.tabIndex = 0;
+            if (exponent) power.textContent = exponent;
+            insertScientificCalculatorEditorNode(power, power);
+            if (exponent) focusScientificCalculatorSlot(power, true);
+            return power;
+        }
+
+        function appendScientificCalculatorTenPower() {
+            const expression = getScientificCalculatorExpression();
+            const followsOperand = /(?:\d|[.,)]|[!%]|[A-Za-z_Δ∆δΑ-ω])$/i.test(expression);
+            insertScientificCalculatorText(followsOperand ? '×10' : '10');
+            const exponent = appendScientificCalculatorPower('x');
+            const range = document.createRange();
+            range.selectNodeContents(exponent);
+            const selection = window.getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+        }
+
+        function appendScientificCalculatorRoot(index = null) {
+            closeScientificCalculatorDropdowns();
+            const root = document.createElement('span');
+            root.setAttribute('data-calc-root', '');
+            root.setAttribute('contenteditable', 'false');
+
+            let indexSlot = null;
+            if (index !== null) {
+                indexSlot = document.createElement('span');
+                indexSlot.setAttribute('data-calc-root-index', '');
+                indexSlot.setAttribute('data-calc-slot', '');
+                indexSlot.setAttribute('contenteditable', 'true');
+                indexSlot.setAttribute('role', 'textbox');
+                indexSlot.setAttribute('aria-label', 'Índice de la raíz');
+                indexSlot.tabIndex = 0;
+                if (index) indexSlot.textContent = index;
+            }
+
+            const sign = document.createElement('span');
+            sign.setAttribute('data-calc-root-sign', '');
+            sign.setAttribute('aria-hidden', 'true');
+            sign.textContent = '√';
+            const radicand = document.createElement('span');
+            radicand.setAttribute('data-calc-radicand', '');
+            radicand.setAttribute('data-calc-slot', '');
+            radicand.setAttribute('contenteditable', 'true');
+            radicand.setAttribute('role', 'textbox');
+            radicand.setAttribute('aria-label', 'Radicando');
+            radicand.tabIndex = 0;
+            if (indexSlot) root.append(indexSlot);
+            root.append(sign, radicand);
+            insertScientificCalculatorEditorNode(root, indexSlot || radicand);
         }
 
         function backspaceScientificCalculator() {
@@ -18112,14 +18509,54 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const anchor = range.startContainer.nodeType === Node.ELEMENT_NODE
                     ? range.startContainer
                     : range.startContainer.parentElement;
-                const fractionSlot = anchor?.closest('[data-calc-numerator], [data-calc-denominator]');
-                if (fractionSlot) {
+                const activeSlot = anchor?.closest('[data-calc-slot]');
+                if (activeSlot) {
                     const slotStart = document.createRange();
-                    slotStart.selectNodeContents(fractionSlot);
+                    slotStart.selectNodeContents(activeSlot);
                     slotStart.collapse(true);
-                    if (range.compareBoundaryPoints(Range.START_TO_START, slotStart) === 0) return;
+                    if (range.compareBoundaryPoints(Range.START_TO_START, slotStart) === 0) {
+                        const slots = [...input.querySelectorAll('[data-calc-slot]')];
+                        const slotIndex = slots.indexOf(activeSlot);
+                        if (slotIndex > 0) {
+                            focusScientificCalculatorSlot(slots[slotIndex - 1], true);
+                        } else {
+                            const block = activeSlot.closest('[data-calc-fraction], [data-calc-root]') || activeSlot;
+                            const parent = block.parentNode;
+                            const childIndex = [...parent.childNodes].indexOf(block);
+                            block.remove();
+                            if (parent instanceof HTMLElement && parent.isContentEditable) parent.focus();
+                            else input.focus();
+                            const caret = document.createRange();
+                            caret.setStart(parent, childIndex);
+                            caret.collapse(true);
+                            selection.removeAllRanges();
+                            selection.addRange(caret);
+                        }
+                        previewScientificCalculatorExpression();
+                        setScientificCalculatorStatus('', false);
+                        return;
+                    }
                 }
-                if (typeof selection.modify === 'function') {
+                const startContainer = range.startContainer;
+                const previousNode = startContainer.nodeType === Node.TEXT_NODE
+                    ? startContainer.previousSibling
+                    : startContainer.childNodes[range.startOffset - 1];
+                const previousBlock = previousNode?.nodeType === Node.ELEMENT_NODE &&
+                    previousNode.matches('[data-calc-fraction], [data-calc-root], [data-calc-exponent]')
+                    ? previousNode
+                    : null;
+                if (previousBlock) {
+                    const parent = previousBlock.parentNode;
+                    const childIndex = [...parent.childNodes].indexOf(previousBlock);
+                    previousBlock.remove();
+                    if (parent instanceof HTMLElement && parent.isContentEditable) parent.focus();
+                    else input.focus();
+                    const caret = document.createRange();
+                    caret.setStart(parent, childIndex);
+                    caret.collapse(true);
+                    selection.removeAllRanges();
+                    selection.addRange(caret);
+                } else if (typeof selection.modify === 'function') {
                     selection.modify('extend', 'backward', 'character');
                     if (!selection.isCollapsed) selection.deleteFromDocument();
                 } else if (range.startContainer.nodeType === Node.TEXT_NODE && range.startOffset > 0) {
@@ -18155,6 +18592,29 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             palette.setAttribute('aria-hidden', String(!open));
             const button = document.querySelector('#scientific-calculator-panel [data-calc-action="symbols"]');
             button?.setAttribute('aria-expanded', String(open));
+        }
+
+        function toggleScientificCalculatorHistory() {
+            const history = document.querySelector('#scientific-calculator-panel .scientific-calculator-history');
+            const button = document.getElementById('scientific-calculator-history-toggle');
+            const open = history.classList.toggle('open');
+            button.setAttribute('aria-expanded', String(open));
+        }
+
+        function toggleScientificCalculatorTrigMenu() {
+            toggleScientificCalculatorDropdown('scientific-calculator-trig-menu');
+        }
+
+        function toggleScientificCalculatorDropdown(menuId) {
+            const menu = document.getElementById(menuId);
+            const shouldOpen = !menu.open;
+            closeScientificCalculatorDropdowns();
+            menu.open = shouldOpen;
+        }
+
+        function closeScientificCalculatorDropdowns() {
+            document.querySelectorAll('#scientific-calculator-panel .scientific-calculator-dropdown[open]')
+                .forEach(menu => { menu.open = false; });
         }
 
         function normalizeScientificCalculatorVariableName(name) {
@@ -18404,6 +18864,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const denominator = [...node.children].find(child => child.hasAttribute('data-calc-denominator'));
                 return `\\frac{${scientificCalculatorEditorToTex(numerator)}}{${scientificCalculatorEditorToTex(denominator)}}`;
             }
+            if (node.hasAttribute('data-calc-exponent')) {
+                return `^{${[...node.childNodes].map(scientificCalculatorEditorToTex).join('')}}`;
+            }
+            if (node.hasAttribute('data-calc-root')) {
+                const index = [...node.children].find(child => child.hasAttribute('data-calc-root-index'));
+                const radicand = [...node.children].find(child => child.hasAttribute('data-calc-radicand'));
+                const serializedIndex = index ? scientificCalculatorEditorToTex(index) : '';
+                const serializedRadicand = scientificCalculatorEditorToTex(radicand);
+                return serializedIndex
+                    ? `\\sqrt[${serializedIndex}]{${serializedRadicand}}`
+                    : `\\sqrt{${serializedRadicand}}`;
+            }
             if (node.tagName === 'BR') return '\\;';
             return [...node.childNodes].map(scientificCalculatorEditorToTex).join('');
         }
@@ -18493,6 +18965,51 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function handleScientificCalculatorKeydown(event) {
+            const editor = document.getElementById('scientific-calculator-expression');
+            const target = event.target instanceof Element ? event.target : null;
+            const activeSlot = target?.closest('[data-calc-slot]');
+            if (activeSlot && editor.contains(activeSlot)) {
+                const slots = [...editor.querySelectorAll('[data-calc-slot]')];
+                const slotIndex = slots.indexOf(activeSlot);
+                const selection = window.getSelection();
+                const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+                const atBoundary = atEnd => {
+                    if (!range?.collapsed) return false;
+                    const boundary = document.createRange();
+                    boundary.selectNodeContents(activeSlot);
+                    boundary.collapse(!atEnd);
+                    return range.compareBoundaryPoints(Range.START_TO_START, boundary) === 0;
+                };
+                const moveToAdjacentSlot = (next, atEnd) => {
+                    const adjacent = slots[slotIndex + next];
+                    if (adjacent) {
+                        focusScientificCalculatorSlot(adjacent, atEnd);
+                        return;
+                    }
+                    const block = activeSlot.closest('[data-calc-fraction], [data-calc-root]') || activeSlot;
+                    setScientificCalculatorCaretAroundNode(block, next > 0);
+                };
+                if (event.key === 'Tab') {
+                    event.preventDefault();
+                    moveToAdjacentSlot(event.shiftKey ? -1 : 1, event.shiftKey);
+                    return;
+                }
+                if (event.key === 'ArrowLeft' && atBoundary(false)) {
+                    event.preventDefault();
+                    moveToAdjacentSlot(-1, true);
+                    return;
+                }
+                if (event.key === 'ArrowRight' && atBoundary(true)) {
+                    event.preventDefault();
+                    moveToAdjacentSlot(1, false);
+                    return;
+                }
+                if (event.key === 'Backspace') {
+                    event.preventDefault();
+                    backspaceScientificCalculator();
+                    return;
+                }
+            }
             if (event.key === 'Enter') {
                 if (event.shiftKey) return;
                 event.preventDefault();
@@ -21165,7 +21682,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             while (walker.nextNode()) {
                 const node = walker.currentNode;
                 const parent = node.parentElement;
-                if (!parent || parent.closest('code, pre, script, style, textarea, .katex, .offline-math, .study-plan-no-math')) continue;
+                if (!parent || parent.closest(
+                    'code, pre, script, style, textarea, .katex, .offline-math, .study-plan-no-math, #modal-plan-viewer, #plan-viewer-content, .plan-viewer-course-details'
+                )) continue;
                 textNodes.push(node);
             }
 
@@ -30380,10 +30899,33 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             openModal('modal-lobby-plans');
         }
 
-        function openStudyPlanViewer(planId) {
+        let studyPlanPrerequisiteHighlightTimeout = null;
+
+        function openStudyPlanViewer(planId, courseIndexToFocus = null) {
             closeModal('modal-lobby-plans');
             renderStudyPlanViewer(planId);
             openModal('modal-plan-viewer');
+            if (Number.isInteger(courseIndexToFocus) && courseIndexToFocus >= 0) {
+                requestAnimationFrame(() => scrollToStudyPlanCourse(courseIndexToFocus));
+            }
+        }
+
+        function scrollToStudyPlanCourse(courseIndex) {
+            const viewer = document.getElementById('modal-plan-viewer');
+            if (!viewer.classList.contains('open') || !Number.isInteger(courseIndex)) return;
+            const target = viewer.querySelector(`.plan-viewer-course[data-course-index="${courseIndex}"]`);
+            if (!target) return;
+            viewer.querySelectorAll('.plan-viewer-course.prerequisite-target')
+                .forEach(row => row.classList.remove('prerequisite-target'));
+            if (studyPlanPrerequisiteHighlightTimeout !== null) {
+                clearTimeout(studyPlanPrerequisiteHighlightTimeout);
+            }
+            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            target.classList.add('prerequisite-target');
+            studyPlanPrerequisiteHighlightTimeout = window.setTimeout(() => {
+                target.classList.remove('prerequisite-target');
+                studyPlanPrerequisiteHighlightTimeout = null;
+            }, 1800);
         }
 
         function renderStudyPlanViewer(planId) {
@@ -30425,6 +30967,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const prerequisiteState = getStudyPlanPrerequisiteState(plan, item);
                     const row = document.createElement('article');
                     row.className = 'plan-viewer-course';
+                    row.dataset.courseIndex = String(index);
                     const details = document.createElement('div');
                     details.className = 'plan-viewer-course-details';
                     const title = document.createElement('strong');
@@ -30433,7 +30976,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const academicStatus = course ? getCourseAcademicStatus(course) : null;
                     const courseProgress = getStudyPlanCourseProgress(course);
                     const stateBadge = document.createElement('span');
-                    stateBadge.className = `mini-chip ${academicStatus?.passed ? 'done' : ''}`;
+                    stateBadge.className = `mini-chip study-plan-no-math ${academicStatus?.passed ? 'done' : ''}`;
                     if (course) {
                         if (academicStatus.passed && academicStatus.finalGrade !== null) {
                             stateBadge.textContent = `✅ Acreditada · ${academicStatus.finalGrade.toFixed(1)} / 10`;
@@ -30447,11 +30990,16 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     }
                     details.appendChild(stateBadge);
                     const meta = document.createElement('div');
-                    meta.textContent = [
-                        STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
-                        item.rationale
-                    ].filter(Boolean).join(' · ');
+                    meta.className = 'plan-viewer-course-meta study-plan-no-math';
+                    meta.textContent = STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal';
                     details.appendChild(meta);
+                    const rationaleText = String(item.rationale || '').trim();
+                    if (rationaleText) {
+                        const rationale = document.createElement('div');
+                        rationale.className = 'study-plan-rationale study-plan-no-math';
+                        rationale.textContent = rationaleText;
+                        details.appendChild(rationale);
+                    }
                     if (prerequisiteState.blocked) {
                         const lock = document.createElement('div');
                         lock.className = 'plan-viewer-lock';
@@ -30481,7 +31029,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                         previousButton.disabled = !prerequisiteState.prerequisiteItem;
                         if (prerequisiteState.prerequisiteItem) {
                             const previousIndex = plan.courses.indexOf(prerequisiteState.prerequisiteItem);
-                            previousButton.addEventListener('click', () => openStudyPlanCourse(plan.id, previousIndex));
+                            previousButton.addEventListener('click', () => scrollToStudyPlanCourse(previousIndex));
                         }
                         actions.appendChild(previousButton);
                     } else {
@@ -30532,7 +31080,10 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (!plan || !item) return;
             const prerequisiteState = getStudyPlanPrerequisiteState(plan, item);
             if (prerequisiteState.blocked) {
-                openStudyPlanViewer(planId);
+                const prerequisiteIndex = prerequisiteState.prerequisiteItem
+                    ? plan.courses.indexOf(prerequisiteState.prerequisiteItem)
+                    : -1;
+                openStudyPlanViewer(planId, prerequisiteIndex);
                 return;
             }
             const existing = getStudyPlanItemCourse(plan, item);
