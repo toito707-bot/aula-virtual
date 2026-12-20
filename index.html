@@ -10443,6 +10443,295 @@
     touch-action: pan-x pinch-zoom;
   }
 }
+
+#subject-lobby .lobby-navigation-row,
+#subject-lobby .lobby-fixed-doors,
+#subject-lobby .lobby-corridor-stage,
+#subject-lobby #subject-doors,
+#study-plan-course-doors {
+  align-items: flex-end !important;
+  margin-bottom: 0 !important;
+}
+
+#subject-lobby #subject-doors,
+#study-plan-course-doors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 22px;
+  overflow: visible !important;
+  scrollbar-width: none;
+}
+
+#subject-lobby #subject-doors {
+  flex-wrap: nowrap;
+}
+
+#subject-lobby .subject-door,
+#study-plan-course-doors .study-plan-course-door {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background-size: 138% 108% !important;
+  background-position: center center !important;
+  padding: 0 22px 24px !important;
+}
+
+#subject-lobby .subject-door::before,
+#subject-lobby .subject-door::after,
+#study-plan-course-doors .study-plan-course-door::before,
+#study-plan-course-doors .study-plan-course-door::after {
+  display: none !important;
+  content: none !important;
+}
+
+#subject-lobby .door-room-number,
+#study-plan-course-doors .door-room-number {
+  max-width: 86% !important;
+  width: auto !important;
+  padding: 3px 7px !important;
+  font-size: 0.64rem !important;
+  line-height: 1.15;
+}
+
+#subject-lobby .door-subject-name,
+#study-plan-course-doors .door-subject-name {
+  max-width: 86% !important;
+  width: auto !important;
+  padding: 4px 7px !important;
+  font-size: 0.68rem !important;
+  line-height: 1.15;
+  text-align: center;
+}
+
+#subject-lobby .door-study-plan,
+#subject-lobby .door-teacher-label,
+#study-plan-course-doors .door-study-plan,
+#study-plan-course-doors .door-teacher-label,
+#study-plan-course-doors .plan-viewer-lock {
+  max-width: 86% !important;
+  width: auto !important;
+  padding: 3px 7px !important;
+  font-size: 0.64rem !important;
+  line-height: 1.15;
+  text-align: center;
+}
+
+#subject-lobby .door-teacher-label select,
+#study-plan-course-doors .door-teacher-label select,
+#subject-lobby .door-enter-btn,
+#study-plan-course-doors .door-enter-btn,
+#study-plan-course-doors .plan-viewer-lock {
+  max-width: 86% !important;
+  width: 84% !important;
+  padding: 3px 7px !important;
+  margin: 2px auto 0 !important;
+  font-size: 0.68rem !important;
+  line-height: 1.15;
+}
+
+#subject-lobby .lobby-corridor-controls {
+  position: relative;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  margin: 8px auto 0;
+}
+
+#subject-lobby .lobby-corridor-controls .btn {
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid #d8ccb8;
+  border-radius: 50%;
+  background: #fffdf9;
+  color: transparent;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#subject-lobby .lobby-corridor-controls .btn::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #244a73;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#subject-lobby .lobby-corridor-controls .btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+#subject-lobby.lobby-wall-entry-page {
+  grid-template-areas:
+    "heading heading heading heading"
+    "plaque plaque plaque plaque"
+    "director library board controls"
+    "hint hint hint hint";
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-corridor-stage {
+  display: contents;
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-corridor-controls {
+  grid-area: controls;
+  align-self: end;
+  justify-self: center;
+  margin: 0 auto;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "heading"
+    "plaque"
+    "corridor"
+    "hint";
+  grid-template-rows: auto auto minmax(410px, 1fr) auto;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) .lobby-corridor-stage {
+  grid-area: corridor;
+  width: 100%;
+  min-width: 0;
+  align-items: flex-end;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) #subject-doors {
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 22px;
+  overflow: visible !important;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) #subject-doors .subject-door {
+  flex: 0 1 210px !important;
+  min-width: 0 !important;
+  max-width: 210px;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) .lobby-corridor-controls {
+  align-self: center;
+  justify-self: center;
+  margin: 8px auto 0;
+}
+
+#study-plan-course-doors {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-end !important;
+  gap: 22px;
+  overflow: visible !important;
+}
+
+@media (max-width: 1000px) {
+  #subject-lobby.lobby-wall-entry-page {
+    grid-template-columns: repeat(3, minmax(210px, 1fr));
+    grid-template-areas:
+      "heading heading heading"
+      "plaque plaque plaque"
+      "director library board"
+      "controls controls controls"
+      "hint hint hint";
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "corridor"
+      "hint";
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) #subject-doors .subject-door {
+    flex-basis: calc((100% - 66px) / 4) !important;
+  }
+}
+
+@media (max-width: 680px) {
+  #subject-lobby.lobby-wall-entry-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "board"
+      "doors"
+      "controls"
+      "hint";
+    grid-template-rows: auto auto auto auto auto auto;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "corridor"
+      "hint";
+    grid-template-rows: auto auto minmax(295px, 1fr) auto;
+  }
+
+  #subject-lobby.lobby-wall-entry-page .lobby-direction-block.lobby-fixed-doors {
+    display: flex !important;
+    grid-area: doors;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: flex-end !important;
+    gap: 12px;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  #subject-lobby.lobby-wall-entry-page .lobby-corridor-controls {
+    grid-area: controls;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) .lobby-corridor-stage {
+    min-height: 0;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) #subject-doors {
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) #subject-doors .subject-door,
+  #study-plan-course-doors .study-plan-course-door {
+    flex: 0 0 45% !important;
+    width: 45% !important;
+    min-width: 150px !important;
+    height: 295px !important;
+    min-height: 295px !important;
+    padding: 0 12px 16px !important;
+  }
+
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .subject-door {
+    flex: 0 0 45% !important;
+    width: 45% !important;
+    min-width: 150px !important;
+    height: 295px !important;
+    min-height: 295px !important;
+    padding: 0 12px 16px !important;
+  }
+
+  #study-plan-course-doors {
+    grid-template-columns: repeat(2, minmax(150px, 1fr));
+    gap: 14px;
+  }
+}
     </style>
 </head>
 
@@ -16943,12 +17232,50 @@ ${objectiveHtml}
             if (changed) saveNotebookToBrowser(false);
         }
 
+        let lobbyWallPage = 0;
+
         function scrollLobbyCorridor(direction) {
-            const corridor = document.getElementById('subject-doors');
-            if (!corridor) return;
-            const step = Math.max(260, corridor.clientWidth * 0.72);
-            corridor.scrollBy({ left: step * direction, behavior: 'smooth' });
+            lobbyWallPage += Math.sign(Number(direction) || 0);
+            applyLobbyWallPage();
         }
+
+        function applyLobbyWallPage() {
+            const lobby = document.getElementById('subject-lobby');
+            const fixedDoors = lobby?.querySelector('.lobby-fixed-doors');
+            const corkboard = document.getElementById('lobby-plans-corkboard');
+            const corridorStage = lobby?.querySelector('.lobby-corridor-stage');
+            const corridor = document.getElementById('subject-doors');
+            if (!lobby || !fixedDoors || !corkboard || !corridorStage || !corridor) return;
+
+            const doors = Array.from(corridor.querySelectorAll('.subject-door'));
+            const perPage = window.innerWidth <= 680 ? 2 : 4;
+            const lastPage = Math.ceil(doors.length / perPage);
+            lobbyWallPage = Math.min(lastPage, Math.max(0, lobbyWallPage));
+            const isEntryPage = lobbyWallPage === 0;
+            const setVisibility = (element, visible) => {
+                if (visible) element.style.removeProperty('display');
+                else element.style.setProperty('display', 'none', 'important');
+            };
+
+            lobby.classList.toggle('lobby-wall-entry-page', isEntryPage);
+            setVisibility(fixedDoors, isEntryPage);
+            setVisibility(corkboard, isEntryPage);
+            corridorStage.style.removeProperty('display');
+            setVisibility(corridor, !isEntryPage);
+
+            const firstDoor = (lobbyWallPage - 1) * perPage;
+            doors.forEach((door, index) => {
+                door.style.display = !isEntryPage && index >= firstDoor && index < firstDoor + perPage
+                    ? ''
+                    : 'none';
+            });
+
+            const [previousButton, nextButton] = lobby.querySelectorAll('.lobby-corridor-controls .btn');
+            if (previousButton) previousButton.disabled = lobbyWallPage === 0;
+            if (nextButton) nextButton.disabled = lobbyWallPage >= lastPage;
+        }
+
+        window.addEventListener('resize', applyLobbyWallPage);
 
         function renderSubjectLobby() {
             const doorGrid = document.getElementById('subject-doors');
@@ -17037,6 +17364,7 @@ ${objectiveHtml}
                 });
 
             renderStudyPlanCorkboard();
+            applyLobbyWallPage();
         }
 
         function enterStudyPlanRoom(planId, period = 1) {
