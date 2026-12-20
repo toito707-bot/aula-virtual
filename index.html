@@ -29381,26 +29381,31 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 estudio_personal: 'No incluyas una materia de investigación, salvo solicitud expresa del estudiante.'
             })[interview.structure];
             const loadInstruction = {
-                carrera: '5–6 materias por semestre',
-                carrera_tecnica: '5–6 materias por semestre',
-                maestria: '3–4 materias por semestre',
-                diplomado: '4–8 módulos en total',
-                especializacion: 'cantidad de materias decidida pedagógicamente según el área, los antecedentes y la duración, sin una cuota fija',
-                curso: '3–6 módulos en total',
-                estudio_personal: '1–3 materias por etapa'
+                carrera: '1 a 7 materias por semestre como rango orientativo flexible; una carga típica puede variar entre 4 y 7 materias, ajustando la cantidad según la densidad pedagógica',
+                carrera_tecnica: '1 a 7 materias por semestre como rango orientativo flexible; una carga típica puede variar entre 4 y 7 materias, ajustando la cantidad según la densidad pedagógica',
+                maestria: '2 a 5 materias o seminarios por periodo, ajustando la cantidad según la profundidad y densidad pedagógica',
+                diplomado: '1 a 4 materias por módulo, ajustando la cantidad según la densidad pedagógica',
+                especializacion: '1 a 4 materias por módulo, según los antecedentes, los prerrequisitos indispensables y la densidad pedagógica',
+                curso: '1 a 4 materias por módulo, ajustando la cantidad según lo que requiera el tema',
+                estudio_personal: '1 a 4 materias por etapa, ajustando la cantidad según lo que requiera el tema'
             }[interview.structure];
             const specializationInstruction = interview.structure === 'especializacion'
                 ? `\nANTECEDENTE DE ESPECIALIZACIÓN: el área es "${interview.goalTopic}". Considera como formación previa: ${interview.specialization?.backgroundSummary || 'no indicada'}. Ajusta el nivel y la progresión a ese antecedente; no repitas fundamentos ya cubiertos si no son necesarios, pero incluye los prerrequisitos que sean indispensables. No solicites ni generes examen de ingreso; la formación previa es contexto, no una evaluación ni una acreditación verificada.\nINVESTIGACIÓN FINAL OBLIGATORIA: dentro del arreglo JSON "courses", genera exactamente una materia de investigación como objeto completo con "courseMode":"research", "period":${interview.duration} y "periodLabel":"${getStudyPlanPeriodLabel(interview.structure, interview.duration)}". No basta con mencionarla en el resumen ni dejarla como una propuesta opcional. Todas las demás materias del arreglo deben llevar "courseMode":"standard". Esta materia debe culminar en un proyecto de investigación bien formulado, con alcance realista para el nivel, antecedentes y contenidos enseñados.`
                 : '';
+            const broadCourseCountInstruction = ['carrera_tecnica', 'carrera'].includes(interview.structure)
+                ? 'entre 4 y 7 asignaturas troncales y especializadas, distribuidas de forma variable'
+                : interview.structure === 'maestria'
+                    ? 'entre 2 y 5 materias o seminarios, distribuidos de forma variable'
+                    : 'entre 1 y 4 asignaturas troncales y especializadas, distribuidas de forma variable';
             const curriculumScopeInstruction = interview.structure === 'especializacion'
                 ? `Para Especialización, decide libremente cuántas materias formales necesita el área, considerando la formación previa, los prerrequisitos indispensables y la duración. No apliques los rangos numéricos generales de los casos siguientes, no agregues materias para llenar módulos y no omitas contenidos esenciales solo para reducir la cantidad. Distribuye las materias en los módulos que mejor sostengan una progresión coherente; la Investigación / Proyecto Final obligatoria va únicamente en el último módulo.`
                 : `Primero clasifica el alcance de "Tema o proyecto" de la entrevista:
-- CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone entre 4 y 7 asignaturas troncales y especializadas, ordenadas desde los fundamentos hasta las aplicaciones. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
+- CASO A — Área o disciplina amplia (por ejemplo, "Biología", "Física", "Inteligencia Artificial" o "Finanzas"): propone ${broadCourseCountInstruction} en el plan, ordenadas desde los fundamentos hasta las aplicaciones. Varía la cantidad de materias entre periodos según su densidad y complejidad; no repitas el mismo número en todos los bloques. Adáptalas al nivel, intereses y uso práctico; por ejemplo, para Biología podrías incluir Biología Celular y Molecular, Genética y Evolución, Biodiversidad y Taxonomía, Ecología y Biología Marina. Cada nombre debe corresponder a una materia formal, no a una unidad del curso.
 - CASO B — Materia específica (por ejemplo, "Física Cuántica", "Ecuaciones Diferenciales" o "Química Orgánica"): si el conocimiento actual es "Desde cero / sin bases previas" o "Nociones básicas", recomienda primero solo las asignaturas prerrequisito reales indispensables (por ejemplo, Álgebra Lineal, Cálculo Diferencial e Integral o Física Clásica: Mecánica y Ondas) y termina con UNA sola asignatura final cuyo nombre sea exactamente el tema objetivo de la entrevista. Si hace falta para dejar claro que es introductoria, puedes titularla "Introducción a [tema objetivo]". Reúne todos los capítulos, conceptos y temas internos de esa materia final en sus campos "scope" y "progression"; no la dividas en varias materias.
 - Si el conocimiento actual es "Nivel intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.`;
             const courseLoadInstruction = interview.structure === 'especializacion'
-                ? `CARGA REALISTA: ${loadInstruction}. El número puede variar según la necesidad real de aprendizaje; no impongas una cantidad idéntica en cada módulo.`
-                : `CARGA REALISTA: respeta estrictamente ${loadInstruction}, aplicando el mínimo y máximo a cada semestre cuando sea por semestres, o al total cuando sea por módulos/etapas.`;
+                ? `CARGA REALISTA: ${loadInstruction}. El número debe variar entre módulos según la necesidad real de aprendizaje; no pongas exactamente la misma cantidad en todos los módulos.`
+                : `CARGA REALISTA: usa como rango orientativo ${loadInstruction}. Decide la cantidad por bloque según la densidad pedagógica y permite que varíe entre periodos; no pongas exactamente la misma cantidad en todos los semestres, módulos o etapas.`;
             return `Diseña un Plan de Estudio gradual y realista para que el estudiante domine un tema o proyecto. Ajusta profundidad, prerrequisitos, estilo y aplicaciones al perfil. Cada materia debe convertirse en un cuaderno independiente con alcance, resultados y progresión claros. Al dirigirte al estudiante, escribe literalmente {Nombre} y usa redacción natural y neutra.
 
 ENTREVISTA
@@ -29599,9 +29604,13 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 };
             });
             const maxCoursesPerPeriod = {
-                carrera_tecnica: 6,
-                carrera: 6,
-                maestria: 4
+                estudio_personal: 4,
+                curso: 4,
+                diplomado: 4,
+                especializacion: 4,
+                carrera_tecnica: 7,
+                carrera: 7,
+                maestria: 5
             }[interview?.structure];
             if (maxCoursesPerPeriod) {
                 const courseCountsByPeriod = new Map();
