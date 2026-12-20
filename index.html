@@ -11289,6 +11289,131 @@ body:not(.study-plan-mode) > #study-plan-room {
   color: #5b5144;
   font-size: 0.68rem;
 }
+
+#study-plan-course-doors .study-plan-course-door {
+  transform: translateY(6px);
+}
+
+#study-plan-course-doors .door-window {
+  display: block !important;
+  flex: 0 0 66px !important;
+  width: 82% !important;
+  height: 66px !important;
+  margin: 0 0 auto !important;
+}
+
+#study-plan-course-doors .door-subject-name {
+  display: -webkit-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 4.6em;
+  margin: 10px 0 4px !important;
+  overflow: hidden;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  font-size: 0.62rem !important;
+  line-height: 1.15 !important;
+  padding: 3px 4px !important;
+  text-align: center;
+  text-wrap: balance;
+}
+
+#study-plan-course-doors .door-teacher-label {
+  display: flex;
+  width: 86% !important;
+  max-width: 86% !important;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.56rem !important;
+  line-height: 1.1;
+  text-align: center;
+}
+
+#study-plan-course-doors .door-teacher-label select {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0;
+  padding: 3px 4px !important;
+  font-size: 0.58rem !important;
+}
+
+#study-plan-course-doors .door-enter-btn {
+  position: relative;
+  width: 88% !important;
+  max-width: 88% !important;
+  margin: 1px auto 0 !important;
+  padding: 5px 5px !important;
+  font-size: 0.61rem !important;
+  line-height: 1.15 !important;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+#study-plan-course-doors .door-enter-btn.study-plan-course-create {
+  border: 1px solid #8a5a16 !important;
+  background: #a8731f !important;
+  color: #fffdf9 !important;
+}
+
+#study-plan-course-doors .door-enter-btn.study-plan-course-enter {
+  border: 1px solid #236442 !important;
+  background: #2f7d57 !important;
+  color: #fff !important;
+}
+
+#study-plan-course-doors .door-enter-btn.study-plan-course-lock {
+  border: 1px solid #5b4634 !important;
+  background: #6b5744 !important;
+  color: #fffdf9 !important;
+  cursor: help;
+}
+
+#study-plan-course-doors .door-enter-btn.study-plan-course-lock:hover::after,
+#study-plan-course-doors .door-enter-btn.study-plan-course-lock:focus-visible::after,
+#study-plan-course-doors .door-enter-btn.study-plan-course-lock[aria-expanded="true"]::after {
+  content: attr(data-prerequisite);
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  width: 165px;
+  max-width: calc(100% + 16px);
+  transform: translateX(-50%);
+  padding: 7px 8px;
+  border: 1px solid #c7a98a;
+  border-radius: 6px;
+  background: #fffaf0;
+  box-shadow: 0 4px 10px rgba(45, 32, 20, 0.28);
+  color: #5b3324;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  white-space: normal;
+  pointer-events: none;
+}
+
+@media (max-width: 680px) {
+  #study-plan-course-doors .study-plan-course-door {
+    transform: none;
+  }
+
+  #study-plan-course-doors .door-window {
+    flex-basis: 56px !important;
+    height: 56px !important;
+  }
+
+  #study-plan-course-doors .door-subject-name {
+    margin-top: 8px !important;
+    font-size: 0.54rem !important;
+  }
+
+  #study-plan-course-doors .door-enter-btn {
+    font-size: 0.58rem !important;
+  }
+}
     </style>
 </head>
 
@@ -18235,25 +18360,14 @@ ${objectiveHtml}
                 doorWindow.className = 'door-window';
                 doorWindow.setAttribute('aria-hidden', 'true');
 
-                const roomNumber = document.createElement('div');
-                roomNumber.className = 'door-room-number';
-                roomNumber.textContent = course ? `SALÓN ${course.roomNumber}` : 'MATERIA PENDIENTE';
-
                 const subjectName = document.createElement('h3');
                 subjectName.className = 'door-subject-name';
                 subjectName.textContent = cleanStudyPlanCourseName(item.name);
+                subjectName.title = subjectName.textContent;
+                subjectName.setAttribute('aria-label', subjectName.textContent);
 
-                const status = document.createElement('div');
-                status.className = 'door-study-plan';
-                if (course) {
-                    const progress = getStudyPlanCourseProgress(course);
-                    status.textContent = `Profesor: ${TEACHERS[course.teacherKey]?.name || 'Sin asignar'} · ${progress.completed}/${progress.total} clases`;
-                } else {
-                    status.textContent = 'Pendiente de crear';
-                }
-
-                door.append(doorWindow, roomNumber, subjectName, status);
-                if (course) {
+                door.append(subjectName, doorWindow);
+                if (course && !prerequisiteState.blocked) {
                     const teacherLabel = document.createElement('label');
                     teacherLabel.className = 'door-teacher-label';
                     teacherLabel.textContent = 'Profesor';
@@ -18270,21 +18384,25 @@ ${objectiveHtml}
                     teacherLabel.appendChild(teacherSelect);
                     door.appendChild(teacherLabel);
                 }
-                if (prerequisiteState.blocked) {
-                    const lock = document.createElement('p');
-                    lock.className = 'plan-viewer-lock';
-                    lock.textContent = `🔒 Requiere aprobar "${item.prerequisiteCourseName}" (mínimo 6.0)`;
-                    door.appendChild(lock);
-                }
 
                 const action = document.createElement('button');
-                action.className = `btn ${course ? 'btn-cyan' : 'btn-amber-outline'} door-enter-btn`;
+                action.className = `btn door-enter-btn ${prerequisiteState.blocked
+                    ? 'study-plan-course-lock'
+                    : course ? 'study-plan-course-enter' : 'study-plan-course-create'}`;
                 action.type = 'button';
                 action.textContent = prerequisiteState.blocked
                     ? '🔒 Bloqueada por seriación'
                     : course ? '🚪 Entrar al salón' : '➕ Crear y entrar';
-                action.disabled = prerequisiteState.blocked;
-                if (!prerequisiteState.blocked) {
+                if (prerequisiteState.blocked) {
+                    const requirement = `Requiere aprobar "${item.prerequisiteCourseName}" (mínimo 6.0)`;
+                    action.dataset.prerequisite = requirement;
+                    action.setAttribute('aria-expanded', 'false');
+                    action.setAttribute('aria-label', `Bloqueada por seriación. ${requirement}. Pulsa para mostrar u ocultar el requisito.`);
+                    action.addEventListener('click', () => {
+                        const expanded = action.getAttribute('aria-expanded') === 'true';
+                        action.setAttribute('aria-expanded', String(!expanded));
+                    });
+                } else {
                     action.addEventListener('click', () => {
                         if (course) enterCourseClass(course.id);
                         else openStudyPlanCourse(plan.id, index);
