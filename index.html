@@ -11045,6 +11045,21 @@ body:not(.study-plan-mode) > #study-plan-room {
 }
 
 /* Align the lobby doors with the floor and keep the corkboard on the wall. */
+:root {
+  --desktop-fixed-doors-y: 16px;
+  --desktop-plan-doors-y: 16px;
+}
+
+@media (min-width: 681px) {
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .subject-door {
+    transform: translateY(var(--desktop-fixed-doors-y));
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) #subject-doors .study-plan-entry-door {
+    transform: translateY(var(--desktop-plan-doors-y));
+  }
+}
+
 #subject-lobby {
   padding-bottom: 0 !important;
 }
@@ -11073,7 +11088,7 @@ body:not(.study-plan-mode) > #study-plan-room {
 @media (min-width: 681px) {
   #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .director-entry-door,
   #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .library-door {
-    background-position: center calc(100% + 22px) !important;
+    background-position: center calc(100% + 60px) !important;
   }
 }
 
@@ -11125,7 +11140,7 @@ body:not(.study-plan-mode) > #study-plan-room {
 
 #study-plan-room .study-plan-period-panel {
   grid-row: 4 / -1;
-  margin-bottom: 20px;
+  margin-bottom: 25px;
 }
 
 #study-plan-course-doors {
@@ -11192,6 +11207,88 @@ body:not(.study-plan-mode) > #study-plan-room {
 #subject-lobby.is-hidden {
   display: none !important;
 }
+
+#subject-lobby .lobby-heading {
+  isolation: isolate;
+}
+
+#subject-lobby .lobby-heading::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -8px;
+  bottom: -8px;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  border-bottom: 1px solid #e6ddd0;
+  background: #fffdf9;
+  box-shadow: 0 3px 12px rgba(48, 39, 29, 0.12);
+  pointer-events: none;
+}
+
+#subject-lobby .lobby-heading .advisor-actions > .btn[onclick="logoutUser()"] {
+  border-color: #1b3857;
+  background: #244a73;
+  color: #fff;
+}
+
+#subject-lobby .lobby-heading .advisor-actions > .btn[onclick="logoutUser()"]:hover {
+  border-color: #18324c;
+  background: #18324c;
+}
+
+#subject-lobby #lobby-plans-corkboard {
+  cursor: pointer;
+}
+
+#subject-lobby #lobby-plans-corkboard:focus-visible {
+  outline: 3px solid #244a73;
+  outline-offset: 4px;
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher {
+  position: relative;
+  min-height: 92px;
+  padding: 22px 14px 12px;
+  border: 1px solid #c9b991;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 0 18px, rgba(190, 89, 73, 0.16) 18px 19px, transparent 19px),
+    repeating-linear-gradient(to bottom, #fffdf7 0 21px, #e8dfce 22px, #fffdf7 23px);
+  box-shadow: 0 4px 9px rgba(47, 35, 22, 0.22);
+  text-align: center;
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher::before {
+  content: "";
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  transform: translateX(-50%);
+  border: 1px solid #8a332b;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f5b2a1 0 15%, #bd5143 38%, #7d2c26 100%);
+  box-shadow: 0 2px 3px rgba(36, 24, 18, 0.35);
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher-icon {
+  border-color: #d7c7a6;
+  border-radius: 50%;
+  background: #f7f0df;
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher-copy strong {
+  color: #244a73;
+  font-size: 0.9rem;
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher-copy small {
+  color: #5b5144;
+  font-size: 0.68rem;
+}
     </style>
 </head>
 
@@ -11225,16 +11322,18 @@ body:not(.study-plan-mode) > #study-plan-room {
 
         <div class="lobby-wall-decor">
             <div class="lobby-wall-plaque">PASILLO PRINCIPAL · CLASES VIRTUALES</div>
-            <section id="lobby-plans-corkboard" class="lobby-plans-corkboard" aria-label="Planes de Estudio guardados">
-                <button class="lobby-plans-launcher" type="button" onclick="openLobbyPlansModal()"
-                    aria-label="Abrir Planes de Estudio guardados">
+            <section id="lobby-plans-corkboard" class="lobby-plans-corkboard"
+                aria-label="Abrir Planes de Estudio guardados" role="button" tabindex="0"
+                onclick="openLobbyPlansModal()"
+                onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openLobbyPlansModal(); }">
+                <div class="lobby-plans-launcher" aria-hidden="true">
                     <span class="lobby-plans-launcher-icon" aria-hidden="true">📚</span>
                     <span class="lobby-plans-launcher-copy">
                         <strong>Planes de Estudio</strong>
                         <small><span id="lobby-plans-count">0</span> planes · Toca para abrir</small>
                     </span>
                     <span aria-hidden="true">↗</span>
-                </button>
+                </div>
             </section>
         </div>
 
