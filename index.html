@@ -9213,6 +9213,799 @@
         body.expanded-cinema .expanded-hand-btn {
             display: none !important;
         }
+
+        /* Tema Boutique Pasillo y Pizarrón */
+        #subject-lobby {
+            color: #2c241b;
+            background:
+                linear-gradient(180deg, #f7f2e7 0 74%, #d8c29d 74% 77%, transparent 77%),
+                repeating-linear-gradient(90deg, #c29468 0 118px, #b48358 119px 120px);
+        }
+
+        #subject-lobby .lobby-heading {
+            color: #2c241b;
+        }
+
+        #subject-lobby #btn-admin-lobby,
+        #subject-lobby #btn-lobby-advisor {
+            border: 1px solid #1e3248;
+            background: #244a73;
+            color: #fffdf9;
+        }
+
+        #subject-lobby #btn-admin-lobby:hover,
+        #subject-lobby #btn-lobby-advisor:hover {
+            background: #1e3248;
+        }
+
+        #subject-lobby .lobby-heading .advisor-actions > .btn[onclick="logoutUser()"] {
+            border: 1px solid #d8ccb8;
+            background: #fffdf9;
+            color: #2c241b;
+        }
+
+        #subject-lobby .lobby-wall-decor {
+            border-bottom: 5px solid #b8895d;
+        }
+
+        #subject-lobby #lobby-plans-corkboard {
+            border-color: #805638;
+            background:
+                radial-gradient(ellipse at 18% 20%, rgba(255,255,255,.18), transparent 38%),
+                repeating-linear-gradient(12deg, transparent 0 7px, rgba(91,58,34,.06) 8px 9px),
+                linear-gradient(145deg, #bc9066, #a97951);
+            box-shadow: inset 0 0 0 3px #d4b68c, 0 5px 12px rgba(54,38,25,.22);
+        }
+
+        #subject-lobby #lobby-plans-corkboard .lobby-plans-launcher {
+            border-color: #b89a62;
+            background: linear-gradient(180deg, #fffdf9, #efe2c8);
+            color: #2c241b;
+        }
+
+        #subject-lobby #lobby-plans-count {
+            display: inline-block;
+            padding: 1px 5px;
+            border: 1px solid #b89a62;
+            border-radius: 4px;
+            background: #fffdf9;
+            color: #2c241b;
+            font-weight: 800;
+        }
+
+        #subject-lobby .lobby-direction-block.lobby-fixed-doors {
+            border: 0;
+            background: transparent;
+            box-shadow: none;
+        }
+
+        #subject-lobby .lobby-fixed-doors .subject-door {
+            flex: 0 1 auto;
+            width: 100%;
+            min-height: 410px;
+            padding: 12px 14px 24px;
+            gap: 10px;
+            border: 8px solid #6f4a31;
+            border-bottom-width: 12px;
+        }
+
+        #subject-lobby .subject-door,
+        #study-plan-course-doors .study-plan-course-door {
+            color: #2c241b;
+            border-color: #6f4a31;
+            background:
+                radial-gradient(circle at calc(100% - 30px) 68%, #d6bd79 0 4px, #8b6a36 5px 6px, transparent 7px),
+                linear-gradient(90deg, rgba(35,18,11,.12), transparent 20%, rgba(255,255,255,.08) 50%, transparent 80%, rgba(35,18,11,.12)),
+                linear-gradient(145deg, #a8784f, #8a5c38 82%);
+            box-shadow: inset 0 0 0 3px rgba(239,211,169,.36), 0 9px 16px rgba(64,42,27,.24);
+        }
+
+        #subject-lobby .subject-door::before,
+        #study-plan-course-doors .study-plan-course-door::before {
+            inset: 8px 7px;
+            border: 2px solid rgba(239,211,169,.42);
+        }
+
+        #subject-lobby .subject-door::after,
+        #study-plan-course-doors .study-plan-course-door::after {
+            left: auto;
+            right: 18px;
+            bottom: 42%;
+            width: 11px;
+            height: 11px;
+            border: 1px solid #8b6a36;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #f5e4ad, #b89a57 70%);
+            box-shadow: 0 1px 3px rgba(25,18,10,.4);
+        }
+
+        #subject-lobby .subject-door.director-entry-door {
+            border-color: #24394f;
+            background:
+                radial-gradient(circle at calc(100% - 30px) 68%, #d6bd79 0 4px, #8b6a36 5px 6px, transparent 7px),
+                linear-gradient(145deg, #526a84, #334d68 82%);
+        }
+
+        #subject-lobby .subject-door.library-door {
+            border-color: #244936;
+            background:
+                radial-gradient(circle at calc(100% - 30px) 68%, #d6bd79 0 4px, #8b6a36 5px 6px, transparent 7px),
+                linear-gradient(145deg, #55795f, #2f5d46 82%);
+        }
+
+        #subject-lobby .door-window,
+        #study-plan-course-doors .door-window {
+            border-color: #eee5d3;
+            background:
+                linear-gradient(135deg, rgba(255,255,255,.78), rgba(207,225,222,.48)),
+                linear-gradient(145deg, #c8dcd8, #a9c8c1 62%, #e5e8d7);
+            box-shadow: inset 0 0 14px rgba(255,255,255,.72), 0 2px 5px rgba(0,0,0,.2);
+            backdrop-filter: blur(2px);
+        }
+
+        #subject-lobby .door-room-number,
+        #subject-lobby .door-subject-name,
+        #study-plan-course-doors .door-room-number,
+        #study-plan-course-doors .door-subject-name {
+            border-color: #b89a62;
+            background: linear-gradient(180deg, #fff8df, #dfc990);
+            color: #382d20;
+            font-style: normal;
+            text-shadow: none;
+        }
+
+        #subject-lobby .door-subject-name,
+        #study-plan-course-doors .door-subject-name,
+        #subject-lobby .door-teacher-label {
+            font-style: normal;
+            overflow-wrap: anywhere;
+        }
+
+        #subject-lobby .door-study-plan,
+        #study-plan-course-doors .door-study-plan {
+            border-color: #d8ccb8;
+            background: #fbf7ef;
+            color: #4a4034;
+        }
+
+        #subject-lobby .door-study-plan small {
+            color: #6a5d4f;
+        }
+
+        #subject-lobby .door-teacher-label select {
+            border-color: #b89a62;
+            background: #fff8df;
+            color: #382d20;
+        }
+
+        #subject-lobby .door-enter-btn,
+        #study-plan-course-doors .door-enter-btn {
+            border: 1px solid #1e3248;
+            background: #244a73;
+            color: #fffdf9;
+        }
+
+        #subject-lobby .library-door .door-enter-btn {
+            border-color: #285d43;
+            background: #2f7d57;
+        }
+
+        #subject-lobby .door-enter-btn:hover,
+        #study-plan-course-doors .door-enter-btn:hover {
+            background: #1e3248;
+        }
+
+        #subject-lobby .library-door .door-enter-btn:hover {
+            background: #285d43;
+        }
+
+        #lobby-study-plans-list .lobby-plan-card {
+            border-color: #d8ccb8;
+            background:
+                repeating-linear-gradient(to bottom, #fffdf9 0 24px, #e8dfce 25px, #fffdf9 26px);
+            color: #2c241b;
+            box-shadow: 0 4px 10px rgba(66,51,36,.12);
+        }
+
+        #lobby-study-plans-list .lobby-plan-card::before {
+            content: "";
+            top: 7px;
+            left: 10px;
+            width: 10px;
+            height: 10px;
+            border: 1px solid #a93c35;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #e98b7d, #a93c35 72%);
+            box-shadow: 0 2px 3px rgba(50,25,20,.25);
+        }
+
+        #lobby-study-plans-list .lobby-plan-card .study-plan-progress-track {
+            background: #e8e1d5;
+        }
+
+        #lobby-study-plans-list .lobby-plan-card .study-plan-progress-fill {
+            background: #2f7d57;
+        }
+
+        #study-plan-course-doors .study-plan-course-door.study-plan-course-pending {
+            border-color: #a99172;
+            background:
+                radial-gradient(circle at calc(100% - 30px) 68%, #cbb98a 0 4px, #927e51 5px 6px, transparent 7px),
+                linear-gradient(145deg, #d2c2a5, #b9a17f 82%);
+        }
+
+        #study-plan-course-doors .study-plan-course-pending .door-subject-name,
+        #study-plan-course-doors .study-plan-course-pending .door-room-number {
+            background: linear-gradient(180deg, #f6f0e2, #d8c9a8);
+            color: #554838;
+        }
+
+        #study-plan-period-tabs .study-plan-period-tab {
+            border: 1px solid #c8b58c;
+            background: #fffdf9;
+            color: #493a29;
+            white-space: nowrap;
+        }
+
+        #study-plan-period-tabs .study-plan-period-tab[aria-selected="true"] {
+            border-color: #244a73;
+            background: #244a73;
+            color: #fffdf9;
+        }
+
+        #subject-lobby .lobby-corridor-stage .lobby-corridor-controls {
+            position: relative;
+            inset: auto;
+            justify-content: flex-end;
+            margin: 0 0 8px;
+            pointer-events: none;
+        }
+
+        #subject-lobby .lobby-corridor-controls .btn {
+            width: 44px;
+            min-width: 44px;
+            height: 44px;
+            min-height: 44px;
+            padding: 0;
+            border: 1px solid #d8ccb8;
+            border-radius: 50%;
+            background: #fffdf9;
+            color: #244a73;
+            box-shadow: 0 3px 8px rgba(56,43,29,.16);
+            font-size: 0;
+            pointer-events: auto;
+        }
+
+        #subject-lobby .lobby-corridor-controls .btn::before {
+            font-size: 1.2rem;
+            font-weight: 800;
+        }
+
+        #subject-lobby .lobby-corridor-controls .btn:first-child::before {
+            content: "‹";
+        }
+
+        #subject-lobby .lobby-corridor-controls .btn:last-child::before {
+            content: "›";
+        }
+
+        #study-plan-course-doors {
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            touch-action: pan-x pinch-zoom;
+        }
+
+        #study-plan-course-doors .study-plan-course-door:disabled,
+        #study-plan-course-doors .study-plan-course-door .door-enter-btn:disabled {
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 880px) {
+            #subject-lobby::before,
+            #subject-lobby::after {
+                display: none;
+            }
+
+            #subject-doors,
+            #study-plan-period-tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+                touch-action: pan-x pinch-zoom;
+                scrollbar-width: thin;
+            }
+        }
+
+        @media (max-width: 620px) {
+            #subject-lobby .lobby-heading {
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            #subject-lobby .lobby-brand {
+                min-width: 0;
+            }
+
+            #subject-lobby .lobby-brand h1,
+            #subject-lobby .door-subject-name,
+            #study-plan-course-doors .door-subject-name {
+                overflow-wrap: anywhere;
+                hyphens: auto;
+            }
+
+            #subject-lobby .lobby-heading .advisor-actions {
+                flex-wrap: wrap;
+            }
+
+            #subject-lobby .lobby-fixed-doors .subject-door {
+                min-height: 0;
+                gap: 6px;
+                padding: 8px 6px 12px;
+            }
+
+            #subject-lobby .lobby-corridor-stage .lobby-corridor-controls {
+                position: relative;
+                inset: auto;
+                justify-content: flex-end;
+                margin: 0 0 6px;
+            }
+
+            #subject-lobby .lobby-corridor-stage .lobby-corridor {
+                padding-top: 12px;
+            }
+
+            #subject-lobby .lobby-corridor-controls .btn {
+                width: 40px;
+                min-width: 40px;
+                height: 40px;
+                min-height: 40px;
+            }
+        }
+
+        #subject-lobby {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(210px, 1fr)) minmax(210px, 1fr);
+            grid-template-areas:
+                "heading heading heading heading"
+                "plaque plaque plaque plaque"
+                "director library board corridor"
+                "hint hint hint hint";
+            grid-template-rows: auto auto minmax(410px, 1fr) auto;
+            align-content: stretch;
+            gap: 12px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            background:
+                linear-gradient(180deg, #f6f1e6 0 49.5%, transparent 49.5%),
+                linear-gradient(180deg, transparent 0 49%, #e3c9a7 49% 50.5%, transparent 50.5%),
+                repeating-linear-gradient(90deg, transparent 0 48px, rgba(74,48,30,.2) 49px 51px),
+                linear-gradient(180deg, #f6f1e6 0 50%, #9b6b45 50% 86%, #bf9062 86% 100%);
+        }
+
+        #subject-lobby .lobby-heading {
+            grid-area: heading;
+            width: 100%;
+        }
+
+        #subject-lobby .lobby-wall-decor,
+        #subject-lobby .lobby-navigation-row,
+        #subject-lobby .lobby-direction-block {
+            display: contents;
+        }
+
+        #subject-lobby .lobby-direction-block::before {
+            display: none;
+        }
+
+        #subject-lobby .lobby-wall-plaque {
+            position: relative;
+            grid-area: plaque;
+            top: auto;
+            left: auto;
+            transform: none;
+            justify-self: center;
+        }
+
+        #subject-lobby #lobby-plans-corkboard {
+            position: relative;
+            grid-area: board;
+            inset: auto;
+            align-self: center;
+            width: 100%;
+            min-width: 210px;
+            height: 300px;
+            min-height: 260px;
+            padding: 12px;
+            border: 10px solid #70482d;
+            border-radius: 4px;
+            background:
+                radial-gradient(ellipse at 18% 20%, rgba(255,255,255,.2), transparent 38%),
+                repeating-linear-gradient(18deg, transparent 0 8px, rgba(80,48,28,.08) 9px 10px),
+                repeating-linear-gradient(95deg, rgba(255,255,255,.04) 0 3px, transparent 4px 11px),
+                linear-gradient(145deg, #bc9066, #a97951);
+            box-shadow: inset 0 0 0 3px #d4b68c, 0 7px 14px rgba(54,38,25,.24);
+        }
+
+        #subject-lobby #lobby-plans-corkboard .lobby-plans-launcher {
+            min-height: 58px;
+            border-color: #b59143;
+            background: linear-gradient(180deg, #fffdf9, #e3c882);
+            color: #2a1f12;
+        }
+
+        #subject-lobby .lobby-fixed-doors .subject-door,
+        #subject-lobby #subject-doors .subject-door,
+        #study-plan-course-doors .study-plan-course-door {
+            flex: 0 0 210px;
+            width: 210px;
+            min-width: 210px;
+            height: 410px;
+            min-height: 410px;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        #subject-lobby .lobby-fixed-doors .subject-door {
+            grid-row: 3;
+        }
+
+        #subject-lobby .director-entry-door {
+            grid-area: director;
+            border-color: #263d54;
+            background: linear-gradient(145deg, #516982, #35516d 82%);
+        }
+
+        #subject-lobby .library-door {
+            grid-area: library;
+            border-color: #244735;
+            background: linear-gradient(145deg, #52775d, #2f5f47 82%);
+        }
+
+        #subject-lobby .subject-door,
+        #study-plan-course-doors .study-plan-course-door {
+            position: relative;
+            border-color: #6d472c;
+            background: linear-gradient(145deg, #ad7a51, #8d5e3a 82%);
+            box-shadow: inset 0 0 0 3px rgba(239,211,169,.38), 0 9px 16px rgba(64,42,27,.24);
+        }
+
+        #subject-lobby .subject-door::before,
+        #study-plan-course-doors .study-plan-course-door::before {
+            z-index: 1;
+            inset: 8px 7px;
+            border: 2px solid rgba(239,211,169,.46);
+        }
+
+        #subject-lobby .subject-door::after,
+        #study-plan-course-doors .study-plan-course-door::after {
+            left: 15px;
+            right: auto;
+            bottom: 40%;
+            z-index: 2;
+            width: 5px;
+            height: 27px;
+            border: 1px solid #9a7736;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #b59143, #f0d98f 48%, #9b7838);
+            box-shadow: 0 -4px 0 1px #e3c882, 0 1px 3px rgba(25,18,10,.4);
+        }
+
+        #subject-lobby .director-entry-door {
+            background:
+                radial-gradient(circle at 17px 58%, #e3c882 0 3px, #b59143 4px 5px, transparent 6px),
+                linear-gradient(145deg, #516982, #35516d 82%);
+        }
+
+        #subject-lobby .library-door {
+            background:
+                radial-gradient(circle at 17px 58%, #e3c882 0 3px, #b59143 4px 5px, transparent 6px),
+                linear-gradient(145deg, #52775d, #2f5f47 82%);
+        }
+
+        #subject-lobby #subject-doors .subject-door,
+        #study-plan-course-doors .study-plan-course-door {
+            background:
+                radial-gradient(circle at 17px 58%, #e3c882 0 3px, #b59143 4px 5px, transparent 6px),
+                linear-gradient(145deg, #ad7a51, #8d5e3a 82%);
+        }
+
+        #subject-lobby .door-window,
+        #study-plan-course-doors .door-window {
+            flex: 0 0 82px;
+            width: 112px;
+            border: 4px solid #d5c6a9;
+            border-radius: 3px;
+            background:
+                linear-gradient(90deg, transparent 32%, #d5c6a9 32.5% 34%, transparent 34.5% 65.5%, #d5c6a9 66% 67.5%, transparent 68%),
+                linear-gradient(180deg, transparent 48%, #d5c6a9 48.5% 51.5%, transparent 52%),
+                linear-gradient(145deg, rgba(255,255,255,.8), rgba(193,218,216,.55) 60%, rgba(225,233,218,.8));
+            box-shadow: inset 0 0 12px rgba(255,255,255,.72), 0 2px 5px rgba(0,0,0,.2);
+            backdrop-filter: blur(2px);
+        }
+
+        #subject-lobby .door-room-number,
+        #subject-lobby .door-subject-name,
+        #study-plan-course-doors .door-room-number,
+        #study-plan-course-doors .door-subject-name {
+            border: 2px solid #b59143;
+            background: linear-gradient(180deg, #f2dfa0, #e3c882);
+            color: #2a1f12;
+            font-style: normal;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        #subject-lobby .door-teacher-label,
+        #subject-lobby .door-teacher-label select {
+            font-style: normal;
+            overflow-wrap: normal;
+            word-break: normal;
+        }
+
+        #subject-lobby .door-enter-btn,
+        #study-plan-course-doors .door-enter-btn {
+            border: 1px solid #1e3248;
+            border-radius: 8px;
+            background: #28425c;
+            color: #fffdf9;
+        }
+
+        #subject-lobby .library-door .door-enter-btn {
+            border-color: #315d49;
+            background: #3a6d56;
+        }
+
+        #subject-lobby .lobby-corridor-stage {
+            grid-area: corridor;
+            min-width: 0;
+            min-height: 410px;
+        }
+
+        #subject-lobby #subject-doors {
+            width: 100%;
+            min-width: 0;
+            flex: 1 1 auto;
+            overflow-x: auto;
+            overflow-y: hidden;
+            flex-wrap: nowrap;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior-x: contain;
+            touch-action: pan-x pinch-zoom;
+        }
+
+        #subject-lobby .lobby-hint {
+            grid-area: hint;
+            width: 100%;
+        }
+
+        #study-plan-course-doors .study-plan-course-pending {
+            background:
+                radial-gradient(circle at 17px 58%, #cbb77d 0 3px, #927e51 4px 5px, transparent 6px),
+                linear-gradient(145deg, #d2c2a5, #b9a17f 82%);
+        }
+
+        #study-plan-course-doors .study-plan-course-pending .door-subject-name,
+        #study-plan-course-doors .study-plan-course-pending .door-room-number {
+            background: linear-gradient(180deg, #f4eddd, #d9c9a8);
+            color: #554838;
+        }
+
+        @media (max-width: 1000px) {
+            #subject-lobby {
+                grid-template-columns: repeat(3, minmax(210px, 1fr));
+                grid-template-areas:
+                    "heading heading heading"
+                    "plaque plaque plaque"
+                    "director library board"
+                    "corridor corridor corridor"
+                    "hint hint hint";
+                grid-template-rows: auto auto minmax(410px, 1fr) minmax(350px, 1fr) auto;
+            }
+
+            #subject-lobby .lobby-corridor-stage {
+                min-height: 350px;
+            }
+        }
+
+        @media (max-width: 880px) {
+            #subject-lobby::before,
+            #subject-lobby::after {
+                display: none;
+            }
+
+            #subject-lobby #subject-doors,
+            #study-plan-period-tabs {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+                touch-action: pan-x pinch-zoom;
+            }
+        }
+
+        @media (max-width: 620px) {
+            #subject-lobby {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas:
+                    "heading"
+                    "plaque"
+                    "board"
+                    "doors"
+                    "corridor"
+                    "hint";
+                grid-template-rows: auto auto auto auto minmax(300px, 1fr) auto;
+                gap: 8px;
+                overflow-x: hidden;
+            }
+
+            #subject-lobby .lobby-heading {
+                grid-template-columns: minmax(0, 1fr);
+                flex-wrap: wrap;
+            }
+
+            #subject-lobby .lobby-wall-plaque {
+                justify-self: center;
+                width: auto;
+                max-width: 100%;
+            }
+
+            #subject-lobby #lobby-plans-corkboard {
+                width: 100%;
+                min-width: 0;
+                height: 150px;
+                min-height: 150px;
+                padding: 8px;
+            }
+
+            #subject-lobby .lobby-direction-block {
+                display: flex;
+                grid-area: doors;
+                min-width: 0;
+                min-height: 0;
+                gap: 10px;
+                padding: 8px 4px 14px;
+                overflow-x: auto;
+                overflow-y: hidden;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+                touch-action: pan-x pinch-zoom;
+            }
+
+            #subject-lobby .lobby-fixed-doors .subject-door {
+                flex: 0 0 210px;
+                width: 210px;
+                min-width: 210px;
+                height: 300px;
+                min-height: 300px;
+                padding: 8px 10px 16px;
+            }
+
+            #subject-lobby .lobby-corridor-stage {
+                min-height: 300px;
+            }
+
+            #subject-lobby #subject-doors .subject-door,
+            #study-plan-course-doors .study-plan-course-door {
+                height: 300px;
+                min-height: 300px;
+            }
+
+            #subject-lobby .door-subject-name,
+            #subject-lobby .door-room-number,
+            #study-plan-course-doors .door-subject-name,
+            #study-plan-course-doors .door-room-number {
+                overflow-wrap: normal;
+                word-break: normal;
+            }
+        }
+/* =========================================================
+   Tema Boutique con Imágenes Locales (assets/)
+   ========================================================= */
+#subject-lobby {
+  background: url('assets/pasillo-fondo.jpg') center bottom / cover no-repeat !important;
+  position: relative;
+}
+
+#subject-lobby::before,
+#subject-lobby::after {
+  display: none !important;
+  content: none !important;
+}
+
+#subject-lobby .lobby-direction-block.lobby-fixed-doors {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+
+#subject-lobby .lobby-direction-block::before {
+  display: none !important;
+  content: none !important;
+}
+
+#subject-doors,
+#study-plan-course-doors {
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 12px;
+}
+
+#subject-lobby .subject-door,
+#subject-lobby .director-entry-door,
+#subject-lobby .lobby-direction-door,
+#subject-lobby .library-door,
+#subject-lobby .lobby-library-door,
+#subject-lobby .study-plan-entry-door,
+#study-plan-course-doors .study-plan-course-door {
+  min-width: 210px !important;
+  flex: 0 0 210px !important;
+  aspect-ratio: 3 / 4 !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+#subject-lobby .director-entry-door,
+#subject-lobby .lobby-direction-door {
+  background: url('assets/puerta-azul.png') center / 100% 100% no-repeat !important;
+}
+
+#subject-lobby .library-door,
+#subject-lobby .lobby-library-door {
+  background: url('assets/puerta-verde.png') center / 100% 100% no-repeat !important;
+}
+
+#subject-lobby .study-plan-entry-door,
+#subject-lobby .subject-door:not(.director-entry-door):not(.lobby-direction-door):not(.library-door):not(.lobby-library-door),
+#study-plan-course-doors .study-plan-course-door {
+  background: url('assets/puerta-roble.png') center / 100% 100% no-repeat !important;
+}
+
+#subject-lobby .door-window,
+#study-plan-course-doors .door-window,
+#subject-lobby .subject-door::after,
+#study-plan-course-doors .study-plan-course-door::after {
+  display: none !important;
+  content: none !important;
+}
+
+#subject-lobby .subject-door *,
+#study-plan-course-doors .study-plan-course-door * {
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+#subject-lobby #lobby-plans-corkboard {
+  background: url('assets/pizarron-corcho.png') center / 100% 100% no-repeat !important;
+  border: none !important;
+  box-shadow: none !important;
+  min-width: 240px !important;
+  padding: 20px 18px !important;
+}
+
+@media (max-width: 880px) {
+  #subject-lobby .subject-door,
+  #subject-lobby .director-entry-door,
+  #subject-lobby .lobby-direction-door,
+  #subject-lobby .library-door,
+  #subject-lobby .lobby-library-door,
+  #subject-lobby .study-plan-entry-door,
+  #study-plan-course-doors .study-plan-course-door {
+    min-width: 195px !important;
+    flex: 0 0 195px !important;
+  }
+
+  #subject-lobby #lobby-plans-corkboard {
+    position: relative !important;
+    margin: 0 auto 14px !important;
+    right: auto !important;
+    top: auto !important;
+  }
+}
     </style>
 </head>
 
