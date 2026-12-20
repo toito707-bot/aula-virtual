@@ -10090,6 +10090,7 @@
 
 #study-plan-room {
   background: url('assets/pasillo-fondo.jpg') center bottom / cover no-repeat;
+  padding-inline: clamp(8px, 2vw, 22px);
 }
 
 #study-plan-room .study-plan-period-panel {
@@ -10539,6 +10540,22 @@
   margin: 8px auto 0;
 }
 
+body.lobby-mode > #subject-lobby {
+  display: grid;
+}
+
+body:not(.lobby-mode) > #subject-lobby {
+  display: none !important;
+}
+
+body.study-plan-mode > #study-plan-room {
+  display: flex !important;
+}
+
+body:not(.study-plan-mode) > #study-plan-room {
+  display: none !important;
+}
+
 #subject-lobby .lobby-corridor-controls .btn {
   width: 38px;
   min-width: 38px;
@@ -10636,7 +10653,7 @@
 
 @media (max-width: 1000px) {
   #subject-lobby.lobby-wall-entry-page {
-    grid-template-columns: repeat(3, minmax(210px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-areas:
       "heading heading heading"
       "plaque plaque plaque"
@@ -10731,6 +10748,308 @@
     grid-template-columns: repeat(2, minmax(150px, 1fr));
     gap: 14px;
   }
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) {
+  padding-inline: clamp(10px, 2vw, 22px);
+}
+
+#subject-lobby .lobby-navigation-row,
+#subject-lobby .lobby-fixed-doors,
+#subject-lobby .lobby-corridor-stage,
+#subject-lobby #subject-doors,
+#study-plan-course-doors {
+  align-items: flex-end !important;
+  margin-bottom: 0 !important;
+}
+
+#subject-lobby .lobby-navigation-row {
+  display: contents;
+}
+
+#subject-lobby.lobby-wall-entry-page {
+  grid-template-areas:
+    "heading heading heading heading"
+    "plaque plaque plaque plaque"
+    "fixed fixed board board"
+    "controls controls controls controls"
+    "hint hint hint hint";
+  grid-template-rows: auto auto minmax(340px, 1fr) auto auto;
+  align-content: end;
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-fixed-doors {
+  display: flex !important;
+  grid-area: fixed;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-end !important;
+  justify-content: center;
+  gap: 22px;
+  margin-bottom: 0 !important;
+}
+
+#subject-lobby.lobby-wall-entry-page #lobby-plans-corkboard {
+  grid-area: board;
+  align-self: flex-start;
+  min-width: 0 !important;
+  width: 100%;
+  margin-top: 12px !important;
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-corridor-stage {
+  display: contents;
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-corridor-controls {
+  grid-area: controls;
+  align-self: end;
+  justify-self: center;
+  margin: 12px auto 0;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "heading"
+    "plaque"
+    "corridor"
+    "hint";
+  grid-template-rows: auto auto minmax(340px, 1fr) auto;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) .lobby-corridor-stage {
+  display: flex;
+  grid-area: corridor;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  padding-bottom: 0;
+  background: transparent;
+}
+
+#subject-lobby #subject-doors,
+#study-plan-course-doors {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap !important;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 22px;
+  overflow: hidden !important;
+  border-bottom: 0 !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0;
+  scrollbar-width: none;
+}
+
+#subject-lobby #subject-doors::after {
+  display: none !important;
+  content: none !important;
+}
+
+#subject-lobby .lobby-corridor-controls,
+#study-plan-room .study-plan-course-controls {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  margin: 12px auto 0;
+}
+
+#subject-lobby .lobby-corridor-controls .btn,
+#study-plan-room .study-plan-course-controls .btn {
+  position: relative;
+  width: 38px;
+  min-width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  border: 1px solid #d8ccb8;
+  border-radius: 50%;
+  background: #fffdf9;
+  color: transparent;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#subject-lobby .lobby-corridor-controls .btn::before,
+#study-plan-room .study-plan-course-controls .btn::before {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #244a73;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#subject-lobby .lobby-corridor-controls .btn:disabled,
+#study-plan-room .study-plan-course-controls .btn:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+#study-plan-room .study-plan-course-controls[hidden] {
+  display: none !important;
+}
+
+#subject-lobby .subject-door,
+#study-plan-course-doors .study-plan-course-door {
+  flex: 0 0 185px !important;
+  width: 185px !important;
+  min-width: 185px !important;
+  height: 340px !important;
+  min-height: 340px !important;
+  margin-bottom: 0 !important;
+  background-size: 138% 108% !important;
+  background-position: center !important;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) #subject-doors .subject-door,
+#subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .subject-door {
+  flex: 0 0 185px !important;
+  width: 185px !important;
+  min-width: 185px !important;
+  height: 340px !important;
+  min-height: 340px !important;
+}
+
+#subject-lobby .lobby-fixed-doors .subject-door {
+  align-self: flex-end;
+}
+
+#study-plan-room {
+  background: url('assets/pasillo-fondo.jpg') center bottom / cover no-repeat;
+}
+
+#study-plan-room .study-plan-period-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  min-height: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding-bottom: 0;
+}
+
+#study-plan-course-doors {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+#study-plan-course-doors .study-plan-course-door {
+  scroll-snap-align: start;
+}
+
+@media (min-width: 681px) and (max-width: 1099px) {
+  #subject-lobby:not(.lobby-wall-entry-page) #subject-doors .subject-door,
+  #study-plan-course-doors .study-plan-course-door {
+    flex: 0 0 calc((100% - 66px) / 4) !important;
+    width: calc((100% - 66px) / 4) !important;
+    min-width: 0 !important;
+    max-width: 185px;
+  }
+}
+
+@media (max-width: 1000px) {
+  #subject-lobby.lobby-wall-entry-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "heading heading"
+      "plaque plaque"
+      "fixed fixed"
+      "board board"
+      "controls controls"
+      "hint hint";
+    grid-template-rows: auto auto minmax(340px, 1fr) auto auto auto;
+  }
+
+  #subject-lobby.lobby-wall-entry-page #lobby-plans-corkboard {
+    max-width: 430px;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 680px) {
+  #subject-lobby {
+    padding-bottom: 18px;
+  }
+
+  #subject-lobby.lobby-wall-entry-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "board"
+      "fixed"
+      "controls"
+      "hint";
+    grid-template-rows: auto auto auto auto auto auto;
+  }
+
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors {
+    width: 100%;
+    gap: 12px;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "corridor"
+      "hint";
+    grid-template-rows: auto auto minmax(295px, 1fr) auto;
+  }
+
+  #subject-lobby .subject-door,
+  #study-plan-course-doors .study-plan-course-door {
+    flex: 0 0 44% !important;
+    width: 44% !important;
+    min-width: 0 !important;
+    max-width: 175px;
+    height: 295px !important;
+    min-height: 295px !important;
+  }
+
+  #subject-lobby .lobby-fixed-doors .subject-door {
+    flex: 0 0 44% !important;
+    width: 44% !important;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) #subject-doors .subject-door,
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .subject-door {
+    flex: 0 0 44% !important;
+    width: 44% !important;
+    min-width: 0 !important;
+    max-width: 175px;
+    height: 295px !important;
+    min-height: 295px !important;
+  }
+
+  #subject-lobby #subject-doors,
+  #study-plan-course-doors {
+    gap: 12px;
+  }
+
+  #study-plan-course-doors {
+    flex-wrap: nowrap !important;
+  }
+}
+
+#subject-lobby[hidden],
+#subject-lobby.hidden,
+#subject-lobby[style*="display: none"],
+#subject-lobby[style*="display:none"],
+#subject-lobby.is-hidden {
+  display: none !important;
 }
     </style>
 </head>
@@ -17248,7 +17567,7 @@ ${objectiveHtml}
             if (!lobby || !fixedDoors || !corkboard || !corridorStage || !corridor) return;
 
             const doors = Array.from(corridor.querySelectorAll('.subject-door'));
-            const perPage = window.innerWidth <= 680 ? 2 : 4;
+            const perPage = window.innerWidth <= 680 ? 2 : (window.innerWidth < 1100 ? 4 : 5);
             const lastPage = Math.ceil(doors.length / perPage);
             lobbyWallPage = Math.min(lastPage, Math.max(0, lobbyWallPage));
             const isEntryPage = lobbyWallPage === 0;
@@ -17275,7 +17594,68 @@ ${objectiveHtml}
             if (nextButton) nextButton.disabled = lobbyWallPage >= lastPage;
         }
 
-        window.addEventListener('resize', applyLobbyWallPage);
+        let courseWallPage = 0;
+        let courseWallPlanId = '';
+        let courseWallPeriod = 0;
+
+        function applyStudyPlanCourseWallPage() {
+            const doorsContainer = document.getElementById('study-plan-course-doors');
+            const panel = doorsContainer?.parentElement;
+            if (!doorsContainer || !panel) return;
+
+            if (courseWallPlanId !== activeStudyPlanRoomId || courseWallPeriod !== activeStudyPlanPeriod) {
+                courseWallPage = 0;
+                courseWallPlanId = activeStudyPlanRoomId;
+                courseWallPeriod = activeStudyPlanPeriod;
+            }
+
+            const doors = Array.from(doorsContainer.querySelectorAll('.study-plan-course-door'));
+            const perPage = window.innerWidth <= 680 ? 2 : window.innerWidth < 1100 ? 4 : 5;
+            const lastPage = Math.ceil(doors.length / perPage);
+            courseWallPage = Math.min(lastPage, Math.max(0, courseWallPage));
+
+            let controls = panel.querySelector('.study-plan-course-controls');
+            if (!controls) {
+                controls = document.createElement('div');
+                controls.className = 'study-plan-course-controls';
+                const previousButton = document.createElement('button');
+                previousButton.className = 'btn';
+                previousButton.type = 'button';
+                previousButton.textContent = '‹';
+                previousButton.setAttribute('aria-label', 'Muro anterior');
+                previousButton.addEventListener('click', () => {
+                    courseWallPage--;
+                    applyStudyPlanCourseWallPage();
+                });
+                const nextButton = document.createElement('button');
+                nextButton.className = 'btn';
+                nextButton.type = 'button';
+                nextButton.textContent = '›';
+                nextButton.setAttribute('aria-label', 'Muro siguiente');
+                nextButton.addEventListener('click', () => {
+                    courseWallPage++;
+                    applyStudyPlanCourseWallPage();
+                });
+                controls.append(previousButton, nextButton);
+                panel.appendChild(controls);
+            }
+
+            controls.hidden = doors.length === 0;
+            doors.forEach((door, index) => {
+                door.style.display = index >= courseWallPage * perPage && index < (courseWallPage + 1) * perPage
+                    ? ''
+                    : 'none';
+            });
+
+            const [previousButton, nextButton] = controls.querySelectorAll('.btn');
+            if (previousButton) previousButton.disabled = courseWallPage === 0;
+            if (nextButton) nextButton.disabled = courseWallPage >= lastPage;
+        }
+
+        window.addEventListener('resize', () => {
+            applyLobbyWallPage();
+            applyStudyPlanCourseWallPage();
+        });
 
         function renderSubjectLobby() {
             const doorGrid = document.getElementById('subject-doors');
@@ -17593,6 +17973,7 @@ ${objectiveHtml}
                 empty.className = 'study-plan-room-empty';
                 empty.textContent = 'No hay materias asignadas a este periodo.';
                 doors.appendChild(empty);
+                applyStudyPlanCourseWallPage();
                 return;
             }
 
@@ -17664,6 +18045,7 @@ ${objectiveHtml}
                 door.appendChild(action);
                 doors.appendChild(door);
             });
+            applyStudyPlanCourseWallPage();
         }
 
         function setCourseTeacher(courseId, teacherKey) {
