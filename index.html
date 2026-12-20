@@ -11339,6 +11339,28 @@ body:not(.study-plan-mode) > #study-plan-room {
   font-size: 0.58rem !important;
 }
 
+#study-plan-course-doors .door-class-progress {
+  position: absolute;
+  z-index: 2;
+  bottom: 38%;
+  left: 14%;
+  display: grid;
+  min-width: 2.8em;
+  min-height: 1.8em;
+  place-items: center;
+  padding: 1px 4px;
+  border: 1px solid #9a7736;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff4c9, #e3c882);
+  box-shadow: 0 1px 3px rgba(25, 18, 10, 0.32);
+  color: #2a1f12;
+  font-size: 0.55rem;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 #study-plan-course-doors .door-enter-btn {
   position: relative;
   width: 88% !important;
@@ -11412,6 +11434,10 @@ body:not(.study-plan-mode) > #study-plan-room {
 
   #study-plan-course-doors .door-enter-btn {
     font-size: 0.58rem !important;
+  }
+
+  #study-plan-course-doors .door-class-progress {
+    font-size: 0.5rem;
   }
 }
     </style>
@@ -18367,6 +18393,19 @@ ${objectiveHtml}
                 subjectName.setAttribute('aria-label', subjectName.textContent);
 
                 door.append(subjectName, doorWindow);
+                if (course) {
+                    const progress = getStudyPlanCourseProgress(course);
+                    const progressBadge = document.createElement('span');
+                    progressBadge.className = 'door-class-progress';
+                    progressBadge.textContent = `${progress.completed}/${progress.total}`;
+                    progressBadge.setAttribute('aria-label', progress.total
+                        ? `${progress.completed} de ${progress.total} clases completadas`
+                        : 'Sin clases registradas');
+                    progressBadge.title = progress.total
+                        ? `Clases completadas: ${progress.completed} de ${progress.total}`
+                        : 'Sin clases registradas';
+                    door.appendChild(progressBadge);
+                }
                 if (course && !prerequisiteState.blocked) {
                     const teacherLabel = document.createElement('label');
                     teacherLabel.className = 'door-teacher-label';
