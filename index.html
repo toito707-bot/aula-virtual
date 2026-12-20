@@ -11044,6 +11044,135 @@ body:not(.study-plan-mode) > #study-plan-room {
   }
 }
 
+/* Align the lobby doors with the floor and keep the corkboard on the wall. */
+#subject-lobby {
+  padding-bottom: 0 !important;
+}
+
+#subject-lobby.lobby-wall-entry-page {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "heading heading heading"
+    "plaque plaque plaque"
+    "fixed fixed board"
+    "controls controls controls"
+    "hint hint hint";
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-fixed-doors {
+  align-self: stretch !important;
+  height: 100%;
+  padding-bottom: 0 !important;
+}
+
+#subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .subject-door {
+  align-self: flex-end !important;
+  margin-bottom: 0 !important;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) .subject-door.study-plan-entry-door:not(.director-entry-door):not(.lobby-direction-door):not(.library-door):not(.lobby-library-door) {
+  background-size: 180% 108% !important;
+  background-position: center center !important;
+}
+
+#subject-lobby.lobby-wall-entry-page #lobby-plans-corkboard {
+  position: relative !important;
+  align-self: start;
+  justify-self: center;
+  width: min(100%, 360px) !important;
+  max-width: 360px !important;
+  min-width: 0 !important;
+  height: 220px;
+  min-height: 220px;
+  box-sizing: border-box;
+  margin: 12px auto 0 !important;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) .lobby-corridor-stage {
+  align-self: stretch !important;
+  height: 100%;
+  min-height: 0;
+  justify-content: flex-end;
+  padding-bottom: 0 !important;
+}
+
+#subject-lobby:not(.lobby-wall-entry-page) #subject-doors {
+  align-self: stretch;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  align-items: flex-end !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+#study-plan-room {
+  padding-bottom: 0 !important;
+}
+
+#study-plan-room .study-plan-room-shell {
+  align-self: stretch;
+  height: 100%;
+  min-height: 0;
+}
+
+#study-plan-room .study-plan-period-panel {
+  grid-row: 4 / -1;
+  margin-bottom: 52px;
+}
+
+#study-plan-course-doors {
+  align-self: stretch;
+  align-items: flex-end !important;
+  margin-bottom: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+@media (max-width: 1000px) {
+  #subject-lobby.lobby-wall-entry-page {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "heading heading"
+      "plaque plaque"
+      "fixed fixed"
+      "board board"
+      "controls controls"
+      "hint hint";
+    grid-template-rows: auto auto minmax(340px, 1fr) auto auto auto;
+  }
+
+  #subject-lobby.lobby-wall-entry-page #lobby-plans-corkboard {
+    width: min(100%, 360px) !important;
+    max-width: 360px !important;
+  }
+}
+
+@media (max-width: 680px) {
+  #subject-lobby.lobby-wall-entry-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "plaque"
+      "board"
+      "fixed"
+      "controls"
+      "hint";
+    grid-template-rows: auto auto auto auto auto auto;
+  }
+
+  #subject-lobby.lobby-wall-entry-page .lobby-direction-block.lobby-fixed-doors {
+    grid-area: fixed !important;
+  }
+
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors {
+    min-height: 295px;
+  }
+
+  #subject-lobby:not(.lobby-wall-entry-page) .lobby-corridor-stage {
+    min-height: 295px;
+  }
+}
+
 #subject-lobby[hidden],
 #subject-lobby.hidden,
 #subject-lobby[style*="display: none"],
