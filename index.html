@@ -11070,6 +11070,13 @@ body:not(.study-plan-mode) > #study-plan-room {
   margin-bottom: 0 !important;
 }
 
+@media (min-width: 681px) {
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .director-entry-door,
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .library-door {
+    background-position: center calc(100% + 22px) !important;
+  }
+}
+
 #subject-lobby:not(.lobby-wall-entry-page) .subject-door.study-plan-entry-door:not(.director-entry-door):not(.lobby-direction-door):not(.library-door):not(.lobby-library-door) {
   background-size: 180% 108% !important;
   background-position: center center !important;
@@ -11118,7 +11125,7 @@ body:not(.study-plan-mode) > #study-plan-room {
 
 #study-plan-room .study-plan-period-panel {
   grid-row: 4 / -1;
-  margin-bottom: 52px;
+  margin-bottom: 32px;
 }
 
 #study-plan-course-doors {
@@ -11126,6 +11133,11 @@ body:not(.study-plan-mode) > #study-plan-room {
   align-items: flex-end !important;
   margin-bottom: 0 !important;
   padding-bottom: 0 !important;
+}
+
+#subject-lobby .lobby-corridor-controls[hidden],
+#subject-lobby .lobby-corridor-controls .btn[hidden] {
+  display: none !important;
 }
 
 @media (max-width: 1000px) {
@@ -17719,8 +17731,13 @@ ${objectiveHtml}
             });
 
             const [previousButton, nextButton] = lobby.querySelectorAll('.lobby-corridor-controls .btn');
+            const controls = lobby.querySelector('.lobby-corridor-controls');
+            if (controls) controls.hidden = doors.length === 0;
             if (previousButton) previousButton.disabled = lobbyWallPage === 0;
-            if (nextButton) nextButton.disabled = lobbyWallPage >= lastPage;
+            if (nextButton) {
+                nextButton.disabled = lobbyWallPage >= lastPage;
+                nextButton.hidden = doors.length > 0 && lobbyWallPage >= lastPage;
+            }
         }
 
         let courseWallPage = 0;
@@ -17778,7 +17795,10 @@ ${objectiveHtml}
 
             const [previousButton, nextButton] = controls.querySelectorAll('.btn');
             if (previousButton) previousButton.disabled = courseWallPage === 0;
-            if (nextButton) nextButton.disabled = courseWallPage >= lastPage;
+            if (nextButton) {
+                nextButton.disabled = courseWallPage >= lastPage;
+                nextButton.hidden = doors.length > 0 && courseWallPage >= lastPage;
+            }
         }
 
         window.addEventListener('resize', () => {
