@@ -30165,7 +30165,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     details.appendChild(stateBadge);
                     const meta = document.createElement('div');
                     meta.textContent = [
-                        [item.level, item.levelDetail].filter(Boolean).join(' — '),
+                        STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                         item.rationale
                     ].filter(Boolean).join(' · ');
                     details.appendChild(meta);
@@ -30403,7 +30403,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const meta = document.createElement('div');
                     meta.className = 'study-plan-course-meta';
                     meta.textContent = [
-                        [item.level, item.levelDetail].filter(Boolean).join(' — '),
+                        STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                         item.rationale
                     ].filter(Boolean).join(' · ');
                     courseCard.appendChild(meta);
