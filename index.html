@@ -10006,6 +10006,238 @@
     top: auto !important;
   }
 }
+
+#subject-lobby .subject-door,
+#subject-lobby .director-entry-door,
+#subject-lobby .lobby-direction-door,
+#subject-lobby .library-door,
+#subject-lobby .lobby-library-door,
+#subject-lobby .study-plan-entry-door,
+#study-plan-course-doors .study-plan-course-door {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 18px 22px !important;
+  background-color: transparent !important;
+  background-size: cover !important;
+  background-position: center !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: hidden;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+#subject-lobby .door-room-number,
+#study-plan-course-doors .door-room-number {
+  align-self: center;
+  max-width: 86%;
+  margin: 44% 0 0 !important;
+  text-align: center;
+}
+
+#subject-lobby .door-subject-name,
+#study-plan-course-doors .door-subject-name {
+  align-self: center;
+  max-width: 86%;
+  margin: 4px 0 6px !important;
+  text-align: center;
+}
+
+#subject-lobby .door-enter-btn,
+#study-plan-course-doors .door-enter-btn {
+  align-self: center !important;
+  margin: 4px auto 0 !important;
+  width: auto !important;
+  max-width: 88%;
+}
+
+#subject-lobby #lobby-plans-corkboard .lobby-plans-launcher {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 84%;
+  max-width: 84%;
+  margin: auto;
+}
+
+#subject-lobby .lobby-corridor-stage {
+  display: flex;
+  flex-direction: column;
+}
+
+#subject-lobby #subject-doors {
+  order: 1;
+}
+
+#subject-lobby .lobby-corridor-stage .lobby-corridor-controls {
+  position: relative;
+  inset: auto;
+  order: 2;
+  justify-content: center;
+  gap: 20px;
+  width: max-content;
+  margin: 12px auto 0;
+  padding: 4px 10px;
+  border: 1px solid #d8ccb8;
+  border-radius: 999px;
+  background: rgba(255,253,249,.85);
+  box-shadow: 0 3px 8px rgba(56,43,29,.12);
+}
+
+#study-plan-room {
+  background: url('assets/pasillo-fondo.jpg') center bottom / cover no-repeat;
+}
+
+#study-plan-room .study-plan-period-panel {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+#study-plan-room .study-plan-room-header > .btn:last-child {
+  border: 1px solid #1b3857 !important;
+  background: #244a73 !important;
+  color: #fff !important;
+}
+
+#study-plan-period-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pinch-zoom;
+}
+
+#study-plan-period-tabs .study-plan-period-tab {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+#study-plan-course-doors {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+#study-plan-course-doors .study-plan-course-door {
+  position: relative;
+  display: flex;
+  flex: 0 0 220px !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  width: 220px !important;
+  min-width: 220px !important;
+  height: 390px !important;
+  min-height: 390px !important;
+  padding: 14px 20px 26px !important;
+  box-sizing: border-box;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: hidden;
+  background: url('assets/puerta-roble.png') center / cover no-repeat !important;
+  scroll-snap-align: start;
+}
+
+#study-plan-course-doors .door-room-number {
+  max-width: 86%;
+  margin: 48% 0 0 !important;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+#study-plan-course-doors .door-subject-name {
+  max-width: 86%;
+  margin: 4px 0 !important;
+  padding: 4px 8px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+#study-plan-course-doors .door-study-plan {
+  width: 88%;
+  max-width: 88%;
+  margin: 2px auto;
+  padding: 4px 6px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+  text-align: center;
+}
+
+#study-plan-course-doors .door-teacher-label {
+  align-self: center;
+  width: 84%;
+  max-width: 84%;
+  font-size: 0.72rem;
+  text-align: center;
+}
+
+#study-plan-course-doors .door-teacher-label select {
+  width: 100%;
+  padding: 4px 6px;
+  font-size: 0.72rem;
+}
+
+#study-plan-course-doors .door-enter-btn {
+  align-self: center;
+  width: 84% !important;
+  max-width: 84%;
+  margin: 4px auto 0 !important;
+  padding: 6px 8px;
+  font-size: 0.72rem;
+  line-height: 1.15;
+}
+
+#study-plan-course-doors .study-plan-course-pending {
+  filter: brightness(1.04) saturate(0.75);
+}
+
+@media (max-width: 620px) {
+  #study-plan-period-tabs {
+    flex-wrap: nowrap;
+  }
+
+  #study-plan-course-doors {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+  }
+
+  #study-plan-course-doors .study-plan-course-door {
+    flex: 0 0 185px !important;
+    width: 185px !important;
+    min-width: 185px !important;
+    height: 335px !important;
+    min-height: 335px !important;
+    padding: 12px 14px 22px !important;
+  }
+
+  #study-plan-course-doors .door-room-number,
+  #study-plan-course-doors .door-subject-name {
+    font-size: 0.72rem;
+  }
+
+  #study-plan-course-doors .door-study-plan,
+  #study-plan-course-doors .door-teacher-label,
+  #study-plan-course-doors .door-teacher-label select {
+    font-size: 0.66rem;
+  }
+
+  #study-plan-course-doors .door-enter-btn {
+    font-size: 0.7rem;
+  }
+}
     </style>
 </head>
 
