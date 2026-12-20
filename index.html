@@ -11149,6 +11149,12 @@
                     cuota de IA; si lo haces con Gemini, pega aquí su respuesta para guardar y contestar el examen.
                 </div>
                 <div class="exam-settings-grid">
+                    <label for="exam-source-mode">Base del examen
+                        <select id="exam-source-mode" class="std-select">
+                            <option value="taught" selected>Lo visto en clase (ideas clave y dudas)</option>
+                            <option value="syllabus">Solo temario (sin requerir clases completas)</option>
+                        </select>
+                    </label>
                     <label for="exam-difficulty">Dificultad
                         <select id="exam-difficulty" class="std-select" onchange="updateExamTimeRecommendation()">
                             <option value="easy">Fácil</option>
@@ -27230,7 +27236,8 @@ Reglas estrictas:
             }
         }
 
-        function collectExamContext() {
+        function collectExamContext(sourceMode = 'taught') {
+            sourceMode = sourceMode === 'syllabus' ? 'syllabus' : 'taught';
             const course = getActiveCourse();
             const selectedUnits = new Set();
             const selectedSubunits = new Set();
@@ -27258,27 +27265,47 @@ Reglas estrictas:
             const selectedLessons = course.lessons.filter(lesson =>
                 (includeGeneralLessons && !lesson.unitId)
                 || selectedUnits.has(lesson.unitId) || selectedSubunits.has(lesson.subunitId));
-            const missingLessons = selectedLessons.filter(lesson =>
-                !(lesson.phase1 || '').trim() || (!(lesson.phase2 || '').trim() && !(lesson.keyIdeas || '').trim()));
-            if (missingLessons.length) {
-                const names = missingLessons.map(lesson => lesson.title).join(', ');
+            if (sourceMode === 'taught') {
+                const missingLessons = selectedLessons.filter(lesson =>
+                    !(lesson.phase1 || '').trim() || (!(lesson.phase2 || '').trim() && !(lesson.keyIdeas || '').trim()));
+                if (missingLessons.length) {
+                    const names = missingLessons.map(lesson => lesson.title).join(', ');
                     const error = new Error(`No se puede preparar la evaluación. Falta preparar ${missingLessons.length} clase(s): ${names}. Cada clase debe tener Fase 1 y Fase 2 o ideas clave.`);
                     error.missingLessons = missingLessons;
                     throw error;
+                }
             }
             const contextBlocks = [];
             let remainingChars = 24000;
             let wasTruncated = false;
+            const compactText = (value, limit) => {
+                const text = String(value || '').replace(/\s+/g, ' ').trim();
+                return text.length > limit ? `${text.slice(0, limit - 1).trimEnd()}…` : text;
+            };
             selectedLessons.forEach(lesson => {
-                const sections = [
-                    ['Clase', lesson.title],
-                    ['Objetivo de aprendizaje', lesson.objective],
-                    ['Fase 1: explicación', lesson.phase1],
-                    ['Fase 2: síntesis y ejercicios', lesson.phase2 || lesson.keyIdeas],
-                    ['Ideas clave', lesson.keyIdeas],
-                    ['Fase 3: resumen', lesson.phase3],
-                    ['Dudas y respuestas', (lesson.doubts || []).map(doubt => `${doubt.question || ''} ${doubt.answer || ''}`).join('\n')]
-                ].filter(([, text]) => String(text || '').trim());
+                const hierarchy = getLessonHierarchy(course, lesson);
+                const keyIdeas = String(lesson.keyIdeas || '').trim();
+                const fallbackSummary = String(lesson.phase1 || '').trim() || String(lesson.phase2 || '').trim();
+                const sections = sourceMode === 'syllabus'
+                    ? [
+                        ['Unidad', hierarchy.unit?.name || 'Unidad sin título'],
+                        ['Subunidad', hierarchy.subunit?.name || 'Subunidad sin título'],
+                        ['Clase', lesson.title],
+                        ['Objetivo', lesson.objective]
+                    ]
+                    : [
+                        ['Clase', lesson.title],
+                        ['Objetivo', compactText(lesson.objective, 240)],
+                        [keyIdeas ? 'Ideas clave' : 'Síntesis de respaldo',
+                            compactText(keyIdeas || fallbackSummary, keyIdeas ? 700 : 450)],
+                        ['Dudas y respuestas', compactText(
+                            (lesson.doubts || []).map(doubt => [
+                                doubt.question ? `Pregunta: ${compactText(doubt.question, 150)}` : '',
+                                doubt.answer ? `Respuesta: ${compactText(doubt.answer, 150)}` : ''
+                            ].filter(Boolean).join(' ')).filter(Boolean).join(' | '),
+                            360
+                        )]
+                    ].filter(([, text]) => String(text || '').trim());
                 if (sections.length <= 1) return;
                 const block = sections.map(([label, text]) => `${label}: ${text}`).join('\n\n');
                 if (remainingChars <= 0) {
@@ -27296,6 +27323,7 @@ Reglas estrictas:
                 course,
                 scopeLabels,
                 lessons: selectedLessons,
+                sourceMode,
                 material: contextBlocks.join('\n\n---\n\n') + (wasTruncated ? '\n\n[El material se limitó para controlar el tamaño de la solicitud.]' : '')
             };
         }
@@ -27330,36 +27358,58 @@ Reglas estrictas:
         }
 
         function buildInAppExamPrompt(selection, count, difficulty) {
+            const sourceInstruction = selection.sourceMode === 'syllabus'
+                ? 'basándote en los temas y objetivos del temario indicado'
+                : 'usando solamente lo enseñado en el material';
+            const materialLabel = selection.sourceMode === 'syllabus'
+                ? 'Temario del alcance:'
+                : 'Material enseñado en ese alcance:';
             return `Materia: ${selection.course.name}
+${buildExamCoursePromptContext(selection.course)}
 Alcance elegido: ${selection.scopeLabels.join(' | ')}
 Cantidad exacta de preguntas: ${count}
 Dificultad: ${getExamDifficultyLabel(difficulty)}
 
-Material enseñado en ese alcance:
+${materialLabel}
 ${selection.material}
 
-Crea un examen didáctico usando solamente lo enseñado en el material. Ajusta la complejidad de cada reactivo al nivel indicado: fácil (conceptos directos), media (aplicación), difícil (razonamiento de varios pasos), extrema (razonamiento avanzado y distractores plausibles). No inventes contenidos ajenos ni copies literalmente ejercicios resueltos.
+Crea un examen didáctico ${sourceInstruction}. Ajusta la complejidad de cada reactivo al nivel indicado: fácil (conceptos directos), media (aplicación), difícil (razonamiento de varios pasos), extrema (razonamiento avanzado y distractores plausibles). No inventes contenidos ajenos ni copies literalmente ejercicios resueltos.
 
 Devuelve únicamente JSON válido con esta estructura:
 {"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"...","points":1}]}
 Incluye exactamente ${count} preguntas. Usa únicamente los tipos multiple_choice y true_false, sin preguntas abiertas, problemas de respuesta escrita ni ensayos. Cada opción múltiple debe tener de 3 a 5 opciones distintas y una sola respuesta correcta. Para true_false usa exactamente las opciones Verdadero y Falso. correctIndex es el índice numérico de la respuesta correcta (empieza en 0). No incluyas la respuesta correcta en el enunciado; proporciona una explicación breve que se mostrará después de responder.`;
         }
 
+        function buildExamCoursePromptContext(course) {
+            const level = String(course?.level || '').trim();
+            const levelParts = level.split(/\s+—\s+/, 2);
+            const levelDetail = course?.levelDetail || levelParts[1] || '';
+            const educationLevel = [levelParts[0] || level, levelDetail].filter(Boolean).join(' — ') || 'No indicado';
+            const studyPlan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
+                .find(plan => plan.id === course?.studyPlanId);
+            return `Nivel educativo: ${educationLevel}${studyPlan?.targetDepth ? `\nProfundidad conceptual objetivo: ${studyPlan.targetDepth}` : ''}`;
+        }
+
         function buildGeminiExamPrompt(selection, count, difficulty) {
+            const sourceInstruction = selection.sourceMode === 'syllabus'
+                ? 'Usa como base los temas y objetivos del temario indicado'
+                : 'Usa exclusivamente el material incluido al final';
+            const materialLabel = selection.sourceMode === 'syllabus' ? 'TEMARIO DEL ALCANCE:' : 'MATERIAL ENSEÑADO:';
             return `Actúa como profesor y diseña un examen autocorregible para importarlo en una aplicación.
 Materia/cuaderno: ${selection.course.name}
+${buildExamCoursePromptContext(selection.course)}
 Alcance elegido: ${selection.scopeLabels.join(' | ')}
 Dificultad: ${getExamDifficultyLabel(difficulty)}
 Cantidad exacta: ${count} preguntas
 
-Usa exclusivamente el material incluido al final, sin inventar contenidos ni copiar literalmente ejercicios resueltos. Ajusta la complejidad al nivel indicado. Todas las preguntas deben poder autocorregirse con opciones: usa solo opción múltiple (3 a 5 opciones distintas, una correcta) o verdadero/falso. No incluyas preguntas abiertas, problemas de respuesta escrita, ensayos, explicaciones para el estudiante fuera del JSON ni markdown.
+${sourceInstruction}, sin inventar contenidos ni copiar literalmente ejercicios resueltos. Ajusta la complejidad al nivel indicado. Todas las preguntas deben poder autocorregirse con opciones: usa solo opción múltiple (3 a 5 opciones distintas, una correcta) o verdadero/falso. No incluyas preguntas abiertas, problemas de respuesta escrita, ensayos, explicaciones para el estudiante fuera del JSON ni markdown.
 
 Devuelve únicamente JSON válido, sin bloques de código ni texto adicional, con esta estructura exacta:
 {"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":1,"explanation":"...","points":1}]}
 
 Incluye exactamente ${count} reactivos. En cada pregunta, correctIndex debe ser el índice numérico de la respuesta correcta, empezando en 0. En true_false, usa exactamente las opciones Verdadero y Falso. La explicación debe justificar brevemente la respuesta y no debe aparecer en el enunciado.
 
-MATERIAL ENSEÑADO:
+${materialLabel}
 ${selection.material}`;
         }
 
@@ -27459,7 +27509,7 @@ ${selection.material}`;
             importButton.disabled = true;
             status.textContent = 'Preparando solo el contenido seleccionado…';
             try {
-                const selection = collectExamContext();
+                const selection = collectExamContext(document.getElementById('exam-source-mode')?.value || 'taught');
                 const settings = getSelectedExamSettings();
                 status.textContent = 'Generando el examen con la IA configurada…';
                 const response = await callGeminiAPI(
@@ -27526,7 +27576,7 @@ ${selection.material}`;
             try {
                 const settings = getSelectedExamSettings();
                 const prompt = buildGeminiExamPrompt(
-                    collectExamContext(),
+                    collectExamContext(document.getElementById('exam-source-mode')?.value || 'taught'),
                     settings.count,
                     settings.difficulty
                 );
@@ -27552,7 +27602,7 @@ ${selection.material}`;
             importButton.disabled = true;
             try {
                 const settings = getSelectedExamSettings();
-                const selection = collectExamContext();
+                const selection = collectExamContext(document.getElementById('exam-source-mode')?.value || 'taught');
                 const pastedResponse = document.getElementById('exam-gemini-response').value.trim();
                 if (!pastedResponse) throw new Error('Pega primero la respuesta JSON de Gemini.');
                 const exam = normalizeGeneratedExam(
