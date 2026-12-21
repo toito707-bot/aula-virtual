@@ -118,6 +118,13 @@
             overflow: hidden;
         }
 
+        html:has(> body.director-mode) {
+            height: auto;
+            min-height: 100%;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
         body {
             margin: 0;
             padding: 0;
@@ -128,6 +135,12 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
+        }
+
+        body.director-mode {
+            height: auto;
+            min-height: 100dvh;
+            overflow: visible;
         }
 
         #auth-overlay {
@@ -4648,10 +4661,10 @@
 
         .director-room {
             display: none;
-            flex: 1;
-            min-height: 0;
+            flex: 1 0 auto;
+            min-height: 100dvh;
             position: relative;
-            overflow: hidden;
+            overflow: visible;
             align-items: stretch;
             justify-content: stretch;
             padding: 0;
@@ -4665,13 +4678,13 @@
 
         .director-room-shell {
             width: 100%;
-            height: 100%;
-            min-height: 0;
+            height: auto;
+            min-height: 100dvh;
             position: relative;
             z-index: 1;
             display: grid;
             grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-            grid-template-rows: auto minmax(0, 1fr);
+            grid-template-rows: auto minmax(500px, 1fr);
             gap: 0;
         }
 
@@ -5806,12 +5819,17 @@
             grid-column: 2;
             grid-row: 2;
             position: relative;
-            align-self: stretch;
+            align-self: start;
+            justify-self: start;
+            width: min(100%, 620px);
+            height: auto;
+            aspect-ratio: 4 / 3;
+            margin: clamp(16px, 2.4vh, 24px) 0 0 clamp(16px, 2vw, 32px);
             border: none;
             border-radius: 0;
             background: url('assets/pizarron-corcho.png') center / 100% 100% no-repeat;
             box-shadow: none;
-            padding: clamp(72px, 8vh, 86px) clamp(34px, 4vw, 60px) clamp(72px, 8vh, 86px);
+            padding: clamp(52px, 3.8vw, 60px) clamp(60px, 4.6vw, 68px) clamp(44px, 3.5vw, 50px);
         }
 
         .director-corkboard::before {
@@ -5824,8 +5842,9 @@
             height: 100%;
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            align-content: center;
-            gap: 12px;
+            grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+            align-content: stretch;
+            gap: 8px;
         }
 
         #modal-teacher-voices .modal-card {
@@ -6035,56 +6054,70 @@
         .director-cork-card {
             box-sizing: border-box;
             min-width: 0;
-            min-height: 136px;
+            min-height: 0;
             position: relative;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 12px;
-            padding: 42px 16px 16px;
+            gap: 4px;
+            padding: 22px 10px 8px 27px;
             border: 1px solid #d8ccb8;
             border-radius: 6px;
-            background: #fffdf9;
-            box-shadow: 0 4px 10px rgba(48, 39, 29, 0.14);
+            background:
+                linear-gradient(90deg, transparent 0 17px, rgba(196, 88, 77, 0.22) 17px 18px, transparent 18px),
+                repeating-linear-gradient(to bottom, #fffdf9 0 19px, #dfe7ef 20px 21px);
+            box-shadow: 0 2px 6px rgba(48, 39, 29, 0.12);
             color: #34445a;
             transform: none;
         }
 
         .director-cork-card:nth-child(5) {
             grid-column: 1 / -1;
-            min-height: 124px;
+            min-height: 0;
             display: flex;
             flex-direction: column;
             align-items: stretch;
-            padding: 42px 16px 14px;
+            padding: 22px 12px 8px 27px;
             transform: none;
         }
 
         .director-cork-card::before {
             content: "";
             position: absolute;
-            width: 12px;
-            height: 12px;
-            left: 16px;
-            top: 12px;
+            width: 10px;
+            height: 10px;
+            left: 10px;
+            top: 8px;
             border-radius: 50%;
             background: #b91c1c;
             box-shadow: 0 2px 3px rgba(70, 30, 30, 0.28);
         }
 
         .director-cork-card:nth-child(5)::before {
-            left: calc(50% - 6px);
+            left: calc(50% - 5px);
         }
 
         .director-cork-card strong {
             margin-top: 0;
-            font-size: 1rem;
+            font-size: 0.84rem;
+            line-height: 1.2;
+        }
+
+        .director-cork-card span {
+            font-size: 0.72rem;
+            line-height: 1.25;
         }
 
         .director-cork-card button {
-            width: 100%;
+            width: auto;
             min-width: 0;
-            min-height: 40px;
+            max-width: 100%;
+            min-height: 29px;
+            align-self: flex-start;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            line-height: 1.15;
             white-space: normal;
             overflow-wrap: anywhere;
         }
@@ -6667,10 +6700,6 @@
                 min-height: 40px;
             }
 
-            .director-corkboard {
-                min-height: 500px;
-            }
-
             .director-desk-zone {
                 grid-column: 1;
                 grid-row: 2;
@@ -6723,7 +6752,19 @@
             .director-corkboard {
                 grid-column: 1;
                 grid-row: 3;
-                padding: 72px clamp(38px, 7vw, 68px) 72px;
+                width: min(100%, 620px);
+                height: auto;
+                min-height: 0;
+                aspect-ratio: auto;
+                align-self: start;
+                justify-self: center;
+                margin: 0 auto 24px;
+                padding: 72px clamp(38px, 7vw, 68px);
+            }
+
+            .director-corkboard-grid {
+                height: auto;
+                grid-template-rows: auto;
             }
 
             .director-office {
@@ -6874,8 +6915,11 @@
             }
 
             .director-corkboard {
+                width: 100%;
+                max-width: 460px;
                 min-height: 0;
-                padding: clamp(112px, 30vw, 136px) clamp(38px, 11vw, 56px);
+                margin: 0 auto 24px;
+                padding: clamp(72px, 18vw, 96px) clamp(30px, 8vw, 40px);
             }
 
             .director-desk-zone {
