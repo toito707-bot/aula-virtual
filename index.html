@@ -18619,6 +18619,11 @@ ${objectiveHtml}
             applyStudyPlanCourseWallPage();
         }
 
+        function refreshActiveStudyPlanRoom() {
+            if (!activeStudyPlanRoomId || !document.body.classList.contains('study-plan-mode')) return;
+            renderStudyPlanRoom(activeStudyPlanRoomId, activeStudyPlanPeriod);
+        }
+
         function setCourseTeacher(courseId, teacherKey) {
             const course = notebook.courses.find(item => item.id === courseId);
             if (!course || !TEACHERS[teacherKey]) return;
@@ -18941,6 +18946,7 @@ ${objectiveHtml}
                 renderSyllabusCourseSelector(document.getElementById('course-select'), course);
                 renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), course.sourcesWorkspaceUrl);
                 refreshAllLessonViews();
+                refreshActiveStudyPlanRoom();
                 return true;
             } else {
                 course.studyPlanId = previousCoursePlan.studyPlanId;
@@ -20043,6 +20049,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             refreshAllLessonViews();
             renderSyllabusModalList();
             renderSavedStudyPlans();
+            refreshActiveStudyPlanRoom();
             document.getElementById('new-course-prompt').value = buildNewCourseSyllabusPrompt(name, levelLabel, country, curriculum, profile, learningStyle, programType, courseDiagnosticResult, targetLanguage, course);
             document.getElementById('modal-new-course').classList.add('study-plan-prompt-view');
             document.getElementById('new-course-prompt-result').style.display = 'block';
@@ -20116,6 +20123,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             renderSyllabusModalList();
             renderSubjectLobby();
             renderSavedStudyPlans();
+            refreshActiveStudyPlanRoom();
             closeModal('modal-new-course');
             openSyllabusModal();
         }
@@ -22744,7 +22752,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             saveNotebookToBrowser(true);
             closeModal('modal-paste');
             refreshAllLessonViews();
-            if (document.getElementById('modal-syllabus').classList.contains('active')) {
+            if (document.getElementById('modal-syllabus').classList.contains('open')) {
                 renderSyllabusModalList();
             }
         }
@@ -34698,6 +34706,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             renderSyllabusModalList();
             renderSubjectLobby();
             renderSavedStudyPlans();
+            refreshActiveStudyPlanRoom();
             return course;
         }
 
@@ -38543,7 +38552,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             syncDynamicControls();
             const phaseStatus = document.getElementById('phase-prompt-status');
             if (phaseStatus) phaseStatus.textContent = `Fase 1 guardada. ${describeImportedDynamicQuestions(parsed.bank.length, lesson.dynamicBank?.length || 0)}`;
-            if (document.getElementById('modal-syllabus').classList.contains('active')) renderSyllabusModalList();
+            if (document.getElementById('modal-syllabus').classList.contains('open')) renderSyllabusModalList();
         };
 
         const originalOpenPasteModal = openPasteModal;
