@@ -1,5 +1,11 @@
-const CACHE_NAME = 'aula-virtual-v87';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'aula-virtual-v88';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './assets/direccion-fondo.jpg',
+  './assets/pizarron-corcho.png'
+];
 
 self.addEventListener('install', event => {
   event.waitUntil(

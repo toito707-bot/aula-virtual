@@ -4653,32 +4653,26 @@
             position: relative;
             overflow: hidden;
             align-items: stretch;
-            justify-content: center;
-            padding: 18px clamp(18px, 4vw, 58px) 24px;
-            background:
-                linear-gradient(180deg, transparent 0 76%, rgba(101, 67, 44, 0.14) 76% 77%, transparent 77%),
-                linear-gradient(180deg, #b9cbd8 0 72%, #9a7454 72% 78%, #7a573e 78%);
+            justify-content: stretch;
+            padding: 0;
+            background: url('assets/direccion-fondo.jpg') center bottom / cover no-repeat;
         }
 
         .director-room::before {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background:
-                repeating-linear-gradient(90deg, transparent 0 155px, rgba(70, 86, 99, 0.08) 156px 158px),
-                linear-gradient(90deg, transparent 0 12%, rgba(255, 255, 255, 0.18) 12% 13%, transparent 13%);
-            pointer-events: none;
+            display: none;
+            content: none;
         }
 
         .director-room-shell {
-            width: min(1120px, 100%);
-            min-height: 520px;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
             position: relative;
             z-index: 1;
             display: grid;
-            grid-template-columns: minmax(260px, 0.9fr) minmax(430px, 1.1fr);
-            grid-template-rows: auto 1fr;
-            gap: 18px 28px;
+            grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+            grid-template-rows: auto minmax(0, 1fr);
+            gap: 0;
         }
 
         .director-room-header {
@@ -4686,18 +4680,44 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             gap: 12px;
-            padding: 10px 14px;
-            border: 1px solid rgba(71, 85, 105, 0.28);
-            border-radius: 12px;
-            background: rgba(248, 250, 252, 0.88);
-            box-shadow: 0 8px 18px rgba(62, 73, 82, 0.12);
-            color: #34445a;
+            padding: 10px clamp(14px, 2.5vw, 36px);
+            border: 0;
+            border-bottom: 1px solid #e6ddd0;
+            border-radius: 0;
+            background: #fffdf9;
+            box-shadow: 0 3px 12px rgba(48, 39, 29, 0.12);
+            color: #2c241b;
+        }
+
+        .director-room-header .advisor-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .director-room-header .advisor-actions .btn {
+            min-height: 36px;
+            border: 1px solid #1e3248;
+            background: #244a73;
+            color: #fffdf9;
+        }
+
+        .director-room-header .advisor-actions .btn:hover {
+            border-color: #1e3248;
+            background: #1e3248;
+            color: #fffdf9;
+        }
+
+        #btn-admin-director[hidden] {
+            display: none;
         }
 
         .director-room-header h2 {
             margin: 0;
             font-size: clamp(1.15rem, 2vw, 1.55rem);
+            color: #2c241b;
         }
 
         .library-room {
@@ -5675,20 +5695,25 @@
         }
 
         .director-desk-zone {
-            min-height: 430px;
+            min-width: 0;
+            min-height: 0;
+            grid-column: 1;
+            grid-row: 2;
             position: relative;
             display: flex;
             align-items: flex-end;
             justify-content: center;
+            overflow: hidden;
         }
 
         .director-character {
-            width: 240px;
-            height: 380px;
+            width: clamp(150px, 14vw, 190px);
+            height: auto;
+            aspect-ratio: 240 / 380;
             position: absolute;
             z-index: 2;
-            left: 50%;
-            bottom: 64px;
+            left: 31%;
+            bottom: 0;
             transform: translateX(-50%);
         }
 
@@ -5739,17 +5764,7 @@
         }
 
         .director-desk {
-            width: 310px;
-            height: 124px;
-            position: absolute;
-            z-index: 4;
-            bottom: 0;
-            border: 6px solid #65432e;
-            border-radius: 10px 10px 3px 3px;
-            background:
-                linear-gradient(90deg, rgba(74, 43, 28, 0.15), transparent 18%),
-                linear-gradient(145deg, #a8734c, #70472f);
-            box-shadow: 0 12px 20px rgba(57, 39, 27, 0.28);
+            display: none;
         }
 
         .director-desk::before {
@@ -5766,41 +5781,47 @@
         .director-desk-action {
             position: absolute;
             z-index: 6;
-            left: 50%;
-            bottom: 30px;
+            left: 70%;
+            bottom: clamp(64px, 8vh, 86px);
             transform: translateX(-50%);
-            min-width: 210px;
+            min-width: min(210px, calc(100% - 24px));
+            max-width: calc(100% - 24px);
             min-height: 44px;
             border: 2px solid #d8b98a;
-            box-shadow: 0 8px 16px rgba(48, 35, 26, 0.24);
+            border-radius: 10px;
+            background: #244a73;
+            color: #fffdf9;
+            box-shadow: 0 6px 16px rgba(48, 35, 26, 0.2);
+        }
+
+        .director-desk-action:hover {
+            background: #1e3248;
+            color: #fffdf9;
         }
 
         .director-corkboard {
-            min-height: 430px;
+            box-sizing: border-box;
+            min-width: 0;
+            min-height: 0;
+            grid-column: 2;
+            grid-row: 2;
             position: relative;
             align-self: stretch;
-            border: 12px solid #7a5237;
-            border-radius: 8px;
-            background:
-                repeating-linear-gradient(45deg, rgba(122, 82, 55, 0.08) 0 2px, transparent 2px 7px),
-                #d7b98a;
-            box-shadow: inset 0 0 18px rgba(94, 61, 38, 0.24), 0 12px 24px rgba(57, 47, 38, 0.18);
-            padding: 26px clamp(18px, 3vw, 34px);
+            border: none;
+            border-radius: 0;
+            background: url('assets/pizarron-corcho.png') center / 100% 100% no-repeat;
+            box-shadow: none;
+            padding: clamp(72px, 8vh, 86px) clamp(34px, 4vw, 60px) clamp(72px, 8vh, 86px);
         }
 
         .director-corkboard::before {
-            content: "DIR-01";
-            position: absolute;
-            right: 14px;
-            top: 10px;
-            color: #744e35;
-            font-size: 0.68rem;
-            font-weight: 900;
-            letter-spacing: 0.12em;
+            display: none;
+            content: none;
         }
 
         .director-corkboard-grid {
             min-width: 0;
+            height: 100%;
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             align-content: center;
@@ -6012,51 +6033,31 @@
         }
 
         .director-cork-card {
+            box-sizing: border-box;
             min-width: 0;
-            min-height: 132px;
+            min-height: 136px;
             position: relative;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
             gap: 12px;
-            padding: 18px;
-            border: 1px solid #b99d74;
-            border-radius: 4px;
-            background: #fffaf0;
-            box-shadow: 0 7px 12px rgba(91, 67, 43, 0.18);
+            padding: 42px 16px 16px;
+            border: 1px solid #d8ccb8;
+            border-radius: 6px;
+            background: #fffdf9;
+            box-shadow: 0 4px 10px rgba(48, 39, 29, 0.14);
             color: #34445a;
-            transform: rotate(-1deg);
-        }
-
-        .director-cork-card:nth-child(2) {
-            transform: rotate(1deg);
+            transform: none;
         }
 
         .director-cork-card:nth-child(5) {
             grid-column: 1 / -1;
-            min-height: 112px;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-            grid-template-rows: auto auto;
-            align-items: center;
-            padding: 12px 16px;
+            min-height: 124px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            padding: 42px 16px 14px;
             transform: none;
-        }
-
-        .director-cork-card:nth-child(5) span {
-            min-width: 0;
-            grid-column: 2;
-            grid-row: 1;
-        }
-
-        .director-cork-card:nth-child(5) strong {
-            grid-column: 1;
-            grid-row: 1;
-        }
-
-        .director-cork-card:nth-child(5) button {
-            grid-column: 1 / -1;
-            grid-row: 2;
         }
 
         .director-cork-card::before {
@@ -6064,23 +6065,64 @@
             position: absolute;
             width: 12px;
             height: 12px;
-            left: calc(50% - 6px);
-            top: 8px;
+            left: 16px;
+            top: 12px;
             border-radius: 50%;
             background: #b91c1c;
             box-shadow: 0 2px 3px rgba(70, 30, 30, 0.28);
         }
 
+        .director-cork-card:nth-child(5)::before {
+            left: calc(50% - 6px);
+        }
+
         .director-cork-card strong {
-            margin-top: 8px;
+            margin-top: 0;
             font-size: 1rem;
         }
 
         .director-cork-card button {
             width: 100%;
             min-width: 0;
+            min-height: 40px;
             white-space: normal;
             overflow-wrap: anywhere;
+        }
+
+        .director-cork-card .btn {
+            border: 1px solid #1e3248;
+            background: #244a73;
+            color: #fffdf9;
+        }
+
+        .director-cork-card .btn:hover {
+            border-color: #1e3248;
+            background: #1e3248;
+            color: #fffdf9;
+        }
+
+        .director-cork-card:nth-child(2) .btn {
+            border-color: #245c3d;
+            background: #2f7d57;
+            color: #fffdf9;
+        }
+
+        .director-cork-card:nth-child(2) .btn:hover {
+            border-color: #245c3d;
+            background: #245c3d;
+            color: #fffdf9;
+        }
+
+        .director-cork-card:nth-child(4) .btn {
+            border-color: #86382b;
+            background: #a64b3c;
+            color: #fffdf9;
+        }
+
+        .director-cork-card:nth-child(4) .btn:hover {
+            border-color: #86382b;
+            background: #86382b;
+            color: #fffdf9;
         }
 
         @keyframes directorBreathe {
@@ -6549,8 +6591,10 @@
             }
 
             body.director-mode {
-                height: var(--app-viewport-height, 100vh);
-                overflow: hidden;
+                height: auto;
+                min-height: 100dvh;
+                overflow-x: hidden;
+                overflow-y: auto;
             }
 
             .workspace {
@@ -6598,20 +6642,88 @@
 
             .director-room {
                 height: auto;
-                min-height: 0;
-                overflow-y: auto;
-                align-items: flex-start;
+                min-height: 100dvh;
+                flex: 1 0 auto;
+                overflow: visible;
+                align-items: stretch;
+                background-color: #f1e8dc;
+                background-image: none;
             }
 
             .director-room-shell {
-                min-height: 0;
-                grid-template-columns: 1fr;
+                height: auto;
+                min-height: 100dvh;
+                grid-template-columns: minmax(0, 1fr);
                 grid-template-rows: auto auto auto;
             }
 
-            .director-desk-zone,
+            .director-room-header {
+                align-items: flex-start;
+                flex-direction: column;
+                padding: 12px 16px;
+            }
+
+            .director-room-header .advisor-actions .btn {
+                min-height: 40px;
+            }
+
             .director-corkboard {
-                min-height: 380px;
+                min-height: 500px;
+            }
+
+            .director-desk-zone {
+                grid-column: 1;
+                grid-row: 2;
+                min-height: 0;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-rows: minmax(360px, 55vh) auto;
+                justify-items: center;
+                align-items: end;
+                justify-content: stretch;
+                padding: 0 12px 12px;
+                background: none;
+            }
+
+            .director-desk-zone::before {
+                content: "";
+                grid-column: 1;
+                grid-row: 1;
+                width: 100%;
+                min-height: 0;
+                align-self: stretch;
+                background: url('assets/direccion-fondo.jpg') left bottom / cover no-repeat;
+                z-index: 0;
+                pointer-events: none;
+            }
+
+            .director-character {
+                position: relative;
+                grid-column: 1;
+                grid-row: 1;
+                width: clamp(150px, 22vw, 190px);
+                left: auto;
+                bottom: auto;
+                justify-self: start;
+                align-self: end;
+                margin-left: clamp(96px, calc(31% - 95px), 180px);
+                transform: none;
+            }
+
+            .director-desk-action {
+                position: relative;
+                grid-row: 2;
+                left: auto;
+                bottom: auto;
+                transform: none;
+                justify-self: center;
+                margin: 0 0 4px;
+            }
+
+            .director-corkboard {
+                grid-column: 1;
+                grid-row: 3;
+                padding: 72px clamp(38px, 7vw, 68px) 72px;
             }
 
             .director-office {
@@ -6757,29 +6869,39 @@
                 justify-content: center;
             }
 
-            .director-room-header {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
             .director-corkboard-grid {
                 grid-template-columns: 1fr;
             }
 
-            .director-cork-card:nth-child(5) {
-                grid-template-columns: minmax(0, 1fr);
-                grid-template-rows: auto;
+            .director-corkboard {
+                min-height: 0;
+                padding: clamp(112px, 30vw, 136px) clamp(38px, 11vw, 56px);
             }
 
-            .director-cork-card:nth-child(5) strong,
-            .director-cork-card:nth-child(5) span,
-            .director-cork-card:nth-child(5) button {
-                grid-column: 1;
-                grid-row: auto;
+            .director-desk-zone {
+                grid-template-rows: minmax(340px, 50vh) auto;
             }
 
             .director-character {
-                transform: translateX(-50%) scale(0.88);
+                width: clamp(130px, 38vw, 155px);
+                justify-self: center;
+                margin-left: 0;
+            }
+
+            .director-room-header .advisor-actions {
+                width: 100%;
+            }
+
+            .director-room-header .advisor-actions .btn {
+                flex: 1 1 130px;
+                justify-content: center;
+                min-height: 40px;
+            }
+
+            .director-cork-card {
+                min-height: 128px;
+                padding-right: 14px;
+                padding-left: 14px;
             }
         }
 
@@ -11581,10 +11703,10 @@ body:not(.study-plan-mode) > #study-plan-room {
                         <circle cx="156" cy="99" r="8" fill="#c9926d" />
                         <path d="M86 62q0-24 34-27 34 3 34 28v43q-2 28-34 34-32-6-34-34z" fill="#e1b58d"
                             stroke="#89644d" stroke-width="2" />
-                        <path d="M86 88q-7-36 19-48 18-9 37-1 14 5 21 21l-1 33q-7-21-19-28-15-9-33-4-13 3-24 27z"
+                        <path d="M86 99V69Q86 44 104 34Q120 26 136 34Q154 43 154 69V99Q149 96 148 89L148 75Q144 61 132 56Q120 51 108 56Q96 61 92 75L92 89Q91 96 86 99Z"
                             fill="#4b4d50" />
-                        <path d="M87 73q8-11 20-12m46 0q12 2 17 12" fill="none" stroke="#b9bdc1" stroke-width="7"
-                            stroke-linecap="round" />
+                        <path d="M90 68Q99 47 120 44M120 44Q141 47 150 68" fill="none" stroke="#b9bdc1"
+                            stroke-width="6" stroke-linecap="round" />
                         <path d="M98 81q8-5 16 0m14 0q8-5 16 0" fill="none" stroke="#53483e" stroke-width="2.8"
                             stroke-linecap="round" />
                         <g id="director-eyes-open">
