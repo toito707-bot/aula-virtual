@@ -35212,6 +35212,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             if (status) status.style.color = copied ? '#6ee7b7' : '#fda4af';
         }
 
+        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema; no basta con que una palabra aparezca como ancla. Durante la clase, se considera una pregunta al terminar cada pareja de párrafos explicativos del subtema y, si queda un párrafo impar, al cierre del subtema. Cada pregunta debe poder responderse con el contenido ya presentado hasta ese punto; no anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por subtema para que el sistema elija sin repetir.';
+
         function buildStrictPhasePrompt(phase) {
             const course = getActiveCourse();
             const lesson = getActiveLesson();
@@ -35241,7 +35243,7 @@ UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subuni
 CLASE ANTERIOR: ${previous ? previous.title : 'ninguna'}. CLASE SIGUIENTE: ${next ? next.title : 'ninguna'}.
 PROFESOR: ${teacher.name}, ${teacher.role}. Escribe el guion que este profesor impartirá en el pizarrón.${teacherTeachingStylePromptContext(course)}
 REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Usa LaTeX estándar con $ y $$ sin escapar el acento circunflejo (escribe ^\\circ, nunca \\^\\circ), tablas Markdown con | y no envuelvas la respuesta en bloques de código. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
-            const common = `\n${context}\n`;
+            const common = `\n${context}\n${phase === 1 ? DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS : ''}`;
             if (phase === 1) {
                 const deepDiveInstruction = bibliography.length
                     ? 'Al terminar la explicación agrega una sección breve titulada exactamente "## Para profundizar y seguir investigando", antes del bloque oculto, con 1 a 3 recomendaciones concretas de libros, capítulos generales o temas de la bibliografía guardada que el estudiante pueda buscar en la Biblioteca. No inventes páginas exactas ni enlaces.'
@@ -35413,7 +35415,17 @@ EXPLICACIONES:
         function buildDynamicBankPrompt() {
             const course = getActiveCourse();
             const lesson = getActiveLesson();
-            return `Devuelve ÚNICAMENTE un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO], con aproximadamente 1 pregunta por párrafo explicativo (mínimo 8 y, si la clase es extensa, entre 10 y 18), cubriendo de forma equilibrada todos los conceptos importantes.${teacherTeachingStylePromptContext(course)}\n${getCourseTeachingLevelPromptContext(course)}\nNo escribas diálogo ni saludos. Cada pregunta debe poder responderse con la información que ya aparece en el párrafo de explicación que la precede; usa como ANCLA un término literal de ese contenido. No preguntes sobre datos, relaciones ni procedimientos que se expliquen después. No repitas la misma pregunta ni la reformules; puedes crear varias sobre el mismo subtema solo si evalúan aspectos distintos que ya fueron explicados. Alterna opcion_multiple y respuesta_corta. Ajusta la complejidad, el vocabulario, los ejemplos, las pistas y las explicaciones de acierto/error al mismo nivel y profundidad que la clase; no reduzcas por defecto la explicación al nivel de primaria. Aplica la personalidad del profesor con discreción en la redacción de PREGUNTA, PISTA, RETRO_BIEN y RETRO_MAL, sin cambiar los conocimientos evaluados ni las respuestas correctas. Usa exactamente estos campos en líneas separadas, sin corchetes: ANCLA: término explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: letra o respuesta esperada; CONCEPTOS: términos separados por comas; PISTA: pista breve; RETRO_BIEN: explicación; RETRO_MAL: explicación. Escribe todas las fórmulas matemáticas con LaTeX válido y delimitadores $...$; nunca dejes comandos como \\sqrt{2} sin delimitar. Inicia cada registro con ANCLA: en una línea nueva, sepáralos con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Evita preguntas sobre contenido no explicado.\nMateria: ${course.name}\nUnidad y subunidad: ${getLessonHierarchy(course, lesson).unit?.name || ''} / ${getLessonHierarchy(course, lesson).subunit?.name || ''}\nClase: ${lesson.title}\nObjetivo: ${lesson.objective || ''}\nFase 1:\n${lesson.phase1 || '(sin explicación guardada)'}`;
+            return `Devuelve ÚNICAMENTE un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO], con aproximadamente 1 pregunta por párrafo explicativo (mínimo 8 y, si la clase es extensa, entre 10 y 18), cubriendo de forma equilibrada todos los conceptos importantes.
+${DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS}
+${teacherTeachingStylePromptContext(course)}
+${getCourseTeachingLevelPromptContext(course)}
+No escribas diálogo ni saludos. Cada pregunta debe poder responderse con la información ya desarrollada explícitamente en el mismo subtema; usa como ANCLA un término literal del contenido que respalda la respuesta, no solo una palabra que se mencione. No preguntes sobre datos, relaciones ni procedimientos que se expliquen después. No repitas la misma pregunta ni la reformules; puedes crear varias sobre el mismo subtema solo si evalúan aspectos distintos que ya fueron explicados. Alterna opcion_multiple y respuesta_corta. Ajusta la complejidad, el vocabulario, los ejemplos, las pistas y las explicaciones de acierto/error al mismo nivel y profundidad que la clase; no reduzcas por defecto la explicación al nivel de primaria. Aplica la personalidad del profesor con discreción en la redacción de PREGUNTA, PISTA, RETRO_BIEN y RETRO_MAL, sin cambiar los conocimientos evaluados ni las respuestas correctas. Usa exactamente estos campos en líneas separadas, sin corchetes: ANCLA: término explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: letra o respuesta esperada; CONCEPTOS: términos separados por comas; PISTA: pista breve; RETRO_BIEN: explicación; RETRO_MAL: explicación. Escribe todas las fórmulas matemáticas con LaTeX válido y delimitadores $...$; nunca dejes comandos como \\sqrt{2} sin delimitar. Inicia cada registro con ANCLA: en una línea nueva, sepáralos con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Evita preguntas sobre contenido no explicado.
+Materia: ${course.name}
+Unidad y subunidad: ${getLessonHierarchy(course, lesson).unit?.name || ''} / ${getLessonHierarchy(course, lesson).subunit?.name || ''}
+Clase: ${lesson.title}
+Objetivo: ${lesson.objective || ''}
+Fase 1:
+${lesson.phase1 || '(sin explicación guardada)'}`;
         }
 
         function saveDynamicBankFromModal() {
@@ -35509,9 +35521,20 @@ EXPLICACIONES:
             const taughtParagraphs = sectionBlocks.filter(isTeachingParagraph);
             if (!taughtParagraphs.length) return false;
             const paragraphCount = taughtParagraphs.length;
-            if (paragraphCount <= dynamicSectionLastEvaluationParagraphCount) return false;
+            const remainingBlocks = classBlocks.slice(classIndex);
+            const nextTeachingBlockIndex = remainingBlocks.findIndex(isTeachingParagraph);
+            const nextHeadingBlockIndex = remainingBlocks.findIndex(block => /^\s*#{1,6}\s/.test((block || '').trim()));
+            const isSectionEnding = nextTeachingBlockIndex < 0 ||
+                (nextHeadingBlockIndex >= 0 && nextHeadingBlockIndex < nextTeachingBlockIndex);
+            const hasTwoNewParagraphs = paragraphCount - dynamicSectionLastEvaluationParagraphCount >= 2 &&
+                paragraphCount % 2 === 0;
+            const hasFinalUnpairedParagraph = isSectionEnding &&
+                paragraphCount > dynamicSectionLastEvaluationParagraphCount &&
+                paragraphCount % 2 === 1;
+            if (!hasTwoNewParagraphs && !hasFinalUnpairedParagraph) return false;
+            const evaluationParagraphs = taughtParagraphs.slice(dynamicSectionLastEvaluationParagraphCount, paragraphCount);
             dynamicSectionLastEvaluationParagraphCount = paragraphCount;
-            const taught = taughtParagraphs.join('\n');
+            const taught = evaluationParagraphs.join('\n');
             const normalizedTaught = dynamicNormalizePlain(taught);
             const bank = Array.isArray(lesson.dynamicBank) && lesson.dynamicBank.length
                 ? lesson.dynamicBank
