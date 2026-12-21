@@ -18725,6 +18725,18 @@ ${objectiveHtml}
             const course = notebook.courses.find(item => item.id === courseId);
             if (!course) return;
             notebook.activeCourseId = course.id;
+            const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+            const activeLessonIndex = lessons.findIndex(lesson => lesson.id === course.activeLessonId);
+            const selectedLessonIndex = activeLessonIndex >= 0 ? activeLessonIndex : 0;
+            const selectedLesson = lessons[selectedLessonIndex];
+            if (selectedLesson?.completed === true) {
+                const nextLesson = lessons.slice(selectedLessonIndex + 1).find(lesson => !lesson.completed)
+                    || lessons.slice(0, selectedLessonIndex).find(lesson => !lesson.completed);
+                if (nextLesson && nextLesson.id !== course.activeLessonId) {
+                    course.activeLessonId = nextLesson.id;
+                    saveNotebookToBrowser();
+                }
+            }
             if (!TEACHERS[course.teacherKey]) course.teacherKey = 'mateo';
             classHasStarted = false;
             classIsPaused = false;
