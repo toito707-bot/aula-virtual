@@ -31738,7 +31738,7 @@ ${selection.material}`;
 REGLAS DE CONTENIDO:
 - Delimita también las fórmulas que aparezcan en preguntas, opciones, pistas y retroalimentación; no escribas comandos matemáticos como \\sqrt{2} sin $...$.
 - Aborda la clase desde cero, con cobertura completa del objetivo y rigor científico.
-- Toma el nivel de enseñanza y la guía pedagógica de la materia como referencia académica principal. Ajusta vocabulario, profundidad, ejemplos, preguntas y retroalimentación a ese nivel; el perfil personal del estudiante puede orientar los apoyos, pero no rebajar automáticamente la exigencia. No enseñes como para primaria salvo que ese sea el nivel indicado.
+- Toma el nivel de enseñanza y la guía pedagógica de la materia como referencia académica principal. Ajusta vocabulario, claridad, ritmo, ejemplos, preguntas y retroalimentación a ese nivel; el perfil personal del estudiante puede orientar los apoyos, pero no rebajar automáticamente la exigencia. Respeta siempre la cantidad y estructura explícitas solicitadas, independientemente del nivel educativo. No enseñes como para primaria salvo que ese sea el nivel indicado.
 - Explica cada concepto técnico difícil en el punto donde aparece y con el detalle que corresponda al nivel. Usa una analogía cotidiana solo cuando ayude y sin reemplazar la explicación formal ni reducir el rigor. No agregues un "Glosario sencillo" ni una sección separada de términos al final.
 - Para tablas, usa Markdown válido con una fila de encabezados, una fila separadora y una fila por dato. Ejemplo: | Propiedad | Unidad | Símbolo |; |---|---|---|; | Masa | kilogramo | kg |.
 - En las citas, escribe el título, la edición/sección y la página con texto claro. No encierres la cita completa entre asteriscos; usa negritas solo con pares completos de ** y cursivas solo con pares completos de *.
@@ -31747,7 +31747,7 @@ REGLAS DE CONTENIDO:
 - No inventes páginas de libros ni URLs.
 - Verifica que cada delimitador de fórmula esté cerrado y emparejado; nunca dejes una fórmula abierta ni escapes los signos $.`;
 
-        const PHASE1_DEPTH_PROMPT_INSTRUCTIONS = `FORMATO DIDÁCTICO PARA FASE 1: Desarrolla cada concepto o subtema principal en 3 párrafos sustantivos, de unas 3 a 5 oraciones y 60 a 100 palabras cada uno; añade un cuarto párrafo solo cuando sea necesario para explicar bien un aspecto importante o dar un ejemplo claro. No cierres el tema tras una definición breve: según corresponda, explica cómo se forma o funciona, sus componentes o propiedades, su importancia y su relación con otros conceptos. Cada párrafo debe aportar información nueva; evita repetir la idea con otras palabras, rellenar o desviarte del objetivo. Agrupa los términos menores bajo el subtema que les corresponda, explícalos en contexto y reserva los subtítulos ### para conceptos o subtemas principales, sin crear uno por cada término. Mantén la profundidad adecuada al nivel del estudiante y desarrolla todo lo pertinente sin convertir la clase en un resumen, glosario o lista.`;
+        const PHASE1_DEPTH_PROMPT_INSTRUCTIONS = `REGLA ESTRUCTURAL OBLIGATORIA DE FASE 1, INDEPENDIENTE DEL NIVEL EDUCATIVO: Cada subtema principal debe comenzar con un encabezado Markdown ### y tener exactamente 3 párrafos explicativos separados; puedes añadir un cuarto solo si aporta información necesaria y distinta. Nunca entregues solo 1 o 2 párrafos por subtema ni reduzcas esta cantidad por Primaria, Secundaria, Universidad u otro nivel. El nivel solo adapta vocabulario, claridad, ritmo y ejemplos, no el número de párrafos. Cada párrafo debe tener unas 3 a 5 oraciones y aportar una idea nueva, sin repetir ni rellenar. El conteo excluye el encabezado, los bloques ocultos y las líneas [[VISUAL: ...]]. Agrupa los términos menores bajo el subtema correspondiente y reserva ### para conceptos o subtemas principales. Desarrolla lo pertinente al objetivo sin convertir la clase en un resumen, glosario o lista. Antes de responder, verifica que todos los subtemas tengan 3 o 4 párrafos y corrige cualquier incumplimiento.`;
 
         const PHASE2_FORMAT_SYSTEM = `${PROFESOR_PERSONAL_SYSTEM}
 
@@ -31881,7 +31881,7 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
             const style = TEACHER_TEACHING_STYLES[teacherKey]
                 || 'Claro, profesional y cercano: explica con calma, define los términos necesarios y enlaza las ideas sin perder el rigor.';
             return `\nESTILO DOCENTE DE ${teacher.name} (${teacher.role}): ${style}
-Haz perceptible esta personalidad en el registro, el ritmo de las frases, las transiciones y la manera de aclarar o corregir, sin anunciarla ni repetir frases distintivas a la fuerza. ${PHASE1_DEPTH_PROMPT_INSTRUCTIONS} Escribe cada encabezado y párrafo como una unidad separada, con espacio entre unidades. No concentres conceptos distintos en un solo bloque. Cuando presentes componentes, etapas o categorías, introduce brevemente el conjunto y explica cada elemento relevante bajo un subtítulo, desarrollándolo con la profundidad indicada. Mantén transiciones naturales; no uses viñetas para sustituir esa explicación. En las demás fases y en respuestas breves, aplica la personalidad sin alterar la extensión ni el formato solicitado; las preguntas, opciones, ideas clave y bloques estructurados conservan la numeración o listas que se indiquen. En respuestas breves de dudas, conserva el formato oral y no fuerces subtítulos. El estilo modifica la voz y el énfasis, no los hechos, el nivel, el objetivo ni el rigor.`;
+Haz perceptible esta personalidad en el registro, el ritmo de las frases, las transiciones y la manera de aclarar o corregir, sin anunciarla ni repetir frases distintivas a la fuerza. En las demás fases y en respuestas breves, aplica la personalidad sin alterar la extensión ni el formato solicitado; las preguntas, opciones, ideas clave y bloques estructurados conservan la numeración o listas que se indiquen. En respuestas breves de dudas, conserva el formato oral y no fuerces subtítulos. El estilo modifica la voz y el énfasis, no los hechos, el nivel, el objetivo ni el rigor.`;
         }
 
         function courseProfilePromptContext(course) {
@@ -32076,6 +32076,93 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
         let dynamicAskedIds = new Set();
         let dynamicSessionLessonId = '';
         let brunoMouthTimer = null;
+
+        function validatePhase1Structure(rawText) {
+            const text = String(rawText || '');
+            const errors = [];
+            const openingTags = text.match(/\[BANCO_DINAMICO\]/gi) || [];
+            const closingTags = text.match(/\[\/BANCO_DINAMICO\]/gi) || [];
+            const bankMatch = text.match(/\[BANCO_DINAMICO\]([\s\S]*?)\[\/BANCO_DINAMICO\]/i);
+
+            if (openingTags.length !== 1 || closingTags.length !== 1 || !bankMatch) {
+                errors.push('Debe existir exactamente un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO].');
+            }
+
+            const extractedBank = extractDynamicQuestionBank(text);
+            const extractedIdeas = extractHiddenKeyIdeas(extractedBank.cleanText);
+            const visibleLines = extractedIdeas.cleanText
+                .replace(/\r/g, '')
+                .split('\n');
+            const subtopicIndexes = [];
+            visibleLines.forEach((line, index) => {
+                if (/^###\s+\S/.test(line.trim())) subtopicIndexes.push(index);
+            });
+
+            if (!subtopicIndexes.length) {
+                errors.push('Falta al menos un encabezado Markdown ### para los subtemas.');
+            }
+
+            subtopicIndexes.forEach(start => {
+                const nextHeading = visibleLines.findIndex((line, lineIndex) =>
+                    lineIndex > start && /^#{1,6}\s+\S/.test(line.trim())
+                );
+                const body = visibleLines
+                    .slice(start + 1, nextHeading < 0 ? visibleLines.length : nextHeading)
+                    .filter(line => !/^\s*\[\[VISUAL:[^\]]*\]\]\s*$/i.test(line));
+                const paragraphs = body.join('\n')
+                    .split(/\n[ \t]*\n+/)
+                    .map(paragraph => paragraph.trim())
+                    .filter(Boolean);
+
+                if (paragraphs.length < 3 || paragraphs.length > 4) {
+                    errors.push(`El subtema "${visibleLines[start].replace(/^###\s+/, '').trim()}" tiene ${paragraphs.length} párrafos; debe tener 3 o 4.`);
+                }
+            });
+
+            if (bankMatch) {
+                const bankBody = bankMatch[1];
+                const records = bankBody.split(/^[ \t]*---[ \t]*$/m)
+                    .map(record => record.trim())
+                    .filter(Boolean);
+                const separators = bankBody.match(/^[ \t]*---[ \t]*$/gm) || [];
+                const recordStarts = bankBody.match(/^[ \t]*ANCLA\s*:/gim) || [];
+                const parsedRecords = extractedBank.bank.length;
+
+                if (recordStarts.length < 6) {
+                    errors.push(`El banco dinámico tiene ${recordStarts.length} registros; debe contener al menos 6.`);
+                }
+                if (separators.length !== Math.max(0, recordStarts.length - 1)) {
+                    errors.push('Los registros del banco dinámico deben separarse con una línea que contenga exactamente ---.');
+                }
+                if (records.length !== recordStarts.length || records.some(record => !/^ANCLA\s*:/i.test(record))) {
+                    errors.push('Cada registro del banco debe comenzar con ANCLA: en una línea nueva.');
+                }
+                if (parsedRecords !== recordStarts.length) {
+                    errors.push(`Solo se pudieron interpretar ${parsedRecords} de ${recordStarts.length} registros del banco dinámico.`);
+                }
+            }
+
+            return { valid: errors.length === 0, errors };
+        }
+
+        function buildPhase1StructureCorrectionPrompt(rawResponse, errors) {
+            return `Corrige la respuesta de Fase 1 incluida al final. Conserva su contenido pedagógico y devuelve la respuesta completa, no un resumen ni una lista de cambios. Respeta estrictamente estas condiciones: cada subtema debe tener un encabezado ### y de 3 a 4 párrafos explicativos; el nivel educativo solo adapta vocabulario, claridad, ritmo y ejemplos, nunca la cantidad de párrafos. Incluye exactamente un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO], con al menos 6 registros que comiencen con ANCLA: y estén separados entre sí por una línea que contenga exactamente ---. Mantén el bloque [IDEAS_CLAVE] y el resto de los formatos solicitados.\n\nERRORES QUE DEBES CORREGIR:\n${errors.map(error => `- ${error}`).join('\n')}\n\nRESPUESTA ORIGINAL:\n${String(rawResponse || '')}`;
+        }
+
+        async function repairPhase1StructureIfNeeded(systemPrompt, rawResponse) {
+            const validation = validatePhase1Structure(rawResponse);
+            if (validation.valid) return rawResponse;
+
+            const correctedResponse = await callGeminiAPI(
+                systemPrompt,
+                buildPhase1StructureCorrectionPrompt(rawResponse, validation.errors)
+            );
+            const correctedValidation = validatePhase1Structure(correctedResponse);
+            if (!correctedValidation.valid) {
+                throw new Error(`La IA no corrigió el formato de Fase 1 tras un intento. ${correctedValidation.errors.join(' ')}`);
+            }
+            return correctedResponse;
+        }
 
         function extractDynamicQuestionBank(rawText) {
             let cleanText = String(rawText || '');
@@ -35250,7 +35337,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                 const continuityBlock = previousDigest
                     ? `\nCLASE ANTERIOR (para dar continuidad sin repetirla): ${previous.title} -> ${previousDigest}\n`
                     : '';
-                return `FASE 1 — CLASE MAGISTRAL${common}${continuityBlock}Estructura la clase en bloques didácticos: usa encabezados Markdown ## para las secciones principales y ### para cada concepto o subtema principal, sin alterar los delimitadores técnicos. Pon cada encabezado y cada párrafo en su propia unidad separada. ${PHASE1_DEPTH_PROMPT_INSTRUCTIONS} Si presentas un sistema y sus partes, explica el conjunto y desarrolla cada parte relevante como subtema, sin comprimirlo en una enumeración. Evita las listas de puntos en la explicación principal. ${course.courseMode === 'research' ? 'Imparte una guía metodológica de investigación: delimitación y planteamiento del problema, objetivo, hipótesis o tesis central, estructura, método y fundamentación; aclara que la redacción y consulta se realizan en Biblioteca y que la evaluación ocurre con el profesor en el salón.' : ''} Explica el objetivo didácticamente, adaptando profundidad y extensión al programa y al estilo del estudiante. Explica términos técnicos en contexto, no uses glosario separado; incluye conceptos y procedimientos. En la explicación visible, resalta con negritas Markdown (**concepto**) solo los conceptos, definiciones, reglas o fórmulas más importantes (aproximadamente 4 a 8 en toda la clase, según su extensión); destaca términos concretos, no párrafos enteros, y no uses negritas dentro de fórmulas LaTeX ni en los bloques ocultos. Incluye solo 1 o 2 ejemplos breves y puntuales cuando realmente aclaren un concepto; evita saturar de analogías y deja la práctica aplicada para la Fase 2. Solo si un concepto es realmente difícil de entender sin apoyo visual (máximo 1 o 2 veces por clase; si el tema es teórico, no pongas ninguno), inserta al final de ese párrafo exactamente esta línea:\n[[VISUAL: descripción breve de búsqueda en español, 4 a 8 palabras]]\nNo generes imágenes ni listas largas de dibujo en esta fase. Mantén transiciones naturales y no interrumpas el desarrollo con citas por página ni referencias bibliográficas entre paréntesis. ${deepDiveInstruction} Al final, justo antes del banco dinámico, agrega el bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas en la clase. Mantén el diálogo visible limpio y sin marcas de preguntas sorpresa. Después agrega el bloque oculto [BANCO_DINAMICO]...[/BANCO_DINAMICO] con aproximadamente 1 pregunta por cada 2 párrafos explicativos (mínimo 6, o entre 8 y 14 si la clase es extensa), cada una anclada a un concepto literal que aparezca en los primeros párrafos donde se explica ese tema. Para cada pregunta escribe estos campos en líneas separadas, exactamente con este formato y sin corchetes: ANCLA: término exacto ya explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado dirigido al estudiante; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: A, B, C o respuesta esperada; CONCEPTOS: conceptos clave separados por comas; PISTA: pista breve; RETRO_BIEN: explicación al acertar; RETRO_MAL: explicación para volver a intentar. En PREGUNTA, OPCIONES, PISTA, RETRO_BIEN y RETRO_MAL, encierra cada expresión matemática completa con delimitadores LaTeX $...$; por ejemplo, escribe $4x^2 + 3x - 2x^2$, nunca 4x^2 + 3x - 2x^2 sin delimitadores. Usa $...$ también para exponentes, fracciones, raíces y letras griegas. Inicia cada registro en una línea nueva con ANCLA:, sepáralos con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Cada pregunta debe estar anclada a conceptos ya explicados.`;
+                return `FASE 1 — CLASE MAGISTRAL${common}${continuityBlock}Estructura la clase en bloques didácticos: usa encabezados Markdown ## para las secciones principales y ### para cada concepto o subtema principal, sin alterar los delimitadores técnicos. Pon cada encabezado y cada párrafo en su propia unidad separada. ${PHASE1_DEPTH_PROMPT_INSTRUCTIONS} Si presentas un sistema y sus partes, explica el conjunto y desarrolla cada parte relevante como subtema, sin comprimirlo en una enumeración. Evita las listas de puntos en la explicación principal. ${course.courseMode === 'research' ? 'Imparte una guía metodológica de investigación: delimitación y planteamiento del problema, objetivo, hipótesis o tesis central, estructura, método y fundamentación; aclara que la redacción y consulta se realizan en Biblioteca y que la evaluación ocurre con el profesor en el salón.' : ''} Explica el objetivo didácticamente y adapta la profundidad conceptual y la extensión global al programa y al estilo del estudiante, pero nunca reduzcas los 3 párrafos obligatorios por subtema debido al nivel educativo. Explica términos técnicos en contexto, no uses glosario separado; incluye conceptos y procedimientos. En la explicación visible, resalta con negritas Markdown (**concepto**) solo los conceptos, definiciones, reglas o fórmulas más importantes (aproximadamente 4 a 8 en toda la clase, según su extensión); destaca términos concretos, no párrafos enteros, y no uses negritas dentro de fórmulas LaTeX ni en los bloques ocultos. Incluye solo 1 o 2 ejemplos breves y puntuales cuando realmente aclaren un concepto; evita saturar de analogías y deja la práctica aplicada para la Fase 2. Solo si un concepto es realmente difícil de entender sin apoyo visual (máximo 1 o 2 veces por clase; si el tema es teórico, no pongas ninguno), inserta al final de ese párrafo exactamente esta línea:\n[[VISUAL: descripción breve de búsqueda en español, 4 a 8 palabras]]\nNo generes imágenes ni listas largas de dibujo en esta fase. Mantén transiciones naturales y no interrumpas el desarrollo con citas por página ni referencias bibliográficas entre paréntesis. ${deepDiveInstruction} Al final, justo antes del banco dinámico, agrega el bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas en la clase. Mantén el diálogo visible limpio y sin marcas de preguntas sorpresa. Después agrega el bloque oculto [BANCO_DINAMICO]...[/BANCO_DINAMICO] con aproximadamente 1 pregunta por cada 2 párrafos explicativos (mínimo 6, o entre 8 y 14 si la clase es extensa), cada una anclada a un concepto literal que aparezca en los primeros párrafos donde se explica ese tema. Para cada pregunta escribe estos campos en líneas separadas, exactamente con este formato y sin corchetes: ANCLA: término exacto ya explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado dirigido al estudiante; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: A, B, C o respuesta esperada; CONCEPTOS: conceptos clave separados por comas; PISTA: pista breve; RETRO_BIEN: explicación al acertar; RETRO_MAL: explicación para volver a intentar. En PREGUNTA, OPCIONES, PISTA, RETRO_BIEN y RETRO_MAL, encierra cada expresión matemática completa con delimitadores LaTeX $...$; por ejemplo, escribe $4x^2 + 3x - 2x^2$, nunca 4x^2 + 3x - 2x^2 sin delimitadores. Usa $...$ también para exponentes, fracciones, raíces y letras griegas. Inicia cada registro en una línea nueva con ANCLA:, sepáralos con una línea que contenga exactamente --- y nunca omitas esa separación; no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Cada pregunta debe estar anclada a conceptos ya explicados.`;
             }
             if (phase === 2 && course.courseMode === 'research') {
                 return `FASE 2 — ENTREGA Y EVALUACIÓN DE INVESTIGACIÓN${common}IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay guía metodológica guardada; limita los criterios al tema y objetivo de la materia.]'}\nAjusta el alcance del proyecto, la pregunta de investigación, la metodología, las fuentes, la extensión y los criterios al nivel educativo, al periodo del programa, a los antecedentes y al contenido realmente enseñado. No exijas resultados profesionales ni conocimientos que no se hayan cubierto.\nNo generes un quiz de opción múltiple, preguntas de examen ni bloques [CLAVE_OCULTA]. Redacta una guía clara para la entrega de un trabajo de investigación. Indica: objetivo de la entrega; estructura esperada (título y tema, problema y objetivo, hipótesis o tesis central, marco teórico y desarrollo, conclusiones y referencias); criterios de evaluación académica que aplicará el profesor (delimitación y coherencia del problema, rigor metodológico, fundamentación y uso verificable de fuentes, análisis, conclusiones y presentación); y qué debe revisar el estudiante antes de entregar. La Biblioteca sirve para investigar y redactar; la entrega y evaluación suceden únicamente en el salón con el profesor. Devuelve únicamente la guía en texto con encabezados Markdown ## claros, sin dictamen ni nota final: el dictamen lo asentará el profesor en el panel de investigación.`;
@@ -35369,7 +35456,8 @@ EXPLICACIONES:
                 const systemPrompt = phase === 2 && getActiveCourse()?.courseMode !== 'research'
                     ? PHASE2_FORMAT_SYSTEM
                     : PROFESOR_PERSONAL_SYSTEM;
-                const result = await callGeminiAPI(systemPrompt, buildStrictPhasePrompt(phase));
+                let result = await callGeminiAPI(systemPrompt, buildStrictPhasePrompt(phase));
+                if (phase === 1) result = await repairPhase1StructureIfNeeded(systemPrompt, result);
                 const lesson = getActiveLesson();
                 let extractedDynamicCount = 0;
                 if (phase === 1) {
@@ -38827,7 +38915,8 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 const parts = [{ text: prompt }];
                 if (imageFile) parts.push(await fileToInlinePart(imageFile));
                 const response = await callGeminiAPI(PROFESOR_PERSONAL_SYSTEM, parts);
-                const parsed = extractDynamicQuestionBank(response);
+                const validatedResponse = await repairPhase1StructureIfNeeded(PROFESOR_PERSONAL_SYSTEM, response);
+                const parsed = extractDynamicQuestionBank(validatedResponse);
                 const parsedIdeas = extractHiddenKeyIdeas(parsed.cleanText);
                 lesson.phase1 = parsedIdeas.cleanText;
                 if (parsedIdeas.extractedIdeas) lesson.keyIdeas = parsedIdeas.extractedIdeas;
@@ -38853,6 +38942,21 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             const raw = normalizeExternalMathMarkup(document.getElementById('paste-textarea').value.trim());
             if (!raw) {
                 alert('Pega primero el texto en el recuadro.');
+                return;
+            }
+            const validation = validatePhase1Structure(raw);
+            if (!validation.valid) {
+                const preview = document.getElementById('phase-prompt-preview');
+                if (preview) {
+                    preview.value = buildPhase1StructureCorrectionPrompt(raw, validation.errors);
+                    preview.style.display = '';
+                    preview.focus();
+                    preview.select();
+                }
+                const phaseStatus = document.getElementById('phase-prompt-status');
+                if (phaseStatus) {
+                    phaseStatus.textContent = `Fase 1 no guardada: ${validation.errors.join(' ')} Se preparó una solicitud de corrección en el cuadro del prompt; cópiala y vuelve a pegar la respuesta corregida.`;
+                }
                 return;
             }
             const parsed = extractDynamicQuestionBank(raw);
