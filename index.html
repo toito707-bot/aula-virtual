@@ -32080,14 +32080,6 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
         function validatePhase1Structure(rawText) {
             const text = String(rawText || '');
             const errors = [];
-            const openingTags = text.match(/\[BANCO_DINAMICO\]/gi) || [];
-            const closingTags = text.match(/\[\/BANCO_DINAMICO\]/gi) || [];
-            const bankMatch = text.match(/\[BANCO_DINAMICO\]([\s\S]*?)\[\/BANCO_DINAMICO\]/i);
-
-            if (openingTags.length !== 1 || closingTags.length !== 1 || !bankMatch) {
-                errors.push('Debe existir exactamente un bloque [BANCO_DINAMICO]...[/BANCO_DINAMICO].');
-            }
-
             const extractedBank = extractDynamicQuestionBank(text);
             const extractedIdeas = extractHiddenKeyIdeas(extractedBank.cleanText);
             const visibleLines = extractedIdeas.cleanText
@@ -32118,29 +32110,6 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
                     errors.push(`El subtema "${visibleLines[start].replace(/^###\s+/, '').trim()}" tiene ${paragraphs.length} párrafos; debe tener 3 o 4.`);
                 }
             });
-
-            if (bankMatch) {
-                const bankBody = bankMatch[1];
-                const records = bankBody.split(/^[ \t]*---[ \t]*$/m)
-                    .map(record => record.trim())
-                    .filter(Boolean);
-                const separators = bankBody.match(/^[ \t]*---[ \t]*$/gm) || [];
-                const recordStarts = bankBody.match(/^[ \t]*ANCLA\s*:/gim) || [];
-                const parsedRecords = extractedBank.bank.length;
-
-                if (recordStarts.length < 6) {
-                    errors.push(`El banco dinámico tiene ${recordStarts.length} registros; debe contener al menos 6.`);
-                }
-                if (separators.length !== Math.max(0, recordStarts.length - 1)) {
-                    errors.push('Los registros del banco dinámico deben separarse con una línea que contenga exactamente ---.');
-                }
-                if (records.length !== recordStarts.length || records.some(record => !/^ANCLA\s*:/i.test(record))) {
-                    errors.push('Cada registro del banco debe comenzar con ANCLA: en una línea nueva.');
-                }
-                if (parsedRecords !== recordStarts.length) {
-                    errors.push(`Solo se pudieron interpretar ${parsedRecords} de ${recordStarts.length} registros del banco dinámico.`);
-                }
-            }
 
             return { valid: errors.length === 0, errors };
         }
