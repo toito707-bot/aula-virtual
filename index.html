@@ -16212,6 +16212,59 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             return { unit, subunit };
         }
 
+        function getHierarchyIntroForLesson(course, lesson) {
+            if (!course || !lesson) return null;
+            const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+            const lessonIndex = lessons.findIndex(item => item.id === lesson.id);
+            const previousLesson = lessonIndex > 0 ? lessons[lessonIndex - 1] : null;
+            const isNewUnit = !previousLesson || previousLesson.unitId !== lesson.unitId;
+            const isNewSubunit = !previousLesson || previousLesson.subunitId !== lesson.subunitId;
+            if (!isNewUnit && !isNewSubunit) return null;
+
+            const unit = course.units.find(item => item.id === lesson.unitId) || null;
+            const subunit = unit?.subunits.find(item => item.id === lesson.subunitId) || null;
+            const formatHierarchyName = item => [
+                typeof item?.code === 'string' ? item.code.trim() : '',
+                typeof item?.name === 'string' ? item.name.trim() : ''
+            ].filter(Boolean).join(' ');
+            const unitName = formatHierarchyName(unit);
+            const subunitName = formatHierarchyName(subunit);
+            const introductionParts = [];
+
+            if (isNewUnit && unitName && subunitName) {
+                introductionParts.push(`Hoy iniciamos una nueva unidad: ${unitName}, comenzando con la subunidad ${subunitName}.`);
+            } else if (isNewUnit && unitName) {
+                introductionParts.push(`Hoy iniciamos una nueva unidad: ${unitName}.`);
+            } else if (isNewUnit && subunitName) {
+                introductionParts.push(`Hoy iniciamos una nueva unidad, comenzando con la subunidad ${subunitName}.`);
+            } else if (isNewSubunit && subunitName) {
+                introductionParts.push(`Comenzamos la subunidad ${subunitName}.`);
+            }
+
+            const subunitIntroduction = typeof subunit?.introduction === 'string'
+                ? subunit.introduction.trim()
+                : '';
+            const lessonIntroduction = typeof lesson.introduction === 'string'
+                ? lesson.introduction.trim()
+                : '';
+            const introduction = subunitIntroduction || lessonIntroduction;
+            if (introduction) introductionParts.push(introduction);
+
+            const objective = typeof lesson.objective === 'string' ? lesson.objective.trim() : '';
+            if (objective) {
+                introductionParts.push(`Nuestro objetivo de hoy será: ${objective}${/[.!?…]$/.test(objective) ? '' : '.'}`);
+            }
+
+            if (!introductionParts.length) return null;
+            const teacher = TEACHERS[currentTeacherKey];
+            const transitionPhrase = teacher?.phrases?.length
+                ? chooseTeacherPhrase(currentTeacherKey)
+                : '';
+            return [transitionPhrase, ...introductionParts]
+                .filter(part => typeof part === 'string' && part.trim())
+                .join(' ');
+        }
+
         function formatHierarchyLabel(kind, item) {
             if (!item) return `${kind} sin asignar`;
             const code = item.code ? ` ${item.code}` : '';
@@ -22333,6 +22386,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let classResearchBlocks = [];
         let classResearchSpeechIndex = 0;
         let classIndex = 0;
+        const hierarchyIntroSpokenLessonKeys = new Set();
         let classPlaying = false;
         let classHasStarted = false;
         let classIsPaused = false;
@@ -25767,7 +25821,46 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 classHasStarted = true;
                 classIsPaused = false;
                 updatePlayButtons();
-                playCurrentClassBlock();
+                const lesson = getActiveLesson();
+                const course = getActiveCourse();
+                const introKey = lesson && course ? `${course.id}:${lesson.id}` : '';
+                const hierarchyIntro = lesson && course && (lesson.activePhase || 1) === 1 &&
+                    classIndex === 0 && introKey && !hierarchyIntroSpokenLessonKeys.has(introKey)
+                    ? getHierarchyIntroForLesson(course, lesson)
+                    : null;
+                if (hierarchyIntro) {
+                    hierarchyIntroSpokenLessonKeys.add(introKey);
+                    const lessonContext = document.getElementById('lesson-context');
+                    if (lessonContext) lessonContext.open = true;
+                    const hierarchy = getLessonHierarchy(course, lesson);
+                    const sectionNames = [
+                        hierarchy.unit?.name
+                            ? `Unidad ${[hierarchy.unit.code, hierarchy.unit.name].filter(Boolean).join(' ')}`
+                            : '',
+                        hierarchy.subunit?.name
+                            ? `Subunidad ${[hierarchy.subunit.code, hierarchy.subunit.name].filter(Boolean).join(' ')}`
+                            : ''
+                    ].filter(Boolean).join(' › ');
+                    const stateBar = document.getElementById('teacher-state-bar');
+                    if (stateBar) stateBar.textContent = `📚 ${sectionNames || 'Nueva sección'} · Introducción`;
+                    const courseId = course.id;
+                    const lessonId = lesson.id;
+                    speakWithTeacher(hierarchyIntro, {
+                        pointToBoard: false,
+                        onEnd: () => {
+                            if (!classPlaying || getActiveCourse()?.id !== courseId ||
+                                getActiveLesson()?.id !== lessonId) return;
+                            const teacher = TEACHERS[currentTeacherKey] || TEACHERS.mateo;
+                            const currentStateBar = document.getElementById('teacher-state-bar');
+                            if (currentStateBar) {
+                                currentStateBar.textContent = `🔊 ${teacher.name} explicando en el pizarrón...`;
+                            }
+                            playCurrentClassBlock();
+                        }
+                    });
+                } else {
+                    playCurrentClassBlock();
+                }
             }
         }
 
