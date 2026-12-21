@@ -35571,7 +35571,7 @@ EXPLICACIONES:
                     !isImageOnlyBlock(text);
             });
             if (!taughtParagraphs.length) return false;
-            const maxQuestions = cadence.maxQuestions || (taughtParagraphs.length >= 4 ? 2 : 1);
+            const maxQuestions = cadence.maxQuestions || (taughtParagraphs.length >= 3 ? 2 : 1);
             if (dynamicSectionQuestionCount >= maxQuestions) return false;
             const paragraphCount = taughtParagraphs.length;
             const reachedCadence = paragraphCount >= cadence.paragraphInterval &&
