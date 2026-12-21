@@ -1874,6 +1874,33 @@
             line-height: inherit;
         }
 
+        .class-visual-suggestion {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin: 3px 8px 8px;
+            padding: 7px 10px;
+            border: 1px dashed rgba(250, 204, 21, .45);
+            border-radius: 8px;
+            background: rgba(250, 204, 21, .06);
+            color: var(--text-muted);
+            font-size: .78em;
+        }
+
+        .class-visual-suggestion-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .class-visual-suggestion .btn {
+            padding: 4px 7px;
+            font-size: .9em;
+        }
+
         .class-visual-resource h4 {
             margin: 3px 0 8px;
             color: var(--board-title);
@@ -20672,6 +20699,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let pastedVisualResourceBlob = null;
         let pastedVisualResourcePreviewUrl = '';
         let visualResourceImageBlob = null;
+        let visualResourceAnchorBlockIndex = null;
 
         function currentLessonReference() {
             const course = getActiveCourse();
@@ -22546,7 +22574,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (phase === 1) {
                     const splitContent = splitFinalResearchSection(classRawText);
                     playbackText = splitContent.playbackText;
-                    classResearchBlocks = parseClassBlocks(splitContent.researchText);
+                    const visualSuggestionOffset =
+                        (playbackText.match(/\[\[VISUAL:\s*[^\]]+?\s*\]\]/gi) || []).length;
+                    classResearchBlocks = parseClassBlocks(splitContent.researchText, visualSuggestionOffset);
                 }
                 classBlocks = parseClassBlocks(playbackText);
                 classIndex = (phase === 1 && les.savedBlockIndex < classBlocks.length) ? (les.savedBlockIndex || 0) : 0;
@@ -24691,19 +24721,29 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         /* =========================================================================
            9. REPRODUCCIÓN DE CLASE Y DICTADO EN EL PIZARRÓN
            ========================================================================= */
-        function parseClassBlocks(raw) {
+        function parseClassBlocks(raw, visualSuggestionOffset = 0) {
             if (!raw || !raw.trim()) return [];
             const unified = raw.replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => `$$${m.replace(/\n+/g, ' ')}$$`);
             const lines = unified.split(/\n+/);
             const blocks = [];
             const inlineImagesByIndex = new Map();
+            const visualSuggestionsByIndex = new Map();
             let pendingInlineImages = [];
+            let pendingVisualSuggestions = [];
+            let nextVisualSuggestionIndex = visualSuggestionOffset;
 
             const attachInlineImages = (blockIndex, images) => {
                 if (!images.length) return;
                 const attached = inlineImagesByIndex.get(blockIndex) || [];
                 attached.push(...images);
                 inlineImagesByIndex.set(blockIndex, attached);
+            };
+
+            const attachVisualSuggestions = (blockIndex, suggestions) => {
+                if (!suggestions.length) return;
+                const attached = visualSuggestionsByIndex.get(blockIndex) || [];
+                attached.push(...suggestions);
+                visualSuggestionsByIndex.set(blockIndex, attached);
             };
 
             for (let index = 0; index < lines.length;) {
@@ -24739,10 +24779,23 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
 
                 const inlineImages = [];
-                const textLine = line.replace(/\[\[IMAGEN:([^|\]]+)\|([^\]]*)\]\]/g, (_, mediaId, title) => {
-                    inlineImages.push({ mediaId: mediaId.trim(), title: title.trim() });
-                    return '';
-                }).trim();
+                const inlineVisualSuggestions = [];
+                const textLine = line
+                    .replace(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/gi, (marker, description) => {
+                        const cleanDescription = description.trim();
+                        if (cleanDescription) {
+                            inlineVisualSuggestions.push({
+                                description: cleanDescription,
+                                markerIndex: nextVisualSuggestionIndex++
+                            });
+                        }
+                        return '';
+                    })
+                    .replace(/\[\[IMAGEN:([^|\]]+)\|([^\]]*)\]\]/g, (_, mediaId, title) => {
+                        inlineImages.push({ mediaId: mediaId.trim(), title: title.trim() });
+                        return '';
+                    })
+                    .trim();
                 const visibleText = textLine
                     .replace(/<[^>]*>/g, ' ')
                     .replace(/&nbsp;|&#160;/gi, ' ')
@@ -24753,15 +24806,96 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const blockIndex = blocks.length - 1;
                     attachInlineImages(blockIndex, pendingInlineImages.concat(inlineImages));
                     pendingInlineImages = [];
-                } else if (inlineImages.length) {
-                    if (blocks.length) attachInlineImages(blocks.length - 1, inlineImages);
-                    else pendingInlineImages.push(...inlineImages);
+                    attachVisualSuggestions(blockIndex, pendingVisualSuggestions.concat(inlineVisualSuggestions));
+                    pendingVisualSuggestions = [];
+                } else if (inlineImages.length || inlineVisualSuggestions.length) {
+                    if (blocks.length) {
+                        attachInlineImages(blocks.length - 1, inlineImages);
+                        attachVisualSuggestions(blocks.length - 1, inlineVisualSuggestions);
+                    } else {
+                        pendingInlineImages.push(...inlineImages);
+                        pendingVisualSuggestions.push(...inlineVisualSuggestions);
+                    }
                 }
                 index++;
             }
             if (pendingInlineImages.length && blocks.length) attachInlineImages(0, pendingInlineImages);
+            if (pendingVisualSuggestions.length && blocks.length) {
+                attachVisualSuggestions(0, pendingVisualSuggestions);
+            }
             blocks.inlineImagesByIndex = inlineImagesByIndex;
+            blocks.visualSuggestionsByIndex = visualSuggestionsByIndex;
             return blocks;
+        }
+
+        function createVisualSuggestionCard(suggestion, blockIndex) {
+            const card = document.createElement('div');
+            card.className = 'class-visual-suggestion';
+
+            const label = document.createElement('span');
+            label.textContent = `💡 Imagen sugerida: ${suggestion.description}`;
+            card.appendChild(label);
+
+            const actions = document.createElement('div');
+            actions.className = 'class-visual-suggestion-actions';
+
+            const searchTerm = encodeURIComponent(suggestion.description);
+            [
+                ['🔎 Google Imágenes', `https://www.google.com/search?tbm=isch&q=${searchTerm}`],
+                ['🖼️ Wikimedia', `https://commons.wikimedia.org/w/index.php?search=${searchTerm}`]
+            ].forEach(([text, url]) => {
+                const link = document.createElement('a');
+                link.className = 'btn';
+                link.href = url;
+                link.target = '_blank';
+                link.rel = 'noopener noreferrer';
+                link.textContent = text;
+                actions.appendChild(link);
+            });
+
+            const addImageButton = document.createElement('button');
+            addImageButton.className = 'btn';
+            addImageButton.type = 'button';
+            addImageButton.textContent = '📋 Pegar / Agregar imagen';
+            addImageButton.onclick = () => openVisualResourceModal({
+                mode: 'image_only',
+                topic: suggestion.description,
+                anchorBlockIndex: blockIndex
+            });
+            actions.appendChild(addImageButton);
+
+            const dismissButton = document.createElement('button');
+            dismissButton.className = 'btn';
+            dismissButton.type = 'button';
+            dismissButton.textContent = '✕';
+            dismissButton.title = 'Quitar esta sugerencia';
+            dismissButton.setAttribute('aria-label', 'Quitar esta sugerencia de imagen');
+            dismissButton.onclick = () => removeVisualSuggestion(suggestion.markerIndex);
+            actions.appendChild(dismissButton);
+
+            card.appendChild(actions);
+            return card;
+        }
+
+        function removeVisualSuggestion(markerIndex) {
+            const lesson = getActiveLesson();
+            if (!lesson || (lesson.activePhase || 1) !== 1) return;
+            const originalText = String(lesson.phase1 || '');
+            let currentIndex = 0;
+            const updatedText = originalText.replace(/\[\[VISUAL:\s*[^\]]+?\s*\]\]/gi, marker => {
+                return currentIndex++ === markerIndex ? '' : marker;
+            });
+            if (updatedText === originalText) return;
+
+            lesson.phase1 = updatedText;
+            if (!saveNotebookToBrowser(true)) {
+                lesson.phase1 = originalText;
+                alert('No se pudo quitar la sugerencia; el contenido de la clase se conservó.');
+                return;
+            }
+            const board = document.getElementById('board-content');
+            if (board) board._renderedClassBlocks = null;
+            refreshAllLessonViews();
         }
 
         function splitFinalResearchSection(rawText) {
@@ -24865,9 +24999,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const shouldShowResearchSection = phaseForRender === 1 &&
                 classIndex >= classBlocks.length &&
                 classResearchBlocks.length > 0;
+            const visualSuggestionSignature = JSON.stringify(
+                Array.from(classBlocks.visualSuggestionsByIndex || [])
+            );
             const unchangedBlocks = board._renderedClassBlocks &&
                 board._renderedClassBlocks.length === classBlocks.length &&
                 board._renderedClassBlocks.every((block, index) => block === classBlocks[index]) &&
+                board._renderedClassVisualSuggestions === visualSuggestionSignature &&
                 Boolean(board.querySelector('.chalk-final-research-section')) === shouldShowResearchSection;
             const renderedBlockElements = board.querySelectorAll('.chalk-block');
             if (classWriteMode !== 'live' && lessonForRender && board._renderedClassPhase === phaseForRender &&
@@ -24918,6 +25056,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 renderLessonVisualResources(board, les, { generation: resourceGeneration });
                 board._renderedClassPhase = phase;
                 board._renderedClassBlocks = [];
+                board._renderedClassVisualSuggestions = visualSuggestionSignature;
                 updateProgressUI();
                 return;
             }
@@ -24956,6 +25095,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         inlineTitle: inlineImage.title,
                         afterElement: inlineInsertionPoint
                     }) || inlineInsertionPoint;
+                });
+                (classBlocks.visualSuggestionsByIndex?.get(i) || []).forEach(suggestion => {
+                    const suggestionCard = createVisualSuggestionCard(suggestion, i);
+                    inlineInsertionPoint.insertAdjacentElement('afterend', suggestionCard);
+                    inlineInsertionPoint = suggestionCard;
                 });
             }
 
@@ -24999,6 +25143,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             board._renderedClassPhase = phase;
             board._renderedClassBlocks = [...classBlocks];
+            board._renderedClassVisualSuggestions = visualSuggestionSignature;
             updateProgressUI();
         }
 
@@ -29341,6 +29486,9 @@ Reglas estrictas:
                 modal.dataset.visualPasteListenerBound = 'true';
             }
             clearPastedVisualResource();
+            visualResourceAnchorBlockIndex = Number.isInteger(options.anchorBlockIndex)
+                ? options.anchorBlockIndex
+                : null;
             document.getElementById('visual-resource-mode').value = options.mode || 'analyze_image';
             document.getElementById('visual-resource-topic').value =
                 typeof options.topic === 'string' ? options.topic : (lesson.title || '');
@@ -29351,7 +29499,8 @@ Reglas estrictas:
             document.getElementById('visual-resource-response').value = '';
             document.getElementById('visual-resource-title').value = '';
             document.getElementById('visual-resource-include-summary').checked = false;
-            document.getElementById('visual-resource-anchor-current').checked = options.anchorCurrent === true;
+            document.getElementById('visual-resource-anchor-current').checked =
+                options.anchorCurrent === true || visualResourceAnchorBlockIndex !== null;
             document.getElementById('visual-resource-status').textContent = '';
             updateVisualImageSearchLinks();
             updateVisualResourceModeUI();
@@ -29605,7 +29754,9 @@ Reglas estrictas:
                     ? 'Resuelve cada ejercicio en el espacio de respuesta. Cuando termines, despliega la solución para comprobar tu procedimiento.'
                     : response,
                 links,
-                anchorBlockIndex: document.getElementById('visual-resource-anchor-current').checked ? classIndex : null,
+                anchorBlockIndex: document.getElementById('visual-resource-anchor-current').checked
+                    ? (Number.isInteger(visualResourceAnchorBlockIndex) ? visualResourceAnchorBlockIndex : classIndex)
+                    : null,
                 createdAt: new Date().toISOString()
             };
             if (isExerciseSet) resource.exercises = exercises;
@@ -34968,7 +35119,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                 const continuityBlock = previousDigest
                     ? `\nCLASE ANTERIOR (para dar continuidad sin repetirla): ${previous.title} -> ${previousDigest}\n`
                     : '';
-                return `FASE 1 — CLASE MAGISTRAL${common}${continuityBlock}Estructura la clase en bloques didácticos: usa encabezados Markdown ## para las secciones principales y ### para cada concepto o subtema principal, sin alterar los delimitadores técnicos. Pon cada encabezado y cada párrafo en su propia unidad separada. ${PHASE1_DEPTH_PROMPT_INSTRUCTIONS} Si presentas un sistema y sus partes, explica el conjunto y desarrolla cada parte relevante como subtema, sin comprimirlo en una enumeración. Evita las listas de puntos en la explicación principal. ${course.courseMode === 'research' ? 'Imparte una guía metodológica de investigación: delimitación y planteamiento del problema, objetivo, hipótesis o tesis central, estructura, método y fundamentación; aclara que la redacción y consulta se realizan en Biblioteca y que la evaluación ocurre con el profesor en el salón.' : ''} Explica el objetivo didácticamente, adaptando profundidad y extensión al programa y al estilo del estudiante. Explica términos técnicos en contexto, no uses glosario separado; incluye conceptos y procedimientos. En la explicación visible, resalta con negritas Markdown (**concepto**) solo los conceptos, definiciones, reglas o fórmulas más importantes (aproximadamente 4 a 8 en toda la clase, según su extensión); destaca términos concretos, no párrafos enteros, y no uses negritas dentro de fórmulas LaTeX ni en los bloques ocultos. Incluye solo 1 o 2 ejemplos breves y puntuales cuando realmente aclaren un concepto; evita saturar de analogías y deja la práctica aplicada para la Fase 2. Mantén transiciones naturales y no interrumpas el desarrollo con citas por página ni referencias bibliográficas entre paréntesis. ${deepDiveInstruction} Al final, justo antes del banco dinámico, agrega el bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas en la clase. Mantén el diálogo visible limpio y sin marcas de preguntas sorpresa. Después agrega el bloque oculto [BANCO_DINAMICO]...[/BANCO_DINAMICO] con 6 a 8 preguntas variadas. Para cada pregunta escribe estos campos en líneas separadas, exactamente con este formato y sin corchetes: ANCLA: término exacto ya explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado dirigido al estudiante; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: A, B, C o respuesta esperada; CONCEPTOS: conceptos clave separados por comas; PISTA: pista breve; RETRO_BIEN: explicación al acertar; RETRO_MAL: explicación para volver a intentar. En PREGUNTA, OPCIONES, PISTA, RETRO_BIEN y RETRO_MAL, encierra cada expresión matemática completa con delimitadores LaTeX $...$; por ejemplo, escribe $4x^2 + 3x - 2x^2$, nunca 4x^2 + 3x - 2x^2 sin delimitadores. Usa $...$ también para exponentes, fracciones, raíces y letras griegas. Inicia cada registro en una línea nueva con ANCLA:, sepáralos con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Cada pregunta debe estar anclada a conceptos ya explicados.`;
+                return `FASE 1 — CLASE MAGISTRAL${common}${continuityBlock}Estructura la clase en bloques didácticos: usa encabezados Markdown ## para las secciones principales y ### para cada concepto o subtema principal, sin alterar los delimitadores técnicos. Pon cada encabezado y cada párrafo en su propia unidad separada. ${PHASE1_DEPTH_PROMPT_INSTRUCTIONS} Si presentas un sistema y sus partes, explica el conjunto y desarrolla cada parte relevante como subtema, sin comprimirlo en una enumeración. Evita las listas de puntos en la explicación principal. ${course.courseMode === 'research' ? 'Imparte una guía metodológica de investigación: delimitación y planteamiento del problema, objetivo, hipótesis o tesis central, estructura, método y fundamentación; aclara que la redacción y consulta se realizan en Biblioteca y que la evaluación ocurre con el profesor en el salón.' : ''} Explica el objetivo didácticamente, adaptando profundidad y extensión al programa y al estilo del estudiante. Explica términos técnicos en contexto, no uses glosario separado; incluye conceptos y procedimientos. En la explicación visible, resalta con negritas Markdown (**concepto**) solo los conceptos, definiciones, reglas o fórmulas más importantes (aproximadamente 4 a 8 en toda la clase, según su extensión); destaca términos concretos, no párrafos enteros, y no uses negritas dentro de fórmulas LaTeX ni en los bloques ocultos. Incluye solo 1 o 2 ejemplos breves y puntuales cuando realmente aclaren un concepto; evita saturar de analogías y deja la práctica aplicada para la Fase 2. Solo si un concepto es realmente difícil de entender sin apoyo visual (máximo 1 o 2 veces por clase; si el tema es teórico, no pongas ninguno), inserta al final de ese párrafo exactamente esta línea:\n[[VISUAL: descripción breve de búsqueda en español, 4 a 8 palabras]]\nNo generes imágenes ni listas largas de dibujo en esta fase. Mantén transiciones naturales y no interrumpas el desarrollo con citas por página ni referencias bibliográficas entre paréntesis. ${deepDiveInstruction} Al final, justo antes del banco dinámico, agrega el bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas en la clase. Mantén el diálogo visible limpio y sin marcas de preguntas sorpresa. Después agrega el bloque oculto [BANCO_DINAMICO]...[/BANCO_DINAMICO] con 6 a 8 preguntas variadas. Para cada pregunta escribe estos campos en líneas separadas, exactamente con este formato y sin corchetes: ANCLA: término exacto ya explicado; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado dirigido al estudiante; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: A, B, C o respuesta esperada; CONCEPTOS: conceptos clave separados por comas; PISTA: pista breve; RETRO_BIEN: explicación al acertar; RETRO_MAL: explicación para volver a intentar. En PREGUNTA, OPCIONES, PISTA, RETRO_BIEN y RETRO_MAL, encierra cada expresión matemática completa con delimitadores LaTeX $...$; por ejemplo, escribe $4x^2 + 3x - 2x^2$, nunca 4x^2 + 3x - 2x^2 sin delimitadores. Usa $...$ también para exponentes, fracciones, raíces y letras griegas. Inicia cada registro en una línea nueva con ANCLA:, sepáralos con una línea que contenga exactamente ---, y no uses numeración, viñetas, negritas ni bloques de código dentro del banco. Cada pregunta debe estar anclada a conceptos ya explicados.`;
             }
             if (phase === 2 && course.courseMode === 'research') {
                 return `FASE 2 — ENTREGA Y EVALUACIÓN DE INVESTIGACIÓN${common}IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '[No hay guía metodológica guardada; limita los criterios al tema y objetivo de la materia.]'}\nAjusta el alcance del proyecto, la pregunta de investigación, la metodología, las fuentes, la extensión y los criterios al nivel educativo, al periodo del programa, a los antecedentes y al contenido realmente enseñado. No exijas resultados profesionales ni conocimientos que no se hayan cubierto.\nNo generes un quiz de opción múltiple, preguntas de examen ni bloques [CLAVE_OCULTA]. Redacta una guía clara para la entrega de un trabajo de investigación. Indica: objetivo de la entrega; estructura esperada (título y tema, problema y objetivo, hipótesis o tesis central, marco teórico y desarrollo, conclusiones y referencias); criterios de evaluación académica que aplicará el profesor (delimitación y coherencia del problema, rigor metodológico, fundamentación y uso verificable de fuentes, análisis, conclusiones y presentación); y qué debe revisar el estudiante antes de entregar. La Biblioteca sirve para investigar y redactar; la entrega y evaluación suceden únicamente en el salón con el profesor. Devuelve únicamente la guía en texto con encabezados Markdown ## claros, sin dictamen ni nota final: el dictamen lo asentará el profesor en el panel de investigación.`;
