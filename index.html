@@ -19516,6 +19516,7 @@ ${objectiveHtml}
                 return;
             }
 
+            deleteLessonsMediaInBackground(course.lessons);
             const activeCourse = getActiveCourse();
             selectTeacher(activeCourse && TEACHERS[activeCourse.teacherKey] ? activeCourse.teacherKey : 'mateo');
             refreshAllLessonViews();
@@ -34693,6 +34694,10 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 return;
             }
 
+            if (linkedCourseIds.size) {
+                deleteLessonsMediaInBackground(linkedCourses.flatMap(course =>
+                    Array.isArray(course.lessons) ? course.lessons : []));
+            }
             if (pendingStudyPlanLink?.planId === planId) pendingStudyPlanLink = null;
             if (pendingPlanCourseAutoCreate?.planId === planId) pendingPlanCourseAutoCreate = null;
             if (linkedCourseIds.size) {
