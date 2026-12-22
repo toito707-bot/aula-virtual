@@ -32808,7 +32808,7 @@ Crea un examen didáctico ${sourceInstruction}. Ajusta la complejidad de cada re
 
 Devuelve únicamente JSON válido con esta estructura:
 {"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"...","points":1}]}
-Incluye exactamente ${count} preguntas. Usa únicamente los tipos multiple_choice y true_false, sin preguntas abiertas, problemas de respuesta escrita ni ensayos. Cada opción múltiple debe tener de 3 a 5 opciones distintas y una sola respuesta correcta. Para true_false usa exactamente las opciones Verdadero y Falso. correctIndex es el índice numérico de la respuesta correcta (empieza en 0). No incluyas la respuesta correcta en el enunciado; proporciona una explicación breve que se mostrará después de responder.`;
+Incluye exactamente ${count} preguntas. Usa únicamente los tipos multiple_choice y true_false, sin preguntas abiertas, problemas de respuesta escrita ni ensayos. Cada opción múltiple debe tener de 3 a 5 opciones distintas y una sola respuesta correcta. Para true_false usa exactamente las opciones Verdadero y Falso. correctIndex es el índice numérico de la respuesta correcta (empieza en 0). No incluyas la respuesta correcta en el enunciado; proporciona una explicación breve que se mostrará después de responder. No uses comillas dobles (") dentro de los textos de las preguntas, opciones ni explicaciones; usa comillas simples (' ') en su lugar y verifica todas las comas.`;
         }
 
         function buildExamCoursePromptContext(course) {
@@ -32838,7 +32838,7 @@ ${sourceInstruction}, sin inventar contenidos ni copiar literalmente ejercicios 
 Devuelve únicamente JSON válido, sin bloques de código ni texto adicional, con esta estructura exacta:
 {"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":1,"explanation":"...","points":1}]}
 
-Incluye exactamente ${count} reactivos. En cada pregunta, correctIndex debe ser el índice numérico de la respuesta correcta, empezando en 0. En true_false, usa exactamente las opciones Verdadero y Falso. La explicación debe justificar brevemente la respuesta y no debe aparecer en el enunciado.
+Incluye exactamente ${count} reactivos. En cada pregunta, correctIndex debe ser el índice numérico de la respuesta correcta, empezando en 0. En true_false, usa exactamente las opciones Verdadero y Falso. La explicación debe justificar brevemente la respuesta y no debe aparecer en el enunciado. No uses comillas dobles (") dentro de los textos de las preguntas, opciones ni explicaciones; usa comillas simples (' ') en su lugar y verifica todas las comas.
 
 ${materialLabel}
 ${selection.material}`;
