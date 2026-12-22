@@ -25827,10 +25827,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const thumbnailUrl = resource.driveFileId
                         ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200`
                         : '';
+                    const remoteUrl = typeof resource.remoteUrl === 'string' ? resource.remoteUrl : '';
+                    const fallbackUrls = [...new Set([remoteUrl, thumbnailUrl, resource.dataUrl]
+                        .filter(url => typeof url === 'string' && url.trim()))];
                     const imageTimeout = setTimeout(() => {
-                        if (!imageResolved && card.isConnected) imageStatus.textContent = 'Imagen no disponible en este dispositivo';
+                        if (!imageResolved && card.isConnected) imageStatus.textContent = 'La imagen sigue cargando…';
                     }, 3000);
-                    const addResourceImage = (src, allowThumbnailFallback = true) => {
+                    const addResourceImage = (src, remainingFallbacks = fallbackUrls.filter(url => url !== src)) => {
                         if (generation !== visualResourceRenderGeneration || !card.isConnected) return;
                         if (!src) {
                             imageResolved = true;
@@ -25858,8 +25861,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         };
                         image.onerror = () => {
                             image.remove();
-                            if (allowThumbnailFallback && thumbnailUrl && src !== thumbnailUrl) {
-                                addResourceImage(thumbnailUrl, false);
+                            if (remainingFallbacks.length) {
+                                addResourceImage(remainingFallbacks[0], remainingFallbacks.slice(1));
                                 return;
                             }
                             imageResolved = true;
@@ -25871,9 +25874,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         image.src = src;
                     };
                     const mediaId = resource.mediaId || resource.imageId;
-                    const remoteUrl = resource.remoteUrl ||
-                        thumbnailUrl;
-                    const fallbackUrl = remoteUrl || resource.dataUrl || '';
+                    const fallbackUrl = fallbackUrls[0] || '';
                     if (mediaId) {
                         classMediaRequest('readonly', store => store.get(mediaId)).then(record => {
                             addResourceImage(record && record.blob instanceof Blob
