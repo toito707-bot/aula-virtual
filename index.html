@@ -25833,13 +25833,26 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const imageTimeout = setTimeout(() => {
                         if (!imageResolved && card.isConnected) imageStatus.textContent = 'La imagen sigue cargando…';
                     }, 3000);
+                    const showImageUnavailable = () => {
+                        if (!card.isConnected) return;
+                        imageResolved = true;
+                        clearTimeout(imageTimeout);
+                        imageStatus.classList.remove('class-visual-resource-image-placeholder');
+                        imageStatus.textContent = 'Imagen no disponible en este dispositivo';
+                        const diagnostic = document.createElement('small');
+                        diagnostic.style.display = 'block';
+                        diagnostic.style.fontSize = '0.68rem';
+                        diagnostic.style.fontWeight = '400';
+                        diagnostic.style.marginTop = '2px';
+                        diagnostic.textContent = resource.remoteUrl || resource.driveFileId
+                            ? `(error al cargar URL de Drive: ${resource.driveFileId || resource.mediaId})`
+                            : '(sin enlace de Drive)';
+                        imageStatus.appendChild(diagnostic);
+                    };
                     const addResourceImage = (src, remainingFallbacks = fallbackUrls.filter(url => url !== src)) => {
                         if (generation !== visualResourceRenderGeneration || !card.isConnected) return;
                         if (!src) {
-                            imageResolved = true;
-                            clearTimeout(imageTimeout);
-                            imageStatus.classList.remove('class-visual-resource-image-placeholder');
-                            imageStatus.textContent = 'Imagen no disponible en este dispositivo';
+                            showImageUnavailable();
                             return;
                         }
                         const image = document.createElement('img');
@@ -25865,10 +25878,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                                 addResourceImage(remainingFallbacks[0], remainingFallbacks.slice(1));
                                 return;
                             }
-                            imageResolved = true;
-                            clearTimeout(imageTimeout);
-                                imageStatus.classList.remove('class-visual-resource-image-placeholder');
-                            imageStatus.textContent = 'Imagen no disponible en este dispositivo';
+                            showImageUnavailable();
                         };
                         if (src.startsWith('blob:')) visualResourceObjectUrls.add(src);
                         image.src = src;
