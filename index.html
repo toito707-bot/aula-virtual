@@ -413,6 +413,10 @@
             display: flex !important;
         }
 
+        body.expanded-cinema #class-drawing-toggle {
+            display: flex !important;
+        }
+
         body.expanded-cinema .room-action-buttons {
             flex: 0 0 auto;
             margin-left: auto;
@@ -2694,12 +2698,224 @@
             cursor: pointer;
         }
 
+        #class-drawing-toggle {
+            display: none;
+            position: fixed;
+            right: 12px;
+            top: calc(50% - 130px);
+            z-index: 1103;
+            width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border: 1px solid #fcd34d;
+            border-radius: 50%;
+            background: #422006;
+            color: #fef3c7;
+            font-size: 1.2rem;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, .42);
+            cursor: pointer;
+        }
+
         body.classroom-mode #backpack-toggle {
             display: flex;
         }
 
         body.classroom-mode #scientific-calculator-toggle {
             display: flex;
+        }
+
+        body.classroom-mode #class-drawing-toggle {
+            display: flex;
+        }
+
+        #class-drawing-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 12000;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            flex-direction: column;
+            overflow: hidden;
+            background: #0b1424;
+            color: #e2e8f0;
+        }
+
+        #class-drawing-modal.open {
+            display: flex;
+        }
+
+        .class-drawing-header {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            min-height: 48px;
+            padding: 6px 12px;
+            border-bottom: 1px solid #334155;
+            background: #111c2f;
+        }
+
+        .class-drawing-header strong {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .class-drawing-header-actions,
+        .class-drawing-tools,
+        .class-drawing-tool-group,
+        .class-drawing-library {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        #class-drawing-status {
+            max-width: 42vw;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .class-drawing-header .btn,
+        .class-drawing-tools .btn,
+        .class-drawing-library .btn {
+            min-height: 34px;
+            padding: 5px 9px;
+            white-space: nowrap;
+        }
+
+        .class-drawing-tools {
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            gap: 7px;
+            padding: 7px 10px;
+            border-bottom: 1px solid #334155;
+            background: #172338;
+        }
+
+        .class-drawing-tool-group {
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+        }
+
+        .class-drawing-tool-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #cbd5e1;
+            font-size: .75rem;
+            white-space: nowrap;
+        }
+
+        #class-drawing-modal select {
+            min-height: 34px;
+            max-width: 160px;
+            padding: 4px 7px;
+            border: 1px solid #475569;
+            border-radius: 7px;
+            background: #0f172a;
+            color: #f8fafc;
+        }
+
+        .class-drawing-color {
+            width: 30px;
+            height: 30px;
+            min-height: 30px !important;
+            padding: 0 !important;
+            border: 2px solid #64748b !important;
+            border-radius: 50% !important;
+        }
+
+        .class-drawing-color[aria-pressed="true"] {
+            outline: 2px solid #f8fafc;
+            outline-offset: 2px;
+        }
+
+        .class-drawing-library {
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            padding: 7px 10px;
+            border-bottom: 1px solid #334155;
+            background: #101b2d;
+        }
+
+        .class-drawing-library[hidden] {
+            display: none;
+        }
+
+        #class-drawing-library-status,
+        #class-drawing-status {
+            color: #cbd5e1;
+            font-size: .75rem;
+        }
+
+        #class-drawing-canvas-wrap {
+            flex: 1 1 auto;
+            position: relative;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            background-color: #fff;
+        }
+
+        #class-drawing-canvas-wrap[data-background="grid"] {
+            background-image:
+                linear-gradient(#d5dce5 1px, transparent 1px),
+                linear-gradient(90deg, #d5dce5 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        #class-drawing-canvas-wrap[data-background="cartesian"] {
+            background-image:
+                linear-gradient(#d5dce5 1px, transparent 1px),
+                linear-gradient(90deg, #d5dce5 1px, transparent 1px),
+                linear-gradient(90deg, transparent calc(50% - 1px), #dc2626 50%, transparent calc(50% + 1px)),
+                linear-gradient(transparent calc(50% - 1px), #2563eb 50%, transparent calc(50% + 1px));
+            background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%;
+        }
+
+        #class-drawing-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: crosshair;
+        }
+
+        @media (max-width: 640px) {
+            .class-drawing-tools {
+                gap: 6px;
+                padding: 6px;
+            }
+
+            .class-drawing-tool-group {
+                gap: 5px;
+            }
+
+            .class-drawing-tool-group label {
+                font-size: .68rem;
+            }
+
+            #class-drawing-modal select {
+                max-width: 130px;
+            }
+
+            .class-drawing-header .btn,
+            .class-drawing-tools .btn,
+            .class-drawing-library .btn {
+                min-height: 32px;
+                padding: 4px 7px;
+                font-size: .72rem;
+            }
         }
 
         #backpack-panel {
@@ -13594,6 +13810,8 @@ body:not(.study-plan-mode) > #study-plan-room {
             </div>
         </section>
     </aside>
+    <button id="class-drawing-toggle" type="button" aria-label="Dibujar" title="Dibujar"
+        aria-expanded="false" onclick="toggleClassDrawingPanel()">🎨</button>
     <button id="scientific-calculator-toggle" type="button" aria-label="Abrir calculadora científica"
         title="Calculadora científica" aria-expanded="false"
         onclick="toggleScientificCalculatorPanel()">🧮</button>
@@ -13744,6 +13962,91 @@ body:not(.study-plan-mode) > #study-plan-room {
         </div>
         <p id="scientific-calculator-status" role="status" aria-live="polite"></p>
     </aside>
+
+    <section id="class-drawing-modal" role="dialog" aria-modal="true" aria-label="Pizarra de dibujo"
+        aria-hidden="true">
+        <header class="class-drawing-header">
+            <strong id="class-drawing-title">Dibujo de clase</strong>
+            <div class="class-drawing-header-actions">
+                <span id="class-drawing-status" role="status" aria-live="polite"></span>
+                <button class="btn" type="button" aria-label="Minimizar dibujo" title="Minimizar"
+                    onclick="minimizeClassDrawingPanel()">—</button>
+                <button class="btn" type="button" aria-label="Cerrar dibujo" title="Cerrar"
+                    onclick="closeClassDrawingPanel()">✕</button>
+            </div>
+        </header>
+        <div class="class-drawing-tools" aria-label="Herramientas de dibujo">
+            <div class="class-drawing-tool-group">
+                <label for="class-drawing-tool">Herramienta
+                    <select id="class-drawing-tool" onchange="setClassDrawingTool(this.value)">
+                        <option value="pen">Lápiz</option>
+                        <option value="eraser">Borrador</option>
+                        <option value="line">Línea</option>
+                        <option value="curve">Curva</option>
+                        <option value="rectangle">Rectángulo</option>
+                        <option value="square">Cuadrado</option>
+                        <option value="ellipse">Óvalo / círculo</option>
+                        <option value="text">Texto</option>
+                    </select>
+                </label>
+            </div>
+            <div class="class-drawing-tool-group" role="group" aria-label="Colores">
+                <button class="btn class-drawing-color" type="button" data-color="#111827"
+                    aria-label="Negro" title="Negro" aria-pressed="true"
+                    style="background:#111827;" onclick="setClassDrawingColor(this.dataset.color)"></button>
+                <button class="btn class-drawing-color" type="button" data-color="#ffffff"
+                    aria-label="Blanco" title="Blanco" aria-pressed="false"
+                    style="background:#ffffff;" onclick="setClassDrawingColor(this.dataset.color)"></button>
+                <button class="btn class-drawing-color" type="button" data-color="#2563eb"
+                    aria-label="Azul" title="Azul" aria-pressed="false"
+                    style="background:#2563eb;" onclick="setClassDrawingColor(this.dataset.color)"></button>
+                <button class="btn class-drawing-color" type="button" data-color="#dc2626"
+                    aria-label="Rojo" title="Rojo" aria-pressed="false"
+                    style="background:#dc2626;" onclick="setClassDrawingColor(this.dataset.color)"></button>
+                <button class="btn class-drawing-color" type="button" data-color="#16a34a"
+                    aria-label="Verde" title="Verde" aria-pressed="false"
+                    style="background:#16a34a;" onclick="setClassDrawingColor(this.dataset.color)"></button>
+                <button class="btn class-drawing-color" type="button" data-color="#eab308"
+                    aria-label="Amarillo" title="Amarillo" aria-pressed="false"
+                    style="background:#eab308;" onclick="setClassDrawingColor(this.dataset.color)"></button>
+            </div>
+            <div class="class-drawing-tool-group">
+                <label for="class-drawing-width">Grosor
+                    <select id="class-drawing-width" onchange="setClassDrawingWidth(this.value)">
+                        <option value="2">Fino</option>
+                        <option value="5" selected>Medio</option>
+                        <option value="10">Grueso</option>
+                    </select>
+                </label>
+                <label for="class-drawing-background">Fondo
+                    <select id="class-drawing-background" onchange="setClassDrawingBackground(this.value)">
+                        <option value="white">Blanco</option>
+                        <option value="grid">Cuadrícula</option>
+                        <option value="cartesian">Plano cartesiano</option>
+                    </select>
+                </label>
+            </div>
+            <div class="class-drawing-tool-group">
+                <button class="btn" id="class-drawing-undo" type="button"
+                    onclick="undoClassDrawing()" disabled>↶ Deshacer</button>
+                <button class="btn" type="button" onclick="clearClassDrawing()">Limpiar</button>
+                <button class="btn btn-cyan" id="class-drawing-save" type="button"
+                    onclick="saveClassDrawing()">Guardar</button>
+                <button class="btn" type="button" onclick="toggleClassDrawingLibrary()">Mis dibujos</button>
+                <button class="btn btn-amber-outline" id="class-drawing-insert" type="button"
+                    onclick="insertClassDrawingAsIllustration()">Insertar como ilustración</button>
+            </div>
+        </div>
+        <div id="class-drawing-library" class="class-drawing-library" hidden>
+            <label for="class-drawing-library-select">Dibujos de esta clase</label>
+            <select id="class-drawing-library-select"></select>
+            <button class="btn" type="button" onclick="loadSelectedClassDrawing()">Abrir para editar</button>
+            <span id="class-drawing-library-status" role="status" aria-live="polite"></span>
+        </div>
+        <div id="class-drawing-canvas-wrap" data-background="white">
+            <canvas id="class-drawing-canvas" aria-label="Lienzo de dibujo"></canvas>
+        </div>
+    </section>
 
     <!-- BARRA INFERIOR -->
     <footer class="bottom-bar">
@@ -21991,6 +22294,683 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }));
         }
 
+        const classDrawingState = {
+            isOpen: false,
+            isMinimized: false,
+            courseId: '',
+            lessonId: '',
+            resourceId: '',
+            tool: 'pen',
+            color: '#111827',
+            width: 5,
+            background: 'white',
+            pointerId: null,
+            startPoint: null,
+            lastPoint: null,
+            beforeStroke: null,
+            history: [],
+            dirty: false,
+            hasContent: false,
+            uploadPending: false,
+            devicePixelRatio: 1
+        };
+
+        function getClassDrawingTarget() {
+            const course = (notebook.courses || []).find(item => item.id === classDrawingState.courseId);
+            const lesson = course && (course.lessons || []).find(item => item.id === classDrawingState.lessonId);
+            return course && lesson ? { course, lesson } : null;
+        }
+
+        function getClassDrawingResource() {
+            const target = getClassDrawingTarget();
+            return target
+                ? (target.lesson.visualResources || []).find(item => item.id === classDrawingState.resourceId) || null
+                : null;
+        }
+
+        function setClassDrawingStatus(message) {
+            const status = document.getElementById('class-drawing-status');
+            if (status) status.textContent = message || '';
+        }
+
+        function updateClassDrawingTitle() {
+            const title = document.getElementById('class-drawing-title');
+            if (!title) return;
+            const target = getClassDrawingTarget();
+            const resource = getClassDrawingResource();
+            title.textContent = target
+                ? `${resource?.title || 'Dibujo'} · ${target.lesson.title || target.course.name || 'Clase'}`
+                : 'Dibujo de clase';
+        }
+
+        function setClassDrawingPanelVisibility(visible) {
+            const modal = document.getElementById('class-drawing-modal');
+            const toggle = document.getElementById('class-drawing-toggle');
+            if (!modal || !toggle) return;
+            modal.classList.toggle('open', visible);
+            modal.setAttribute('aria-hidden', String(!visible));
+            toggle.setAttribute('aria-expanded', String(visible));
+            classDrawingState.isOpen = visible;
+        }
+
+        function toggleClassDrawingPanel() {
+            if (classDrawingState.isOpen) return;
+            if (classDrawingState.isMinimized) {
+                classDrawingState.isMinimized = false;
+                updateClassDrawingTitle();
+                setClassDrawingPanelVisibility(true);
+                requestAnimationFrame(resizeClassDrawingCanvas);
+                return;
+            }
+            const course = getActiveCourse();
+            const lesson = getActiveLesson();
+            if (!course || !lesson) {
+                alert('Abre una clase antes de empezar un dibujo.');
+                return;
+            }
+            classDrawingState.courseId = course.id;
+            classDrawingState.lessonId = lesson.id;
+            updateClassDrawingTitle();
+            setClassDrawingPanelVisibility(true);
+            requestAnimationFrame(resizeClassDrawingCanvas);
+        }
+
+        function minimizeClassDrawingPanel() {
+            if (!classDrawingState.isOpen) return;
+            classDrawingState.isMinimized = true;
+            setClassDrawingPanelVisibility(false);
+        }
+
+        function closeClassDrawingPanel() {
+            if (classDrawingState.dirty &&
+                !confirm('Hay cambios de dibujo sin guardar. ¿Quieres cerrar y descartarlos?')) return;
+            setClassDrawingPanelVisibility(false);
+            classDrawingState.isMinimized = false;
+            classDrawingState.courseId = '';
+            classDrawingState.lessonId = '';
+            classDrawingState.resourceId = '';
+            classDrawingState.history = [];
+            classDrawingState.dirty = false;
+            classDrawingState.hasContent = false;
+            classDrawingState.background = 'white';
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height);
+            setClassDrawingBackground('white');
+            updateClassDrawingUndoButton();
+            setClassDrawingStatus('');
+        }
+
+        function resizeClassDrawingCanvas() {
+            const canvas = document.getElementById('class-drawing-canvas');
+            const wrap = document.getElementById('class-drawing-canvas-wrap');
+            if (!canvas || !wrap) return;
+            const rect = wrap.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+            const width = Math.max(1, Math.round(rect.width * ratio));
+            const height = Math.max(1, Math.round(rect.height * ratio));
+            if (canvas.width === width && canvas.height === height) return;
+
+            const previous = document.createElement('canvas');
+            previous.width = canvas.width;
+            previous.height = canvas.height;
+            if (canvas.width && canvas.height) {
+                const previousContext = previous.getContext('2d');
+                previousContext.drawImage(canvas, 0, 0);
+            }
+            canvas.width = width;
+            canvas.height = height;
+            const context = canvas.getContext('2d');
+            context.setTransform(ratio, 0, 0, ratio, 0, 0);
+            if (previous.width && previous.height) {
+                context.drawImage(previous, 0, 0, rect.width, rect.height);
+            }
+            classDrawingState.devicePixelRatio = ratio;
+            classDrawingState.history = [];
+            updateClassDrawingUndoButton();
+        }
+
+        function setClassDrawingTool(tool) {
+            const allowedTools = ['pen', 'eraser', 'line', 'curve', 'rectangle', 'square', 'ellipse', 'text'];
+            if (allowedTools.includes(tool)) classDrawingState.tool = tool;
+        }
+
+        function setClassDrawingColor(color) {
+            classDrawingState.color = color;
+            document.querySelectorAll('.class-drawing-color').forEach(button => {
+                button.setAttribute('aria-pressed', String(button.dataset.color === color));
+            });
+        }
+
+        function setClassDrawingWidth(width) {
+            const parsedWidth = Number(width);
+            if ([2, 5, 10].includes(parsedWidth)) classDrawingState.width = parsedWidth;
+        }
+
+        function setClassDrawingBackground(background, markDirty = true) {
+            const allowedBackgrounds = ['white', 'grid', 'cartesian'];
+            const nextBackground = allowedBackgrounds.includes(background) ? background : 'white';
+            const changed = classDrawingState.background !== nextBackground;
+            classDrawingState.background = nextBackground;
+            const wrap = document.getElementById('class-drawing-canvas-wrap');
+            const select = document.getElementById('class-drawing-background');
+            if (wrap) wrap.dataset.background = classDrawingState.background;
+            if (select) select.value = classDrawingState.background;
+            if (markDirty && changed && classDrawingState.hasContent && classDrawingState.resourceId) {
+                classDrawingState.dirty = true;
+            }
+        }
+
+        function updateClassDrawingUndoButton() {
+            const button = document.getElementById('class-drawing-undo');
+            if (button) button.disabled = classDrawingState.history.length === 0;
+        }
+
+        function saveClassDrawingUndoSnapshot() {
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (!canvas || !context) return;
+            classDrawingState.history.push({
+                width: canvas.width,
+                height: canvas.height,
+                image: context.getImageData(0, 0, canvas.width, canvas.height)
+            });
+            if (classDrawingState.history.length > 8) classDrawingState.history.shift();
+            updateClassDrawingUndoButton();
+        }
+
+        function undoClassDrawing() {
+            const snapshot = classDrawingState.history.pop();
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (!snapshot || !canvas || !context) return;
+            if (snapshot.width === canvas.width && snapshot.height === canvas.height) {
+                context.putImageData(snapshot.image, 0, 0);
+            }
+            classDrawingState.dirty = true;
+            classDrawingState.hasContent = true;
+            updateClassDrawingUndoButton();
+        }
+
+        function clearClassDrawing() {
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (!canvas || !context) return;
+            saveClassDrawingUndoSnapshot();
+            context.clearRect(0, 0, canvas.width, canvas.height);
+            classDrawingState.dirty = true;
+            classDrawingState.hasContent = true;
+        }
+
+        function getClassDrawingPoint(event) {
+            const canvas = document.getElementById('class-drawing-canvas');
+            const rect = canvas.getBoundingClientRect();
+            return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+        }
+
+        function drawClassDrawingShape(context, tool, start, end, square = false) {
+            context.save();
+            context.globalCompositeOperation = 'source-over';
+            context.strokeStyle = classDrawingState.color;
+            context.lineWidth = classDrawingState.width;
+            context.lineCap = 'round';
+            context.lineJoin = 'round';
+            context.beginPath();
+            if (tool === 'line') {
+                context.moveTo(start.x, start.y);
+                context.lineTo(end.x, end.y);
+            } else if (tool === 'curve') {
+                const control = {
+                    x: (start.x + end.x) / 2 + (start.y - end.y) * 0.25,
+                    y: (start.y + end.y) / 2 + (end.x - start.x) * 0.25
+                };
+                context.moveTo(start.x, start.y);
+                context.quadraticCurveTo(control.x, control.y, end.x, end.y);
+            } else if (tool === 'rectangle' || tool === 'square') {
+                let width = end.x - start.x;
+                let height = end.y - start.y;
+                if (square || tool === 'square') {
+                    const size = Math.min(Math.abs(width), Math.abs(height));
+                    width = Math.sign(width || 1) * size;
+                    height = Math.sign(height || 1) * size;
+                }
+                context.rect(start.x, start.y, width, height);
+            } else if (tool === 'ellipse') {
+                const centerX = (start.x + end.x) / 2;
+                const centerY = (start.y + end.y) / 2;
+                const radius = Math.min(Math.abs(end.x - start.x), Math.abs(end.y - start.y)) / 2;
+                const radiusX = square ? radius : Math.abs(end.x - start.x) / 2;
+                const radiusY = square ? radius : Math.abs(end.y - start.y) / 2;
+                context.ellipse(centerX, centerY, Math.max(radiusX, 1), Math.max(radiusY, 1), 0, 0, Math.PI * 2);
+            }
+            context.stroke();
+            context.restore();
+        }
+
+        function drawClassDrawingText(point) {
+            const text = prompt('Escribe el texto, número o fórmula:');
+            if (!text) return;
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (!canvas || !context) return;
+            saveClassDrawingUndoSnapshot();
+            const fontSize = Math.max(16, classDrawingState.width * 5);
+            context.fillStyle = classDrawingState.color;
+            context.font = `${fontSize}px system-ui, sans-serif`;
+            context.textBaseline = 'top';
+            text.split(/\r?\n/).forEach((line, index) => {
+                context.fillText(line, point.x, point.y + index * fontSize * 1.25, Math.max(1, canvas.clientWidth - point.x - 8));
+            });
+            classDrawingState.dirty = true;
+            classDrawingState.hasContent = true;
+        }
+
+        function handleClassDrawingPointerDown(event) {
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (!canvas || !context || (event.pointerType === 'mouse' && event.button !== 0)) return;
+            event.preventDefault();
+            const point = getClassDrawingPoint(event);
+            if (classDrawingState.tool === 'text') {
+                drawClassDrawingText(point);
+                return;
+            }
+            saveClassDrawingUndoSnapshot();
+            classDrawingState.pointerId = event.pointerId;
+            classDrawingState.startPoint = point;
+            classDrawingState.lastPoint = point;
+            const shapeTools = ['line', 'curve', 'rectangle', 'square', 'ellipse'];
+            classDrawingState.beforeStroke = shapeTools.includes(classDrawingState.tool)
+                ? classDrawingState.history[classDrawingState.history.length - 1]?.image || null
+                : null;
+            canvas.setPointerCapture(event.pointerId);
+            if (classDrawingState.tool === 'pen') {
+                context.fillStyle = classDrawingState.color;
+                context.beginPath();
+                context.arc(point.x, point.y, classDrawingState.width / 2, 0, Math.PI * 2);
+                context.fill();
+            } else if (classDrawingState.tool === 'eraser') {
+                context.clearRect(
+                    point.x - classDrawingState.width * 2,
+                    point.y - classDrawingState.width * 2,
+                    classDrawingState.width * 4,
+                    classDrawingState.width * 4
+                );
+            }
+        }
+
+        function handleClassDrawingPointerMove(event) {
+            if (event.pointerId !== classDrawingState.pointerId) return;
+            event.preventDefault();
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (!canvas || !context) return;
+            const point = getClassDrawingPoint(event);
+            if (['line', 'curve', 'rectangle', 'square', 'ellipse'].includes(classDrawingState.tool)) {
+                if (classDrawingState.beforeStroke) {
+                    context.putImageData(classDrawingState.beforeStroke, 0, 0);
+                }
+                drawClassDrawingShape(context, classDrawingState.tool, classDrawingState.startPoint, point, event.shiftKey);
+            } else if (classDrawingState.tool === 'eraser') {
+                context.clearRect(
+                    point.x - classDrawingState.width * 2,
+                    point.y - classDrawingState.width * 2,
+                    classDrawingState.width * 4,
+                    classDrawingState.width * 4
+                );
+            } else {
+                context.strokeStyle = classDrawingState.color;
+                context.lineWidth = classDrawingState.width;
+                context.lineCap = 'round';
+                context.lineJoin = 'round';
+                context.beginPath();
+                context.moveTo(classDrawingState.lastPoint.x, classDrawingState.lastPoint.y);
+                context.lineTo(point.x, point.y);
+                context.stroke();
+            }
+            classDrawingState.lastPoint = point;
+        }
+
+        function handleClassDrawingPointerUp(event) {
+            if (event.pointerId !== classDrawingState.pointerId) return;
+            const canvas = document.getElementById('class-drawing-canvas');
+            const context = canvas?.getContext('2d');
+            if (context && ['line', 'curve', 'rectangle', 'square', 'ellipse'].includes(classDrawingState.tool)) {
+                const point = getClassDrawingPoint(event);
+                if (classDrawingState.beforeStroke) context.putImageData(classDrawingState.beforeStroke, 0, 0);
+                drawClassDrawingShape(context, classDrawingState.tool, classDrawingState.startPoint, point, event.shiftKey);
+            }
+            if (canvas?.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+            classDrawingState.pointerId = null;
+            classDrawingState.beforeStroke = null;
+            classDrawingState.dirty = true;
+            classDrawingState.hasContent = true;
+        }
+
+        const classDrawingCanvas = document.getElementById('class-drawing-canvas');
+        classDrawingCanvas.addEventListener('pointerdown', handleClassDrawingPointerDown);
+        classDrawingCanvas.addEventListener('pointermove', handleClassDrawingPointerMove);
+        classDrawingCanvas.addEventListener('pointerup', handleClassDrawingPointerUp);
+        classDrawingCanvas.addEventListener('pointercancel', handleClassDrawingPointerUp);
+        window.addEventListener('resize', () => {
+            if (classDrawingState.isOpen) resizeClassDrawingCanvas();
+        });
+
+        function toggleClassDrawingLibrary() {
+            const library = document.getElementById('class-drawing-library');
+            if (!library) return;
+            library.hidden = !library.hidden;
+            if (!library.hidden) populateClassDrawingLibrary();
+            requestAnimationFrame(resizeClassDrawingCanvas);
+        }
+
+        function populateClassDrawingLibrary() {
+            const select = document.getElementById('class-drawing-library-select');
+            const status = document.getElementById('class-drawing-library-status');
+            const target = getClassDrawingTarget();
+            if (!select || !target) {
+                if (status) status.textContent = 'No se encontró la clase actual.';
+                return;
+            }
+            const drawings = (target.lesson.visualResources || [])
+                .filter(resource => resource.type === 'image' && resource.sourceMode === 'drawing')
+                .slice()
+                .reverse();
+            select.replaceChildren();
+            if (!drawings.length) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Todavía no hay dibujos guardados';
+                option.disabled = true;
+                option.selected = true;
+                select.appendChild(option);
+            } else {
+                drawings.forEach(resource => {
+                    const option = document.createElement('option');
+                    option.value = resource.id;
+                    option.textContent = `${resource.title || 'Dibujo'}${resource.drawingDraft ? ' · borrador' : ' · ilustración'}`;
+                    select.appendChild(option);
+                });
+            }
+            if (status) status.textContent = `${drawings.length} dibujo(s) guardado(s) en esta clase.`;
+        }
+
+        function loadClassDrawingImage(source) {
+            return new Promise((resolve, reject) => {
+                const image = new Image();
+                const remoteSource = !source.startsWith('blob:');
+                if (remoteSource) image.crossOrigin = 'anonymous';
+                image.onload = () => resolve(image);
+                image.onerror = () => reject(new Error(remoteSource
+                    ? 'Google Drive no permitió cargar el dibujo para editarlo (posible restricción CORS).'
+                    : 'No se pudo cargar la imagen local del dibujo.'));
+                image.src = source;
+            });
+        }
+
+        async function loadSelectedClassDrawing() {
+            const select = document.getElementById('class-drawing-library-select');
+            const libraryStatus = document.getElementById('class-drawing-library-status');
+            const target = getClassDrawingTarget();
+            const resource = target && (target.lesson.visualResources || [])
+                .find(item => item.id === select?.value && item.sourceMode === 'drawing');
+            if (!resource) {
+                if (libraryStatus) libraryStatus.textContent = 'Selecciona un dibujo guardado.';
+                return;
+            }
+            if (libraryStatus) libraryStatus.textContent = 'Abriendo dibujo…';
+            let objectUrl = '';
+            let image = null;
+            try {
+                const mediaId = resource.mediaId || resource.imageId;
+                if (mediaId) {
+                    const record = await classMediaRequest('readonly', store => store.get(mediaId));
+                    if (record && record.blob instanceof Blob) {
+                        objectUrl = URL.createObjectURL(record.blob);
+                        image = await loadClassDrawingImage(objectUrl);
+                    }
+                }
+                if (!image) {
+                    const sources = [
+                        resource.remoteUrl,
+                        resource.driveFileId
+                            ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200`
+                            : ''
+                    ].filter(Boolean);
+                    let lastError = null;
+                    for (const source of sources) {
+                        try {
+                            image = await loadClassDrawingImage(source);
+                            break;
+                        } catch (error) {
+                            lastError = error;
+                        }
+                    }
+                    if (!image) throw lastError || new Error('El dibujo no tiene imagen local ni enlace de Drive.');
+                }
+
+                const canvas = document.getElementById('class-drawing-canvas');
+                const context = canvas.getContext('2d');
+                const width = canvas.clientWidth;
+                const height = canvas.clientHeight;
+                const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+                const drawWidth = image.naturalWidth * scale;
+                const drawHeight = image.naturalHeight * scale;
+                context.clearRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+                classDrawingState.resourceId = resource.id;
+                classDrawingState.history = [];
+                classDrawingState.dirty = false;
+                classDrawingState.hasContent = true;
+                classDrawingState.background = resource.drawingBackground || 'white';
+                setClassDrawingBackground(classDrawingState.background, false);
+                updateClassDrawingUndoButton();
+                updateClassDrawingTitle();
+                setClassDrawingStatus('Dibujo abierto para editar.');
+                if (libraryStatus) libraryStatus.textContent = 'Dibujo cargado en el lienzo.';
+            } catch (error) {
+                if (libraryStatus) libraryStatus.textContent = `No se pudo abrir: ${error.message}`;
+            } finally {
+                if (objectUrl) URL.revokeObjectURL(objectUrl);
+            }
+        }
+
+        function getClassDrawingExportBlob(canvas, background) {
+            return new Promise((resolve, reject) => {
+                const output = document.createElement('canvas');
+                output.width = canvas.width;
+                output.height = canvas.height;
+                const context = output.getContext('2d');
+                if (!context) {
+                    reject(new Error('No se pudo preparar la imagen del dibujo.'));
+                    return;
+                }
+                context.fillStyle = '#ffffff';
+                context.fillRect(0, 0, output.width, output.height);
+                const ratio = classDrawingState.devicePixelRatio;
+                if (background === 'grid' || background === 'cartesian') {
+                    context.strokeStyle = '#d5dce5';
+                    context.lineWidth = Math.max(1, ratio);
+                    const step = 24 * ratio;
+                    for (let x = 0; x <= output.width; x += step) {
+                        context.beginPath();
+                        context.moveTo(x, 0);
+                        context.lineTo(x, output.height);
+                        context.stroke();
+                    }
+                    for (let y = 0; y <= output.height; y += step) {
+                        context.beginPath();
+                        context.moveTo(0, y);
+                        context.lineTo(output.width, y);
+                        context.stroke();
+                    }
+                }
+                if (background === 'cartesian') {
+                    context.lineWidth = Math.max(2, ratio * 2);
+                    context.strokeStyle = '#dc2626';
+                    context.beginPath();
+                    context.moveTo(output.width / 2, 0);
+                    context.lineTo(output.width / 2, output.height);
+                    context.stroke();
+                    context.strokeStyle = '#2563eb';
+                    context.beginPath();
+                    context.moveTo(0, output.height / 2);
+                    context.lineTo(output.width, output.height / 2);
+                    context.stroke();
+                }
+                context.drawImage(canvas, 0, 0);
+                try {
+                    output.toBlob(blob => {
+                        if (blob) resolve(blob);
+                        else reject(new Error('El navegador no pudo exportar el dibujo.'));
+                    }, 'image/png');
+                } catch (error) {
+                    reject(error.name === 'SecurityError'
+                        ? new Error('La imagen remota bloquea la exportación por CORS; no se puede reeditar desde este enlace.')
+                        : error);
+                }
+            });
+        }
+
+        async function saveClassDrawing() {
+            const target = getClassDrawingTarget();
+            const canvas = document.getElementById('class-drawing-canvas');
+            const button = document.getElementById('class-drawing-save');
+            if (isAdminInspecting) {
+                setClassDrawingStatus('No se puede modificar un cuaderno que solo estás inspeccionando.');
+                return null;
+            }
+            if (!target || !canvas) {
+                setClassDrawingStatus('No se encontró la clase donde guardar el dibujo.');
+                return null;
+            }
+            if (!classDrawingState.hasContent) {
+                setClassDrawingStatus('Haz un trazo antes de guardar el dibujo.');
+                return null;
+            }
+            if (button.disabled || classDrawingState.uploadPending) {
+                setClassDrawingStatus('Espera a que termine la subida actual a Drive.');
+                return null;
+            }
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            try {
+                const blob = await getClassDrawingExportBlob(canvas, classDrawingState.background);
+                if (!Array.isArray(target.lesson.visualResources)) target.lesson.visualResources = [];
+                let resource = target.lesson.visualResources.find(item => item.id === classDrawingState.resourceId);
+                const isNewResource = !resource;
+                const originalResource = resource ? { ...resource } : null;
+                const mediaId = resource?.mediaId || createUniqueId('class_media');
+                const previousRecord = await classMediaRequest('readonly', store => store.get(mediaId));
+                const previousDriveFileId = resource?.driveFileId || '';
+                const createdAt = resource?.createdAt || new Date().toISOString();
+                if (!resource) {
+                    resource = {
+                        id: createUniqueId('visual'),
+                        type: 'image',
+                        sourceMode: 'drawing',
+                        title: `Dibujo ${new Date().toLocaleString()}`,
+                        explanation: '',
+                        mediaId,
+                        drawingDraft: true,
+                        drawingBackground: classDrawingState.background,
+                        anchorBlockIndex: null,
+                        createdAt
+                    };
+                }
+                await classMediaRequest('readwrite', store => store.put({
+                    id: mediaId,
+                    blob,
+                    name: `${mediaId}.png`,
+                    mimeType: blob.type || 'image/png',
+                    size: blob.size,
+                    addedAt: new Date().toISOString(),
+                    createdAt
+                }));
+                if (isNewResource) {
+                    target.lesson.visualResources.push(resource);
+                } else {
+                    resource.type = 'image';
+                    resource.sourceMode = 'drawing';
+                    resource.mediaId = mediaId;
+                    resource.drawingBackground = classDrawingState.background;
+                }
+                if (!saveNotebookToBrowser(false)) {
+                    if (isNewResource) {
+                        target.lesson.visualResources = target.lesson.visualResources.filter(item => item !== resource);
+                    } else {
+                        Object.keys(resource).forEach(key => {
+                            if (!Object.prototype.hasOwnProperty.call(originalResource, key)) delete resource[key];
+                        });
+                        Object.assign(resource, originalResource);
+                    }
+                    if (previousRecord) {
+                        await classMediaRequest('readwrite', store => store.put(previousRecord));
+                    } else {
+                        await classMediaRequest('readwrite', store => store.delete(mediaId));
+                    }
+                    throw new Error('No se pudo guardar el cuaderno local.');
+                }
+                classDrawingState.resourceId = resource.id;
+                classDrawingState.dirty = false;
+                classDrawingState.hasContent = true;
+                updateClassDrawingTitle();
+                populateClassDrawingLibrary();
+                setClassDrawingStatus('Dibujo guardado localmente; subiendo a Drive en segundo plano…');
+                classDrawingState.uploadPending = true;
+                button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                uploadClassMediaInBackground(mediaId, blob, previousDriveFileId, (uploaded, error) => {
+                    classDrawingState.uploadPending = false;
+                    button.disabled = false;
+                    button.removeAttribute('aria-busy');
+                    setClassDrawingStatus(uploaded
+                        ? 'Dibujo subido a Drive; sincronización del Gist programada.'
+                        : `Dibujo conservado localmente; Drive pendiente${error ? `: ${error.message}` : '.'}`);
+                });
+                return resource;
+            } catch (error) {
+                setClassDrawingStatus(`No se pudo guardar el dibujo: ${error.message}`);
+                console.warn('No se pudo guardar el dibujo de clase:', error);
+                return null;
+            } finally {
+                if (!classDrawingState.uploadPending) {
+                    button.disabled = false;
+                    button.removeAttribute('aria-busy');
+                }
+            }
+        }
+
+        async function insertClassDrawingAsIllustration() {
+            let resource = getClassDrawingResource();
+            if (!resource || classDrawingState.dirty) {
+                resource = await saveClassDrawing();
+            }
+            if (!resource) {
+                if (!classDrawingState.hasContent) setClassDrawingStatus('Abre o crea un dibujo antes de insertarlo.');
+                return;
+            }
+            const previousDraft = resource.drawingDraft;
+            const previousAnchor = resource.anchorBlockIndex;
+            resource.drawingDraft = false;
+            resource.anchorBlockIndex = null;
+            if (!saveNotebookToBrowser(true)) {
+                resource.drawingDraft = previousDraft;
+                resource.anchorBlockIndex = previousAnchor;
+                setClassDrawingStatus('No se pudo guardar la ilustración en el cuaderno.');
+                return;
+            }
+            classDrawingState.dirty = false;
+            populateClassDrawingLibrary();
+            setClassDrawingStatus('Ilustración agregada a los recursos visibles de la clase.');
+            const activeCourse = getActiveCourse();
+            const activeLesson = getActiveLesson();
+            if (activeCourse?.id === classDrawingState.courseId && activeLesson?.id === classDrawingState.lessonId) {
+                renderClassBoard(false);
+            }
+        }
+
         function blobToBase64(blob) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
@@ -22041,7 +23021,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             setCloudSyncStatus(`⚠️ ${message}`);
         }
 
-        function uploadClassMediaInBackground(mediaId, blob) {
+        function uploadClassMediaInBackground(mediaId, blob, previousDriveFileId = '', onComplete = null) {
             void (async () => {
                 try {
                     const mimeType = blob.type || 'image/jpeg';
@@ -22063,18 +23043,30 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const resource = getVisualResourceByMediaId(mediaId);
                     if (!resource) {
                         deleteDriveMediaInBackground([result.fileId], true);
+                        if (onComplete) onComplete(false, new Error('No se encontró el dibujo en el cuaderno.'));
                         return;
                     }
+                    const previousDriveFileIdValue = resource.driveFileId;
+                    const previousRemoteUrlValue = resource.remoteUrl;
                     resource.driveFileId = result.fileId;
                     resource.remoteUrl = result.directUrl;
                     if (!saveNotebookToBrowser(true)) {
-                        delete resource.driveFileId;
-                        delete resource.remoteUrl;
+                        if (previousDriveFileIdValue === undefined) delete resource.driveFileId;
+                        else resource.driveFileId = previousDriveFileIdValue;
+                        if (previousRemoteUrlValue === undefined) delete resource.remoteUrl;
+                        else resource.remoteUrl = previousRemoteUrlValue;
                         deleteDriveMediaInBackground([result.fileId], true);
                         reportDriveMediaWarning('No se pudo guardar la referencia de la imagen compartida.', new Error('No se pudo guardar el cuaderno local.'));
+                        if (onComplete) onComplete(false, new Error('No se pudo guardar la referencia de Drive.'));
+                        return;
                     }
+                    if (previousDriveFileId && previousDriveFileId !== result.fileId) {
+                        deleteDriveMediaInBackground([previousDriveFileId], true);
+                    }
+                    if (onComplete) onComplete(true);
                 } catch (error) {
                     reportDriveMediaWarning('La imagen quedó guardada solo en este dispositivo; no se pudo subir a Drive.', error);
+                    if (onComplete) onComplete(false, error);
                 }
             })();
         }
@@ -25618,6 +26610,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hasAnchorFilter = Object.prototype.hasOwnProperty.call(options, 'anchorBlockIndex');
             const hasInlineFilter = Object.prototype.hasOwnProperty.call(options, 'inlineMediaId');
             const resources = allResources.filter(resource => {
+                if (resource.drawingDraft) return false;
                 if (hasInlineFilter) return resource.inlineTag === true && resource.mediaId === options.inlineMediaId;
                 if (resource.inlineTag === true) return false;
                 if (hasAnchorFilter) return resource.anchorBlockIndex === options.anchorBlockIndex;
