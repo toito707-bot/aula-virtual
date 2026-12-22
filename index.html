@@ -529,6 +529,31 @@
             padding: 4px;
         }
 
+        html:has(body.classroom-mode),
+        html:has(body.expanded-cinema) {
+            overflow: hidden !important;
+        }
+
+        body.classroom-mode,
+        body.expanded-cinema {
+            overflow: hidden !important;
+        }
+
+        body.classroom-mode .workspace,
+        body.expanded-cinema .workspace,
+        body.classroom-mode .board-frame,
+        body.expanded-cinema .board-frame {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        body.classroom-mode .board-scroll,
+        body.expanded-cinema .board-scroll {
+            overflow-x: hidden;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
         /* PANEL IZQUIERDO DEL PROFESOR */
         .teacher-panel {
             background: var(--bg-panel);
@@ -2197,19 +2222,13 @@
         }
 
         #doubt-drawer {
-            width: min(560px, calc(100% - 32px));
-            top: 14px;
-            bottom: 14px;
-            max-height: calc(100% - 28px);
-        }
-
-        body.expanded-cinema #doubt-drawer {
             position: fixed;
-            top: 12px;
-            right: 14px;
-            bottom: 12px;
-            width: min(560px, calc(100vw - 28px));
-            max-height: calc(100dvh - 24px);
+            inset: 0;
+            width: auto;
+            height: auto;
+            max-height: none;
+            border-radius: 0;
+            z-index: 12000;
         }
 
         .aux-drawer.grade-drawer {
@@ -2850,6 +2869,61 @@
             display: none;
         }
 
+        .class-drawing-library-previews {
+            display: flex;
+            flex: 0 0 100%;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 5px 2px 8px;
+        }
+
+        .class-drawing-preview-card {
+            display: flex;
+            flex: 0 0 128px;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+            padding: 5px;
+            border: 1px solid #475569;
+            border-radius: 8px;
+            background: #0f172a;
+            color: #e2e8f0;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .class-drawing-preview-card:hover,
+        .class-drawing-preview-card:focus-visible {
+            border-color: #38bdf8;
+            outline: 2px solid #38bdf8;
+            outline-offset: 1px;
+        }
+
+        .class-drawing-preview-card img {
+            width: 116px;
+            height: 66px;
+            border-radius: 4px;
+            background: #fff;
+            object-fit: contain;
+        }
+
+        .class-drawing-preview-name,
+        .class-drawing-preview-date {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .class-drawing-preview-name {
+            font-size: .72rem;
+            font-weight: 700;
+        }
+
+        .class-drawing-preview-date {
+            color: #94a3b8;
+            font-size: .64rem;
+        }
+
         #class-drawing-library-status,
         #class-drawing-status {
             color: #cbd5e1;
@@ -2875,23 +2949,77 @@
         #class-drawing-canvas-wrap[data-background="cartesian"] {
             background-image:
                 linear-gradient(#d5dce5 1px, transparent 1px),
-                linear-gradient(90deg, #d5dce5 1px, transparent 1px),
-                linear-gradient(90deg, transparent calc(50% - 1px), #dc2626 50%, transparent calc(50% + 1px)),
-                linear-gradient(transparent calc(50% - 1px), #2563eb 50%, transparent calc(50% + 1px));
-            background-size: 24px 24px, 24px 24px, 100% 100%, 100% 100%;
+                linear-gradient(90deg, #d5dce5 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        #class-drawing-canvas-wrap[data-background="quadrant"] {
+            background-image:
+                linear-gradient(#d5dce5 1px, transparent 1px),
+                linear-gradient(90deg, #d5dce5 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        #class-drawing-template {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        #class-drawing-canvas-wrap[data-background="cartesian"] #class-drawing-template,
+        #class-drawing-canvas-wrap[data-background="quadrant"] #class-drawing-template {
+            display: block;
         }
 
         #class-drawing-canvas {
             display: block;
+            position: relative;
+            z-index: 1;
             width: 100%;
             height: 100%;
+            background: transparent;
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
             cursor: crosshair;
         }
 
+        .class-drawing-text-editor {
+            position: absolute;
+            z-index: 2;
+            min-width: 40px;
+            max-width: calc(100% - 12px);
+            min-height: 1.5em;
+            padding: 2px 4px;
+            overflow: hidden;
+            border: 1px dashed currentColor;
+            border-radius: 3px;
+            outline: none;
+            background: rgba(255, 255, 255, .18);
+            font-family: system-ui, sans-serif;
+            line-height: 1.2;
+            resize: both;
+            touch-action: auto;
+        }
+
         @media (max-width: 640px) {
+            .class-drawing-header-actions {
+                gap: 4px;
+            }
+
+            #class-drawing-status {
+                max-width: 15vw;
+            }
+
+            .class-drawing-header .btn {
+                padding: 4px 5px;
+                font-size: .64rem;
+            }
+
             .class-drawing-tools {
                 gap: 6px;
                 padding: 6px;
@@ -8807,17 +8935,6 @@
                 display: flex !important;
             }
 
-            #doubt-drawer {
-                position: fixed;
-                left: 12px;
-                right: auto;
-                top: var(--mobile-viewport-offset-top, 12px);
-                bottom: auto;
-                width: calc(100vw - 24px);
-                max-height: calc(var(--mobile-viewport-height, 100dvh) - 24px);
-                z-index: 120;
-            }
-
             .plan-viewer-course > .advisor-actions {
                 width: 100%;
                 min-width: 0;
@@ -13969,6 +14086,8 @@ body:not(.study-plan-mode) > #study-plan-room {
             <strong id="class-drawing-title">Dibujo de clase</strong>
             <div class="class-drawing-header-actions">
                 <span id="class-drawing-status" role="status" aria-live="polite"></span>
+                <button class="btn" type="button" aria-label="Captura / Descargar dibujo"
+                    title="Captura / Descargar" onclick="captureClassDrawing()">📷 Captura / Descargar</button>
                 <button class="btn" type="button" aria-label="Minimizar dibujo" title="Minimizar"
                     onclick="minimizeClassDrawingPanel()">—</button>
                 <button class="btn" type="button" aria-label="Cerrar dibujo" title="Cerrar"
@@ -14020,9 +14139,10 @@ body:not(.study-plan-mode) > #study-plan-room {
                 </label>
                 <label for="class-drawing-background">Fondo
                     <select id="class-drawing-background" onchange="setClassDrawingBackground(this.value)">
-                        <option value="white">Blanco</option>
-                        <option value="grid">Cuadrícula</option>
+                        <option value="white">Hoja en blanco</option>
+                        <option value="grid">Hoja cuadriculada</option>
                         <option value="cartesian">Plano cartesiano</option>
+                        <option value="quadrant">Primer cuadrante de gráfica</option>
                     </select>
                 </label>
             </div>
@@ -14042,9 +14162,13 @@ body:not(.study-plan-mode) > #study-plan-room {
             <select id="class-drawing-library-select"></select>
             <button class="btn" type="button" onclick="loadSelectedClassDrawing()">Abrir para editar</button>
             <span id="class-drawing-library-status" role="status" aria-live="polite"></span>
+            <div id="class-drawing-library-previews" class="class-drawing-library-previews"></div>
         </div>
         <div id="class-drawing-canvas-wrap" data-background="white">
+            <svg id="class-drawing-template" aria-hidden="true"></svg>
             <canvas id="class-drawing-canvas" aria-label="Lienzo de dibujo"></canvas>
+            <textarea id="class-drawing-text-editor" class="class-drawing-text-editor"
+                aria-label="Texto para insertar en el dibujo" rows="1" hidden></textarea>
         </div>
     </section>
 
@@ -22312,6 +22436,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             dirty: false,
             hasContent: false,
             uploadPending: false,
+            textEditorOpen: false,
+            textEditorPoint: null,
+            previewObjectUrls: [],
+            previewGeneration: 0,
             devicePixelRatio: 1
         };
 
@@ -22351,6 +22479,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             modal.setAttribute('aria-hidden', String(!visible));
             toggle.setAttribute('aria-expanded', String(visible));
             classDrawingState.isOpen = visible;
+            resetClassroomViewportScroll();
         }
 
         function toggleClassDrawingPanel() {
@@ -22384,6 +22513,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function closeClassDrawingPanel() {
             if (classDrawingState.dirty &&
                 !confirm('Hay cambios de dibujo sin guardar. ¿Quieres cerrar y descartarlos?')) return;
+            discardClassDrawingText();
             setClassDrawingPanelVisibility(false);
             classDrawingState.isMinimized = false;
             classDrawingState.courseId = '';
@@ -22429,6 +22559,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             classDrawingState.devicePixelRatio = ratio;
             classDrawingState.history = [];
             updateClassDrawingUndoButton();
+            updateClassDrawingTemplatePreview();
         }
 
         function setClassDrawingTool(tool) {
@@ -22449,7 +22580,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function setClassDrawingBackground(background, markDirty = true) {
-            const allowedBackgrounds = ['white', 'grid', 'cartesian'];
+            const allowedBackgrounds = ['white', 'grid', 'cartesian', 'quadrant'];
             const nextBackground = allowedBackgrounds.includes(background) ? background : 'white';
             const changed = classDrawingState.background !== nextBackground;
             classDrawingState.background = nextBackground;
@@ -22460,6 +22591,117 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (markDirty && changed && classDrawingState.hasContent && classDrawingState.resourceId) {
                 classDrawingState.dirty = true;
             }
+            updateClassDrawingTemplatePreview();
+        }
+
+        function updateClassDrawingTemplatePreview() {
+            const svg = document.getElementById('class-drawing-template');
+            const wrap = document.getElementById('class-drawing-canvas-wrap');
+            if (!svg || !wrap) return;
+            const width = wrap.clientWidth;
+            const height = wrap.clientHeight;
+            svg.replaceChildren();
+            if (!width || !height ||
+                (classDrawingState.background !== 'cartesian' && classDrawingState.background !== 'quadrant')) return;
+            svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+            const namespace = 'http://www.w3.org/2000/svg';
+            const group = document.createElementNS(namespace, 'g');
+            const axisColor = '#334155';
+            const fontSize = Math.max(10, Math.min(16, Math.min(width, height) * 0.024));
+            const line = (x1, y1, x2, y2, strokeWidth = 2) => {
+                const element = document.createElementNS(namespace, 'line');
+                element.setAttribute('x1', String(x1));
+                element.setAttribute('y1', String(y1));
+                element.setAttribute('x2', String(x2));
+                element.setAttribute('y2', String(y2));
+                element.setAttribute('stroke', axisColor);
+                element.setAttribute('stroke-width', String(strokeWidth));
+                group.appendChild(element);
+            };
+            const label = (value, x, y, anchor = 'middle', bold = false) => {
+                const element = document.createElementNS(namespace, 'text');
+                element.setAttribute('x', String(x));
+                element.setAttribute('y', String(y));
+                element.setAttribute('fill', axisColor);
+                element.setAttribute('font-family', 'system-ui, sans-serif');
+                element.setAttribute('font-size', String(fontSize));
+                element.setAttribute('font-weight', bold ? '700' : '400');
+                element.setAttribute('text-anchor', anchor);
+                element.setAttribute('dominant-baseline', 'middle');
+                element.textContent = String(value);
+                group.appendChild(element);
+            };
+            const arrow = (x, y, direction) => {
+                const size = Math.max(7, fontSize * 0.7);
+                const points = direction === 'right'
+                    ? `${x},${y} ${x - size},${y - size * 0.55} ${x - size},${y + size * 0.55}`
+                    : `${x},${y} ${x - size * 0.55},${y + size} ${x + size * 0.55},${y + size}`;
+                const element = document.createElementNS(namespace, 'polygon');
+                element.setAttribute('points', points);
+                element.setAttribute('fill', axisColor);
+                group.appendChild(element);
+            };
+
+            if (classDrawingState.background === 'cartesian') {
+                const originX = width / 2;
+                const originY = height / 2;
+                const marginX = Math.min(32, width * 0.12);
+                const marginY = Math.min(30, height * 0.12);
+                const xEnd = width - marginX;
+                const yStart = marginY;
+                const xStep = Math.max(24, Math.min(50, width / 18));
+                const yStep = Math.max(24, Math.min(50, height / 14));
+                line(marginX, originY, xEnd, originY);
+                line(originX, height - marginY, originX, yStart);
+                arrow(xEnd, originY, 'right');
+                arrow(originX, yStart, 'up');
+                const xCount = Math.floor(Math.min(originX - marginX, xEnd - originX) / xStep);
+                for (let index = -xCount; index <= xCount; index++) {
+                    if (!index) continue;
+                    const x = originX + index * xStep;
+                    line(x, originY - 5, x, originY + 5, 1.5);
+                    if (index % 2 === 0) label(index, x, originY + fontSize);
+                }
+                const yCount = Math.floor(Math.min(originY - yStart, height - marginY - originY) / yStep);
+                for (let index = -yCount; index <= yCount; index++) {
+                    if (!index) continue;
+                    const y = originY - index * yStep;
+                    line(originX - 5, y, originX + 5, y, 1.5);
+                    if (index % 2 === 0) label(index, originX + fontSize, y);
+                }
+                label('0', originX, originY + fontSize);
+                label('X', xEnd - 3, originY - fontSize, 'end', true);
+                label('Y', originX + 7, yStart + fontSize, 'start', true);
+            } else {
+                const marginX = Math.min(44, width * 0.18);
+                const marginY = Math.min(38, height * 0.12);
+                const originX = marginX;
+                const originY = height - marginY;
+                const xEnd = width - 24;
+                const yEnd = marginY;
+                const xStep = Math.max(24, Math.min(50, (xEnd - originX) / 12));
+                const yStep = Math.max(24, Math.min(50, (originY - yEnd) / 11));
+                line(originX, originY, originX, yEnd);
+                line(originX, originY, xEnd, originY);
+                arrow(originX, yEnd, 'up');
+                arrow(xEnd, originY, 'right');
+                const xCount = Math.floor((xEnd - originX) / xStep);
+                for (let index = 1; index <= xCount; index++) {
+                    const x = originX + index * xStep;
+                    line(x, originY - 5, x, originY + 5, 1.5);
+                    if (xStep >= 34 || index % 2 === 0) label(index, x, originY + fontSize);
+                }
+                const yCount = Math.floor((originY - yEnd) / yStep);
+                for (let index = 1; index <= yCount; index++) {
+                    const y = originY - index * yStep;
+                    line(originX - 5, y, originX + 5, y, 1.5);
+                    if (yStep >= 34 || index % 2 === 0) label(index, originX - fontSize, y, 'end');
+                }
+                label('0', originX - fontSize, originY - fontSize, 'end');
+                label('X', xEnd - 3, originY - fontSize, 'end', true);
+                label('Y', originX + fontSize, yEnd + fontSize, 'start', true);
+            }
+            svg.appendChild(group);
         }
 
         function updateClassDrawingUndoButton() {
@@ -22548,22 +22790,92 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             context.restore();
         }
 
-        function drawClassDrawingText(point) {
-            const text = prompt('Escribe el texto, número o fórmula:');
-            if (!text) return;
+        function beginClassDrawingText(point) {
+            const canvas = document.getElementById('class-drawing-canvas');
+            const editor = document.getElementById('class-drawing-text-editor');
+            if (!canvas || !editor) return;
+            const left = Math.min(Math.max(0, point.x), Math.max(0, canvas.clientWidth - 55));
+            const top = Math.min(Math.max(0, point.y), Math.max(0, canvas.clientHeight - 36));
+            const fontSize = Math.max(16, classDrawingState.width * 5);
+            editor.value = '';
+            editor.style.left = `${left}px`;
+            editor.style.top = `${top}px`;
+            editor.style.width = `${Math.max(40, Math.min(260, canvas.clientWidth - left - 8))}px`;
+            editor.style.color = classDrawingState.color;
+            editor.style.fontSize = `${fontSize}px`;
+            editor.style.background = classDrawingState.color === '#ffffff'
+                ? 'rgba(15, 23, 42, .48)'
+                : 'rgba(255, 255, 255, .18)';
+            editor.hidden = false;
+            classDrawingState.textEditorPoint = { x: left, y: top };
+            classDrawingState.textEditorOpen = true;
+            requestAnimationFrame(() => {
+                editor.focus({ preventScroll: true });
+                editor.setSelectionRange(0, 0);
+            });
+        }
+
+        function updateClassDrawingTextEditorSize(editor) {
+            editor.style.height = 'auto';
+            editor.style.height = `${Math.max(26, editor.scrollHeight)}px`;
+        }
+
+        function commitClassDrawingText() {
+            const editor = document.getElementById('class-drawing-text-editor');
+            if (!editor || !classDrawingState.textEditorOpen) return;
+            const text = editor.value;
+            const point = classDrawingState.textEditorPoint;
+            editor.hidden = true;
+            classDrawingState.textEditorOpen = false;
+            classDrawingState.textEditorPoint = null;
+            if (!text.trim() || !point) return;
             const canvas = document.getElementById('class-drawing-canvas');
             const context = canvas?.getContext('2d');
             if (!canvas || !context) return;
             saveClassDrawingUndoSnapshot();
             const fontSize = Math.max(16, classDrawingState.width * 5);
+            context.save();
+            context.globalCompositeOperation = 'source-over';
             context.fillStyle = classDrawingState.color;
             context.font = `${fontSize}px system-ui, sans-serif`;
             context.textBaseline = 'top';
-            text.split(/\r?\n/).forEach((line, index) => {
-                context.fillText(line, point.x, point.y + index * fontSize * 1.25, Math.max(1, canvas.clientWidth - point.x - 8));
+            const maxWidth = Math.max(1, canvas.clientWidth - point.x - 8);
+            const lines = [];
+            text.split(/\r?\n/).forEach(paragraph => {
+                let line = '';
+                paragraph.split(/\s+/).forEach(word => {
+                    const candidate = line ? `${line} ${word}` : word;
+                    if (line && context.measureText(candidate).width > maxWidth) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = candidate;
+                    }
+                });
+                lines.push(line);
             });
+            lines.forEach((line, index) => {
+                context.fillText(line, point.x, point.y + index * fontSize * 1.25, maxWidth);
+            });
+            context.restore();
             classDrawingState.dirty = true;
             classDrawingState.hasContent = true;
+        }
+
+        function discardClassDrawingText() {
+            const editor = document.getElementById('class-drawing-text-editor');
+            if (!editor || !classDrawingState.textEditorOpen) return;
+            editor.value = '';
+            editor.hidden = true;
+            classDrawingState.textEditorOpen = false;
+            classDrawingState.textEditorPoint = null;
+        }
+
+        function handleClassDrawingTextOutsideClick(event) {
+            if (!classDrawingState.textEditorOpen) return;
+            const editor = document.getElementById('class-drawing-text-editor');
+            if (editor?.contains(event.target)) return;
+            commitClassDrawingText();
         }
 
         function handleClassDrawingPointerDown(event) {
@@ -22573,7 +22885,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             event.preventDefault();
             const point = getClassDrawingPoint(event);
             if (classDrawingState.tool === 'text') {
-                drawClassDrawingText(point);
+                beginClassDrawingText(point);
                 return;
             }
             saveClassDrawingUndoSnapshot();
@@ -22586,17 +22898,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 : null;
             canvas.setPointerCapture(event.pointerId);
             if (classDrawingState.tool === 'pen') {
+                context.globalCompositeOperation = 'source-over';
                 context.fillStyle = classDrawingState.color;
                 context.beginPath();
                 context.arc(point.x, point.y, classDrawingState.width / 2, 0, Math.PI * 2);
                 context.fill();
             } else if (classDrawingState.tool === 'eraser') {
-                context.clearRect(
-                    point.x - classDrawingState.width * 2,
-                    point.y - classDrawingState.width * 2,
-                    classDrawingState.width * 4,
-                    classDrawingState.width * 4
-                );
+                context.globalCompositeOperation = 'destination-out';
+                context.fillStyle = '#000000';
+                context.beginPath();
+                context.arc(point.x, point.y, classDrawingState.width * 2, 0, Math.PI * 2);
+                context.fill();
             }
         }
 
@@ -22613,13 +22925,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
                 drawClassDrawingShape(context, classDrawingState.tool, classDrawingState.startPoint, point, event.shiftKey);
             } else if (classDrawingState.tool === 'eraser') {
-                context.clearRect(
-                    point.x - classDrawingState.width * 2,
-                    point.y - classDrawingState.width * 2,
-                    classDrawingState.width * 4,
-                    classDrawingState.width * 4
-                );
+                context.globalCompositeOperation = 'destination-out';
+                context.strokeStyle = '#000000';
+                context.lineWidth = classDrawingState.width * 4;
+                context.lineCap = 'round';
+                context.lineJoin = 'round';
+                context.beginPath();
+                context.moveTo(classDrawingState.lastPoint.x, classDrawingState.lastPoint.y);
+                context.lineTo(point.x, point.y);
+                context.stroke();
             } else {
+                context.globalCompositeOperation = 'source-over';
                 context.strokeStyle = classDrawingState.color;
                 context.lineWidth = classDrawingState.width;
                 context.lineCap = 'round';
@@ -22641,6 +22957,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (classDrawingState.beforeStroke) context.putImageData(classDrawingState.beforeStroke, 0, 0);
                 drawClassDrawingShape(context, classDrawingState.tool, classDrawingState.startPoint, point, event.shiftKey);
             }
+            if (context) context.globalCompositeOperation = 'source-over';
             if (canvas?.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
             classDrawingState.pointerId = null;
             classDrawingState.beforeStroke = null;
@@ -22653,6 +22970,19 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         classDrawingCanvas.addEventListener('pointermove', handleClassDrawingPointerMove);
         classDrawingCanvas.addEventListener('pointerup', handleClassDrawingPointerUp);
         classDrawingCanvas.addEventListener('pointercancel', handleClassDrawingPointerUp);
+        document.addEventListener('pointerdown', handleClassDrawingTextOutsideClick, true);
+        const classDrawingTextEditor = document.getElementById('class-drawing-text-editor');
+        classDrawingTextEditor.addEventListener('input', () => updateClassDrawingTextEditorSize(classDrawingTextEditor));
+        classDrawingTextEditor.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                commitClassDrawingText();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                discardClassDrawingText();
+            }
+        });
+        classDrawingTextEditor.addEventListener('blur', commitClassDrawingText);
         window.addEventListener('resize', () => {
             if (classDrawingState.isOpen) resizeClassDrawingCanvas();
         });
@@ -22694,6 +23024,91 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 });
             }
             if (status) status.textContent = `${drawings.length} dibujo(s) guardado(s) en esta clase.`;
+            void renderClassDrawingThumbnails(drawings);
+        }
+
+        async function renderClassDrawingThumbnails(drawings) {
+            const container = document.getElementById('class-drawing-library-previews');
+            if (!container) return;
+            classDrawingState.previewGeneration++;
+            const generation = classDrawingState.previewGeneration;
+            classDrawingState.previewObjectUrls.forEach(url => URL.revokeObjectURL(url));
+            classDrawingState.previewObjectUrls = [];
+            container.replaceChildren();
+            if (!drawings.length) {
+                const empty = document.createElement('span');
+                empty.className = 'class-drawing-preview-date';
+                empty.textContent = 'Sin dibujos guardados todavía.';
+                container.appendChild(empty);
+                return;
+            }
+
+            const select = document.getElementById('class-drawing-library-select');
+            const makeImageFallback = (image, sources) => {
+                let index = 0;
+                const tryNext = () => {
+                    if (index >= sources.length) {
+                        image.removeEventListener('error', tryNext);
+                        image.removeAttribute('src');
+                        image.alt = 'Vista previa no disponible';
+                        return;
+                    }
+                    image.src = sources[index++];
+                };
+                image.addEventListener('error', tryNext);
+                tryNext();
+            };
+
+            drawings.forEach(resource => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'class-drawing-preview-card';
+                card.setAttribute('aria-label', `Abrir para editar: ${resource.title || 'Dibujo'}`);
+                const image = document.createElement('img');
+                image.alt = resource.title || 'Vista previa del dibujo';
+                image.loading = 'lazy';
+                const title = document.createElement('span');
+                title.className = 'class-drawing-preview-name';
+                title.textContent = resource.title || 'Dibujo';
+                const date = document.createElement('span');
+                date.className = 'class-drawing-preview-date';
+                const parsedDate = resource.createdAt ? new Date(resource.createdAt) : null;
+                date.textContent = parsedDate && !Number.isNaN(parsedDate.getTime())
+                    ? parsedDate.toLocaleDateString()
+                    : resource.drawingDraft ? 'Borrador' : 'Ilustración';
+                card.append(image, title, date);
+                card.addEventListener('click', () => {
+                    if (!select) return;
+                    select.value = resource.id;
+                    void loadSelectedClassDrawing();
+                });
+                container.appendChild(card);
+
+                void (async () => {
+                    try {
+                        const mediaId = resource.mediaId || resource.imageId;
+                        if (mediaId) {
+                            const record = await classMediaRequest('readonly', store => store.get(mediaId));
+                            if (generation !== classDrawingState.previewGeneration) return;
+                            if (record && record.blob instanceof Blob) {
+                                const url = URL.createObjectURL(record.blob);
+                                classDrawingState.previewObjectUrls.push(url);
+                                image.src = url;
+                                return;
+                            }
+                        }
+                    } catch (error) {
+                        console.warn('No se pudo leer la miniatura local del dibujo:', error);
+                    }
+                    if (generation !== classDrawingState.previewGeneration) return;
+                    const thumbnailUrl = resource.driveFileId
+                        ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w320`
+                        : '';
+                    const sources = [...new Set([resource.dataUrl, resource.remoteUrl, thumbnailUrl]
+                        .filter(source => typeof source === 'string' && source.trim()))];
+                    makeImageFallback(image, sources);
+                })();
+            });
         }
 
         function loadClassDrawingImage(source) {
@@ -22776,50 +23191,166 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
-        function getClassDrawingExportBlob(canvas, background) {
+        function drawClassDrawingArrow(context, x, y, direction, size) {
+            context.beginPath();
+            if (direction === 'right') {
+                context.moveTo(x, y);
+                context.lineTo(x - size, y - size * 0.65);
+                context.lineTo(x - size, y + size * 0.65);
+            } else {
+                context.moveTo(x, y);
+                context.lineTo(x - size * 0.65, y + size);
+                context.lineTo(x + size * 0.65, y + size);
+            }
+            context.closePath();
+            context.fill();
+        }
+
+        function drawClassDrawingExportBackground(context, width, height, background, ratio) {
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, width, height);
+            if (background === 'grid' || background === 'cartesian' || background === 'quadrant') {
+                const spacing = 24 * ratio;
+                context.strokeStyle = '#d5dce5';
+                context.lineWidth = Math.max(1, ratio);
+                for (let x = 0; x <= width; x += spacing) {
+                    context.beginPath();
+                    context.moveTo(x, 0);
+                    context.lineTo(x, height);
+                    context.stroke();
+                }
+                for (let y = 0; y <= height; y += spacing) {
+                    context.beginPath();
+                    context.moveTo(0, y);
+                    context.lineTo(width, y);
+                    context.stroke();
+                }
+            }
+            if (background !== 'cartesian' && background !== 'quadrant') return;
+
+            const marginX = Math.min(width * 0.18, 44 * ratio);
+            const marginY = Math.min(height * 0.12, 38 * ratio);
+            const tickSize = 6 * ratio;
+            const arrowSize = 9 * ratio;
+            const fontSize = Math.max(10, Math.min(16, 13 * ratio));
+            context.save();
+            context.strokeStyle = '#334155';
+            context.fillStyle = '#334155';
+            context.lineWidth = Math.max(1.5, 2 * ratio);
+            context.font = `${fontSize}px system-ui, sans-serif`;
+            context.textBaseline = 'top';
+
+            if (background === 'cartesian') {
+                const originX = width / 2;
+                const originY = height / 2;
+                const xEnd = width - marginX;
+                const yStart = marginY;
+                const xStep = Math.max(30 * ratio, Math.min(52 * ratio, (width / 18)));
+                const yStep = Math.max(30 * ratio, Math.min(52 * ratio, (height / 13)));
+                context.beginPath();
+                context.moveTo(marginX, originY);
+                context.lineTo(xEnd, originY);
+                context.moveTo(originX, height - marginY);
+                context.lineTo(originX, yStart);
+                context.stroke();
+                drawClassDrawingArrow(context, xEnd, originY, 'right', arrowSize);
+                drawClassDrawingArrow(context, originX, yStart, 'up', arrowSize);
+
+                const xCount = Math.floor(Math.min(originX - marginX, xEnd - originX) / xStep);
+                for (let index = -xCount; index <= xCount; index++) {
+                    if (!index) continue;
+                    const x = originX + index * xStep;
+                    context.beginPath();
+                    context.moveTo(x, originY - tickSize);
+                    context.lineTo(x, originY + tickSize);
+                    context.stroke();
+                    if (index % 2 === 0) {
+                        context.textAlign = 'center';
+                        context.fillText(String(index), x, originY + 8 * ratio);
+                    }
+                }
+                const yCount = Math.floor(Math.min(originY - yStart, height - marginY - originY) / yStep);
+                for (let index = -yCount; index <= yCount; index++) {
+                    if (!index) continue;
+                    const y = originY - index * yStep;
+                    context.beginPath();
+                    context.moveTo(originX - tickSize, y);
+                    context.lineTo(originX + tickSize, y);
+                    context.stroke();
+                    if (index % 2 === 0) {
+                        context.textAlign = 'left';
+                        context.fillText(String(index), originX + 8 * ratio, y - fontSize / 2);
+                    }
+                }
+                context.textAlign = 'center';
+                context.fillText('0', originX, originY + 8 * ratio);
+                context.textAlign = 'right';
+                context.fillText('X', xEnd - 3 * ratio, originY - fontSize - 2 * ratio);
+                context.textAlign = 'left';
+                context.fillText('Y', originX + 7 * ratio, yStart + 2 * ratio);
+            } else {
+                const originX = marginX;
+                const originY = height - marginY;
+                const xEnd = width - marginX;
+                const yEnd = marginY;
+                const xStep = Math.max(26 * ratio, Math.min(52 * ratio, (xEnd - originX) / 14));
+                const yStep = Math.max(26 * ratio, Math.min(52 * ratio, (originY - yEnd) / 11));
+                context.beginPath();
+                context.moveTo(originX, originY);
+                context.lineTo(originX, yEnd);
+                context.moveTo(originX, originY);
+                context.lineTo(xEnd, originY);
+                context.stroke();
+                drawClassDrawingArrow(context, originX, yEnd, 'up', arrowSize);
+                drawClassDrawingArrow(context, xEnd, originY, 'right', arrowSize);
+
+                const xCount = Math.floor((xEnd - originX) / xStep);
+                for (let index = 1; index <= xCount; index++) {
+                    const x = originX + index * xStep;
+                    context.beginPath();
+                    context.moveTo(x, originY - tickSize);
+                    context.lineTo(x, originY + tickSize);
+                    context.stroke();
+                    if (xStep >= 34 * ratio || index % 2 === 0) {
+                        context.textAlign = 'center';
+                        context.fillText(String(index), x, originY + 8 * ratio);
+                    }
+                }
+                const yCount = Math.floor((originY - yEnd) / yStep);
+                for (let index = 1; index <= yCount; index++) {
+                    const y = originY - index * yStep;
+                    context.beginPath();
+                    context.moveTo(originX - tickSize, y);
+                    context.lineTo(originX + tickSize, y);
+                    context.stroke();
+                    if (yStep >= 34 * ratio || index % 2 === 0) {
+                        context.textAlign = 'right';
+                        context.fillText(String(index), originX - 8 * ratio, y - fontSize / 2);
+                    }
+                }
+                context.textAlign = 'right';
+                context.fillText('0', originX - 8 * ratio, originY - fontSize);
+                context.textAlign = 'right';
+                context.fillText('X', xEnd - 3 * ratio, originY - fontSize - 2 * ratio);
+                context.textAlign = 'left';
+                context.fillText('Y', originX + 7 * ratio, yEnd + 2 * ratio);
+            }
+            context.restore();
+        }
+
+        function getClassDrawingExportBlob(canvas, background, exportRatio = classDrawingState.devicePixelRatio) {
             return new Promise((resolve, reject) => {
                 const output = document.createElement('canvas');
-                output.width = canvas.width;
-                output.height = canvas.height;
+                const ratio = Math.max(1, Number(exportRatio) || 1);
+                output.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
+                output.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
                 const context = output.getContext('2d');
                 if (!context) {
                     reject(new Error('No se pudo preparar la imagen del dibujo.'));
                     return;
                 }
-                context.fillStyle = '#ffffff';
-                context.fillRect(0, 0, output.width, output.height);
-                const ratio = classDrawingState.devicePixelRatio;
-                if (background === 'grid' || background === 'cartesian') {
-                    context.strokeStyle = '#d5dce5';
-                    context.lineWidth = Math.max(1, ratio);
-                    const step = 24 * ratio;
-                    for (let x = 0; x <= output.width; x += step) {
-                        context.beginPath();
-                        context.moveTo(x, 0);
-                        context.lineTo(x, output.height);
-                        context.stroke();
-                    }
-                    for (let y = 0; y <= output.height; y += step) {
-                        context.beginPath();
-                        context.moveTo(0, y);
-                        context.lineTo(output.width, y);
-                        context.stroke();
-                    }
-                }
-                if (background === 'cartesian') {
-                    context.lineWidth = Math.max(2, ratio * 2);
-                    context.strokeStyle = '#dc2626';
-                    context.beginPath();
-                    context.moveTo(output.width / 2, 0);
-                    context.lineTo(output.width / 2, output.height);
-                    context.stroke();
-                    context.strokeStyle = '#2563eb';
-                    context.beginPath();
-                    context.moveTo(0, output.height / 2);
-                    context.lineTo(output.width, output.height / 2);
-                    context.stroke();
-                }
-                context.drawImage(canvas, 0, 0);
+                drawClassDrawingExportBackground(context, output.width, output.height, background, ratio);
+                context.drawImage(canvas, 0, 0, output.width, output.height);
                 try {
                     output.toBlob(blob => {
                         if (blob) resolve(blob);
@@ -22831,6 +23362,44 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         : error);
                 }
             });
+        }
+
+        async function captureClassDrawing() {
+            const canvas = document.getElementById('class-drawing-canvas');
+            if (!canvas) return;
+            try {
+                const blob = await getClassDrawingExportBlob(
+                    canvas,
+                    classDrawingState.background,
+                    Math.max(2, Math.min(window.devicePixelRatio || 1, 2))
+                );
+                const url = URL.createObjectURL(blob);
+                const download = document.createElement('a');
+                download.href = url;
+                download.download = 'dibujo-aula-virtual.png';
+                document.body.appendChild(download);
+                download.click();
+                download.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 30000);
+
+                let copied = false;
+                if (navigator.clipboard?.write && typeof ClipboardItem === 'function') {
+                    try {
+                        await navigator.clipboard.write([
+                            new ClipboardItem({ [blob.type || 'image/png']: blob })
+                        ]);
+                        copied = true;
+                    } catch (error) {
+                        console.warn('No se pudo copiar la captura al portapapeles:', error);
+                    }
+                }
+                setClassDrawingStatus(copied
+                    ? 'Captura descargada y copiada al portapapeles.'
+                    : 'Captura descargada como dibujo-aula-virtual.png.');
+            } catch (error) {
+                setClassDrawingStatus(`No se pudo exportar la captura: ${error.message}`);
+                console.warn('No se pudo exportar la captura del dibujo:', error);
+            }
         }
 
         async function saveClassDrawing() {
@@ -27744,6 +28313,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function openGradeDrawer() {
             hideContextualNextAction();
             document.getElementById('doubt-drawer').classList.remove('open');
+            resetClassroomViewportScroll();
             document.getElementById('doubts-log-drawer').classList.remove('open');
             if (classPlaying) {
                 classPlaying = false;
@@ -29374,7 +29944,7 @@ Sustituye los valores de ejemplo por el dictamen real. score debe ser un número
             else if (!current.includes(mention)) input.value = `${current}\n${mention}`;
             document.getElementById('doubt-participation-type').value = 'reading';
             updateDoubtParticipationPrompt();
-            input.focus();
+            input.focus({ preventScroll: true });
             status.textContent = 'La referencia se incluirá en el prompt y en la bitácora de esta clase.';
         }
 
@@ -29662,7 +30232,7 @@ Si se vinculó una clase anterior, aclara su concepto y explica explícitamente 
                 const preview = document.getElementById('doubt-external-prompt');
                 preview.hidden = false;
                 preview.value = prompt;
-                preview.focus();
+                preview.focus({ preventScroll: true });
                 preview.select();
                 copied = false;
             }
@@ -29933,7 +30503,7 @@ ${JSON.stringify({
                 const preview = document.getElementById('doubt-external-prompt');
                 preview.hidden = false;
                 preview.value = prompt;
-                preview.focus();
+                preview.focus({ preventScroll: true });
                 preview.select();
                 copied = false;
             }
@@ -30113,6 +30683,7 @@ ${JSON.stringify({
             updateMobileDoubtViewport();
             document.getElementById('doubt-drawer').classList.add('open');
             document.getElementById('doubt-input').focus({ preventScroll: true });
+            resetClassroomViewportScroll();
             document.getElementById('teacher-state-bar').textContent = '✋ Clase en pausa para escuchar tu participación';
             speakWithTeacher('Claro, puedes hacer una pregunta, compartir tu opinión o conectar la clase con algo que leíste.', { pointToBoard: false });
         }
@@ -30319,6 +30890,7 @@ ${JSON.stringify({
                 pausedForDoubt = false;
                 classIsPaused = classHasStarted && !classPlaying;
             }
+            resetClassroomViewportScroll();
         }
 
         function saveOfflineDoubtNote() {
@@ -30420,6 +30992,7 @@ ${JSON.stringify({
             document.getElementById('doubts-log-drawer').classList.remove('open');
             document.getElementById('doubt-drawer').classList.add('open');
             document.getElementById('doubt-external-response').focus({ preventScroll: true });
+            resetClassroomViewportScroll();
         }
 
         function cancelDoubtAnswerEdit() {
@@ -30505,6 +31078,7 @@ ${JSON.stringify({
 
         function openDoubtsLogDrawer() {
             document.getElementById('doubt-drawer').classList.remove('open');
+            resetClassroomViewportScroll();
             document.getElementById('grade-drawer').classList.remove('open');
             const les = getActiveLesson();
             const listEl = document.getElementById('doubts-log-list');
@@ -30740,6 +31314,26 @@ Reglas estrictas:
             }
             document.documentElement.scrollTop = 0;
             document.body.scrollTop = 0;
+        }
+
+        function resetClassroomViewportScroll() {
+            const reset = () => {
+                window.scrollTo(0, 0);
+                [
+                    document.documentElement,
+                    document.body,
+                    document.querySelector('.workspace'),
+                    document.querySelector('.board-frame')
+                ].forEach(element => {
+                    if (element) {
+                        element.scrollTop = 0;
+                        element.scrollLeft = 0;
+                    }
+                });
+            };
+            reset();
+            requestAnimationFrame(reset);
+            setTimeout(reset, 100);
         }
 
         window.addEventListener('resize', syncAppViewportHeight);
