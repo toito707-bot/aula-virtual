@@ -15568,6 +15568,8 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
         const NOTEBOOK_STORAGE_KEY = 'aula_virtual_cuaderno_v4';
         const GIST_TOKEN_KEY = 'aula_virtual_gist_token';
         const GIST_ID_KEY = 'aula_virtual_gist_id';
+        const DRIVE_MEDIA_ENDPOINT = 'https://script.google.com/macros/s/AKfycbwM9PlG6-blT3UDv6U5rbyXzRczzwCieIvFOVMd8Kezg5NrvNQSpYDTSEMNqjZLgB4U7w/exec';
+        const DRIVE_MEDIA_API_KEY = 'megustaelpai30';
         const DEFAULT_GIST_ID = '95e765956f420aea6fecdc0badd1bac7';
         const DEFAULT_GIST_TOKEN = ['ghp_EZtcRIZVDzzqb2R9y', '2HynnCn04hZCt0LIX3E'].join('');
         const CURRENT_USER_KEY = 'aula_virtual_current_user';
@@ -16897,6 +16899,18 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (!inspecting) enforceRequiredStudentProfile();
         }
 
+        function serializeNotebookForGist() {
+            const gistNotebook = JSON.parse(JSON.stringify(notebook));
+            (gistNotebook.courses || []).forEach(course => {
+                (course.lessons || []).forEach(lesson => {
+                    (lesson.visualResources || []).forEach(resource => {
+                        delete resource.dataUrl;
+                    });
+                });
+            });
+            return JSON.stringify(gistNotebook, null, 2);
+        }
+
         async function syncCurrentNotebook() {
             if (!currentUser || isAdminInspecting || !navigator.onLine) return false;
             setCloudSyncStatus('⏳ Guardando...');
@@ -16908,7 +16922,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 throw new Error('La cuenta no existe o no está aprobada.');
             }
             await patchGistFiles({
-                [`cuaderno_${currentUser}.json`]: { content: JSON.stringify(notebook, null, 2) }
+                [`cuaderno_${currentUser}.json`]: { content: serializeNotebookForGist() }
             });
             setCloudSyncStatus('☁️ Sincronizado');
             return true;
@@ -20474,6 +20488,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 alert('No se pudo guardar la eliminación. Libera espacio en el navegador e inténtalo otra vez.');
                 return;
             }
+            if (deleteLessons) deleteLessonsMediaInBackground(affectedLessons);
             refreshAllLessonViews();
             renderSyllabusModalList();
         }
@@ -20507,6 +20522,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 alert('No se pudo guardar la eliminación. Libera espacio en el navegador e inténtalo otra vez.');
                 return;
             }
+            if (deleteLessons) deleteLessonsMediaInBackground(affectedLessons);
             refreshAllLessonViews();
             renderSyllabusModalList();
         }
@@ -21968,6 +21984,121 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }));
         }
 
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const dataUrl = String(reader.result || '');
+                    const separator = dataUrl.indexOf(',');
+                    if (separator < 0) {
+                        reject(new Error('No se pudo convertir la imagen a base64.'));
+                        return;
+                    }
+                    resolve(dataUrl.slice(separator + 1));
+                };
+                reader.onerror = () => reject(reader.error || new Error('No se pudo leer la imagen local.'));
+                reader.readAsDataURL(blob);
+            });
+        }
+
+        async function postDriveMediaRequest(payload) {
+            if (!navigator.onLine) throw new Error('Sin conexión a internet.');
+            if (!DRIVE_MEDIA_API_KEY || DRIVE_MEDIA_API_KEY === 'TU_API_KEY') {
+                throw new Error('Configura DRIVE_MEDIA_API_KEY con la clave de Código.gs.');
+            }
+            const response = await fetch(DRIVE_MEDIA_ENDPOINT, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+            if (!response.ok) throw new Error(`Google Drive HTTP ${response.status}`);
+            const result = await response.json();
+            if (!result || result.ok !== true) {
+                throw new Error(result?.error || 'Google Drive rechazó la operación.');
+            }
+            return result;
+        }
+
+        function getVisualResourceByMediaId(mediaId) {
+            for (const course of notebook.courses || []) {
+                for (const lesson of course.lessons || []) {
+                    const resource = (lesson.visualResources || []).find(item => item.mediaId === mediaId);
+                    if (resource) return resource;
+                }
+            }
+            return null;
+        }
+
+        function reportDriveMediaWarning(message, error) {
+            console.warn(message, error);
+            setCloudSyncStatus(`⚠️ ${message}`);
+        }
+
+        function uploadClassMediaInBackground(mediaId, blob) {
+            void (async () => {
+                try {
+                    const mimeType = blob.type || 'image/jpeg';
+                    const ext = mimeType.split('/')[1] || 'jpeg';
+                    const result = await postDriveMediaRequest({
+                        action: 'upload',
+                        apiKey: DRIVE_MEDIA_API_KEY,
+                        fileName: `${mediaId}.${ext}`,
+                        mimeType,
+                        base64: await blobToBase64(blob)
+                    });
+                    if (typeof result.fileId !== 'string' || !result.fileId) {
+                        throw new Error('La respuesta de Google Drive no incluye fileId.');
+                    }
+                    if (typeof result.directUrl !== 'string' || !result.directUrl) {
+                        deleteDriveMediaInBackground([result.fileId], true);
+                        throw new Error('La respuesta de Google Drive no incluye directUrl.');
+                    }
+                    const resource = getVisualResourceByMediaId(mediaId);
+                    if (!resource) {
+                        deleteDriveMediaInBackground([result.fileId], true);
+                        return;
+                    }
+                    resource.driveFileId = result.fileId;
+                    resource.remoteUrl = result.directUrl;
+                    if (!saveNotebookToBrowser(true)) {
+                        delete resource.driveFileId;
+                        delete resource.remoteUrl;
+                        deleteDriveMediaInBackground([result.fileId], true);
+                        reportDriveMediaWarning('No se pudo guardar la referencia de la imagen compartida.', new Error('No se pudo guardar el cuaderno local.'));
+                    }
+                } catch (error) {
+                    reportDriveMediaWarning('La imagen quedó guardada solo en este dispositivo; no se pudo subir a Drive.', error);
+                }
+            })();
+        }
+
+        function deleteDriveMediaInBackground(fileIds, singleFile = false) {
+            const uniqueIds = [...new Set((fileIds || []).filter(fileId => typeof fileId === 'string' && fileId))];
+            if (!uniqueIds.length) return;
+            const payload = singleFile
+                ? { action: 'delete', apiKey: DRIVE_MEDIA_API_KEY, fileId: uniqueIds[0] }
+                : { action: 'delete', apiKey: DRIVE_MEDIA_API_KEY, fileIds: uniqueIds };
+            void postDriveMediaRequest(payload).catch(error => {
+                reportDriveMediaWarning('No se pudo enviar a la Papelera de Drive; el borrado local sí se completó.', error);
+            });
+        }
+
+        function deleteLessonsMediaInBackground(lessons) {
+            const resources = (lessons || []).flatMap(lesson =>
+                Array.isArray(lesson.visualResources) ? lesson.visualResources : []);
+            deleteDriveMediaInBackground(
+                resources.map(resource => resource.driveFileId).filter(Boolean)
+            );
+            const mediaIds = [...new Set(resources
+                .map(resource => resource.mediaId || resource.imageId)
+                .filter(Boolean))];
+            void Promise.all(mediaIds.map(mediaId =>
+                classMediaRequest('readwrite', store => store.delete(mediaId))
+            )).catch(error => {
+                reportDriveMediaWarning('No se pudieron limpiar algunas imágenes locales de la clase.', error);
+            });
+        }
+
         function parseVisualResourceLinks(text) {
             const links = [];
             const seen = new Set();
@@ -22198,10 +22329,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
             const les = c.lessons.find(x => x.id === lessonId);
-            if (!confirm(`¿Eliminar la clase "${les?.title}"?`)) return;
+            if (!les || !confirm(`¿Eliminar la clase "${les.title}"?`)) return;
+            const lessonIndex = c.lessons.indexOf(les);
+            const previousActiveLessonId = c.activeLessonId;
             c.lessons = c.lessons.filter(x => x.id !== lessonId);
             if (c.activeLessonId === lessonId) c.activeLessonId = c.lessons[0].id;
-            saveNotebookToBrowser();
+            if (!saveNotebookToBrowser()) {
+                c.lessons.splice(lessonIndex, 0, les);
+                c.activeLessonId = previousActiveLessonId;
+                alert('No se pudo guardar la eliminación. Libera espacio en el navegador e inténtalo otra vez.');
+                return;
+            }
+            deleteLessonsMediaInBackground([les]);
             refreshAllLessonViews();
             renderSyllabusModalList();
         }
@@ -22910,6 +23049,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     inlineTag: true,
                     createdAt
                 });
+                uploadClassMediaInBackground(mediaId, blob);
                 const tag = `\n\n[[IMAGEN:${mediaId}|Ilustración]]\n\n`;
                 textarea.setRangeText(tag, start, end, 'end');
                 status.textContent = '🖼️ Imagen lista para mostrarse en este punto al guardar';
@@ -25268,7 +25408,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     addedAt: createdAt
                 }));
                 if (!Array.isArray(lesson.visualResources)) lesson.visualResources = [];
-                lesson.visualResources.push({
+                const resource = {
                     id: createUniqueId('visual'),
                     type: 'image',
                     sourceMode: 'image_only',
@@ -25277,8 +25417,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     mediaId,
                     anchorBlockIndex,
                     createdAt
-                });
+                };
+                lesson.visualResources.push(resource);
                 saveNotebookToBrowser();
+                uploadClassMediaInBackground(mediaId, imageBlob);
                 board._renderedClassBlocks = null;
                 renderClassBoard();
                 const status = document.getElementById('teacher-state-bar');
@@ -25595,18 +25737,22 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         if (src.startsWith('blob:')) visualResourceObjectUrls.add(src);
                         image.src = src;
                     };
-                    if (resource.dataUrl) {
-                        addResourceImage(resource.dataUrl);
-                    } else {
-                        classMediaRequest('readonly', store => store.get(resource.mediaId || resource.imageId)).then(record => {
-                            addResourceImage(record && record.blob instanceof Blob ? URL.createObjectURL(record.blob) : '');
+                    const mediaId = resource.mediaId || resource.imageId;
+                    const remoteUrl = resource.remoteUrl ||
+                        (resource.driveFileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200` : '');
+                    const fallbackUrl = remoteUrl || resource.dataUrl || '';
+                    if (mediaId) {
+                        classMediaRequest('readonly', store => store.get(mediaId)).then(record => {
+                            addResourceImage(record && record.blob instanceof Blob
+                                ? URL.createObjectURL(record.blob)
+                                : fallbackUrl);
                         }).catch(error => {
-                        if (generation !== visualResourceRenderGeneration || !card.isConnected) return;
-                        imageResolved = true;
-                        clearTimeout(imageTimeout);
-                        imageStatus.classList.remove('class-visual-resource-image-placeholder');
-                        imageStatus.textContent = 'Imagen no disponible en este dispositivo';
+                            if (generation !== visualResourceRenderGeneration || !card.isConnected) return;
+                            console.warn('No se pudo leer la imagen local; se intentará usar la copia remota:', error);
+                            addResourceImage(fallbackUrl);
                         });
+                    } else {
+                        addResourceImage(fallbackUrl);
                     }
                 }
 
@@ -29789,7 +29935,7 @@ Reglas estrictas:
                 const image = new Image();
                 image.src = objectUrl;
                 await image.decode();
-                const scale = Math.min(1, 1280 / image.width);
+                const scale = Math.min(1, 960 / Math.max(image.width, image.height));
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.max(1, Math.round(image.width * scale));
                 canvas.height = Math.max(1, Math.round(image.height * scale));
@@ -29800,7 +29946,7 @@ Reglas estrictas:
                 return await new Promise((resolve, reject) => canvas.toBlob(
                     blob => blob ? resolve(blob) : reject(new Error('No se pudo comprimir la imagen.')),
                     outputType,
-                    0.82
+                    0.70
                 ));
             } finally {
                 URL.revokeObjectURL(objectUrl);
@@ -29926,6 +30072,7 @@ Reglas estrictas:
                     return;
                 }
                 metadataSaved = true;
+                if (imageFile) uploadClassMediaInBackground(mediaId, imageFile);
                 closeModal('modal-visual-resources');
                 updateLessonChromeUI();
                 document.getElementById('board-content')._renderedClassBlocks = null;
@@ -29977,6 +30124,7 @@ Reglas estrictas:
                 }
             }
             saveNotebookToBrowser();
+            deleteDriveMediaInBackground([resource.driveFileId], true);
             refreshAllLessonViews();
         }
 
