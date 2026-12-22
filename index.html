@@ -13840,6 +13840,12 @@ body:not(.study-plan-mode) > #study-plan-room {
                                     title="Descarga directa compatible con cualquier navegador">
                                     ⬇️ Descargar Copia (.txt)
                                 </button>
+                                <button class="btn" id="btn-upload-pending-drive-media" type="button"
+                                    onclick="uploadPendingClassMediaToDrive()"
+                                    title="Sube a Google Drive las imágenes de clase que aún solo están en este dispositivo"
+                                    style="font-size:0.72rem;">
+                                    ☁️ Subir imágenes pendientes a Drive
+                                </button>
                                 <input type="file" id="fallback-file-open" accept=".txt,.json" style="display:none;"
                                     onchange="handleFallbackFileInput(event)">
                             </div>
@@ -22097,6 +22103,122 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             )).catch(error => {
                 reportDriveMediaWarning('No se pudieron limpiar algunas imágenes locales de la clase.', error);
             });
+        }
+
+        async function uploadPendingClassMediaToDrive() {
+            const button = document.getElementById('btn-upload-pending-drive-media');
+            if (!button || button.disabled) return;
+            if (!DRIVE_MEDIA_API_KEY || DRIVE_MEDIA_API_KEY === 'TU_API_KEY') {
+                alert('Configura DRIVE_MEDIA_API_KEY antes de subir imágenes a Drive.');
+                return;
+            }
+            if (!navigator.onLine) {
+                alert('Conéctate a internet antes de subir imágenes a Drive.');
+                return;
+            }
+
+            const originalLabel = button.textContent;
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            let uploadedCount = 0;
+            let alreadyInDriveCount = 0;
+            let missingLocalCount = 0;
+            let failedCount = 0;
+            let saveError = '';
+            let syncError = '';
+            const failures = [];
+
+            try {
+                const resourcesByMediaId = new Map();
+                (notebook.courses || []).forEach(course => {
+                    (course.lessons || []).forEach(lesson => {
+                        (lesson.visualResources || []).forEach(resource => {
+                            if (!resource || !resource.mediaId) return;
+                            const resources = resourcesByMediaId.get(resource.mediaId) || [];
+                            resources.push(resource);
+                            resourcesByMediaId.set(resource.mediaId, resources);
+                        });
+                    });
+                });
+
+                const pending = [];
+                resourcesByMediaId.forEach((resources, mediaId) => {
+                    if (resources.some(resource => resource.driveFileId || resource.remoteUrl)) {
+                        alreadyInDriveCount++;
+                    } else {
+                        pending.push({ mediaId, resources });
+                    }
+                });
+
+                for (let index = 0; index < pending.length; index++) {
+                    const { mediaId, resources } = pending[index];
+                    button.textContent = `Subiendo ${index + 1} de ${pending.length}...`;
+                    try {
+                        const record = await classMediaRequest('readonly', store => store.get(mediaId));
+                        if (!record || !(record.blob instanceof Blob)) {
+                            missingLocalCount++;
+                            continue;
+                        }
+                        const blob = record.blob;
+                        const mimeType = blob.type || 'image/jpeg';
+                        const ext = mimeType.split('/')[1] || 'jpeg';
+                        const result = await postDriveMediaRequest({
+                            action: 'upload',
+                            apiKey: DRIVE_MEDIA_API_KEY,
+                            fileName: `${mediaId}.${ext}`,
+                            mimeType,
+                            base64: await blobToBase64(blob)
+                        });
+                        if (typeof result.fileId !== 'string' || !result.fileId) {
+                            throw new Error('La respuesta de Google Drive no incluye fileId.');
+                        }
+                        if (typeof result.directUrl !== 'string' || !result.directUrl) {
+                            deleteDriveMediaInBackground([result.fileId], true);
+                            throw new Error('La respuesta de Google Drive no incluye directUrl.');
+                        }
+                        resources.forEach(resource => {
+                            resource.driveFileId = result.fileId;
+                            resource.remoteUrl = result.directUrl;
+                        });
+                        uploadedCount++;
+                    } catch (error) {
+                        failedCount++;
+                        failures.push(`${mediaId}: ${error.message}`);
+                        console.warn(`No se pudo migrar la imagen ${mediaId} a Drive:`, error);
+                    }
+                }
+
+                if (uploadedCount > 0) {
+                    if (!saveNotebookToBrowser(true)) {
+                        saveError = 'No se pudo guardar el cuaderno local.';
+                    } else {
+                        clearTimeout(gistUploadTimeout);
+                        try {
+                            if (!await syncCurrentNotebook()) {
+                                syncError = 'El cuaderno no se sincronizó con Gist (revisa la sesión actual).';
+                            }
+                        } catch (error) {
+                            syncError = `Falló la sincronización con Gist: ${error.message}`;
+                        }
+                    }
+                }
+
+                const summary = [
+                    `Subidas a Drive: ${uploadedCount}.`,
+                    `Ya estaban en Drive: ${alreadyInDriveCount}.`,
+                    `No encontradas localmente: ${missingLocalCount}.`,
+                    `Fallidas: ${failedCount}.`
+                ];
+                if (saveError) summary.push(saveError);
+                if (syncError) summary.push(syncError);
+                if (failures.length) summary.push(`Detalle: ${failures.join('; ')}`);
+                if (!pending.length) summary.unshift('No había imágenes pendientes.');
+                alert(summary.join('\n'));
+            } finally {
+                button.disabled = false;
+                button.removeAttribute('aria-busy');
+                button.textContent = originalLabel;
+            }
         }
 
         function parseVisualResourceLinks(text) {
