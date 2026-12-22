@@ -25814,17 +25814,23 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     }
                 }
 
-                if (resource.type === 'image' && (resource.mediaId || resource.imageId || resource.dataUrl)) {
+                if (resource.type === 'image' && (
+                    resource.mediaId || resource.imageId || resource.dataUrl ||
+                    resource.remoteUrl || resource.driveFileId
+                )) {
                     const imageStatus = document.createElement('div');
                     imageStatus.className = 'class-visual-resource-image-placeholder';
                     imageStatus.textContent = 'Cargando imagen…';
                     imageStatus.style.fontSize = '0.78rem';
                     card.appendChild(imageStatus);
                     let imageResolved = false;
+                    const thumbnailUrl = resource.driveFileId
+                        ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200`
+                        : '';
                     const imageTimeout = setTimeout(() => {
                         if (!imageResolved && card.isConnected) imageStatus.textContent = 'Imagen no disponible en este dispositivo';
                     }, 3000);
-                    const addResourceImage = src => {
+                    const addResourceImage = (src, allowThumbnailFallback = true) => {
                         if (generation !== visualResourceRenderGeneration || !card.isConnected) return;
                         if (!src) {
                             imageResolved = true;
@@ -25851,9 +25857,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                             imageStatus.replaceWith(image);
                         };
                         image.onerror = () => {
+                            image.remove();
+                            if (allowThumbnailFallback && thumbnailUrl && src !== thumbnailUrl) {
+                                addResourceImage(thumbnailUrl, false);
+                                return;
+                            }
                             imageResolved = true;
                             clearTimeout(imageTimeout);
-                            image.remove();
                                 imageStatus.classList.remove('class-visual-resource-image-placeholder');
                             imageStatus.textContent = 'Imagen no disponible en este dispositivo';
                         };
@@ -25862,7 +25872,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     };
                     const mediaId = resource.mediaId || resource.imageId;
                     const remoteUrl = resource.remoteUrl ||
-                        (resource.driveFileId ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200` : '');
+                        thumbnailUrl;
                     const fallbackUrl = remoteUrl || resource.dataUrl || '';
                     if (mediaId) {
                         classMediaRequest('readonly', store => store.get(mediaId)).then(record => {
