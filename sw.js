@@ -1,13 +1,7 @@
-const CACHE_NAME = 'aula-virtual-v128';
+const CACHE_NAME = 'aula-virtual-v133';
 const ASSETS = [
-  './',
   './index.html',
-  './manifest.json',
-  './assets/direccion-fondo.jpg',
-  './assets/pizarron-corcho.png',
-  './assets/auditorio-fondo.jpg',
-  './assets/graduacion.mp3',
-  './assets/puerta-negra-doble.png'
+  './manifest.json'
 ];
 
 self.addEventListener('install', event => {
@@ -34,16 +28,22 @@ self.addEventListener('fetch', event => {
 
   event.respondWith((async () => {
     let response;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6000);
     try {
       response = await fetch(
         request.mode === 'navigate'
-          ? new Request(request, { cache: 'no-store' })
-          : request
+          ? new Request(request, { cache: 'no-store', signal: controller.signal })
+          : new Request(request, { signal: controller.signal })
       );
     } catch (networkError) {
-      const cachedResponse = await caches.match(request);
+      const cachedResponse = request.mode === 'navigate'
+        ? await caches.match('./index.html')
+        : await caches.match(request);
       if (cachedResponse) return cachedResponse;
       throw networkError;
+    } finally {
+      clearTimeout(timeoutId);
     }
 
     if (response.ok) {
