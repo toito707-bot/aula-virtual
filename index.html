@@ -29609,12 +29609,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function hasValidatedResearchAi() {
-            const validatedKey = savedAiKeys.some(item =>
-                item.enabled && item.key.trim() && item.validated === true
+            const activeKey = savedAiKeys.some(item =>
+                item.enabled && typeof item.key === 'string' && item.key.trim()
             );
-            const validatedLocal = localAiEnabled &&
-                localStorage.getItem('aula_local_ai_validated') === 'true';
-            return validatedKey || validatedLocal;
+            return activeKey || localAiEnabled;
         }
 
         if (/^gemini-[12]\./.test(detectedWorkingModel)) {
@@ -33087,7 +33085,7 @@ EXPLICACIONES:
             if (!hasValidatedResearchAi()) {
                 const warning = document.createElement('div');
                 warning.className = 'info-box';
-                warning.innerHTML = '<strong>API Key validada requerida</strong><p>Los Trabajos de Investigación, necesarios para acreditar la materia y completar diplomados o planes de estudio, solo pueden ser evaluados formalmente por el profesor con una API Key validada.</p>';
+                warning.innerHTML = '<strong>API Key requerida</strong><p>Los Trabajos de Investigación, necesarios para acreditar la materia y completar diplomados o planes de estudio, solo pueden ser evaluados formalmente por el profesor con una API Key configurada.</p>';
                 const guide = document.createElement('details');
                 const summary = document.createElement('summary');
                 summary.textContent = 'Cómo obtener y validar una clave gratuita';
@@ -33111,7 +33109,7 @@ EXPLICACIONES:
                 evaluate.type = 'button';
                 evaluate.className = 'btn btn-ai';
                 evaluate.textContent = '🎓 Entregar y calificar con el profesor';
-                evaluate.disabled = !linkedWorks.length || !navigator.onLine;
+                evaluate.disabled = !linkedWorks.length;
                 evaluate.addEventListener('click', () => gradeResearchWorkInternally(selector.value));
                 root.appendChild(evaluate);
             }
@@ -33382,7 +33380,26 @@ FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura real
                 if (response) response.value = result;
                 if (gradeInput) gradeInput.value = verdict.grade.toFixed(1);
                 settleResearchGrade(workId, result);
-            } catch (error) { alert(`No se pudo evaluar el trabajo: ${error.message}`); }
+            } catch (error) {
+                const root = document.getElementById('phase2-interactive-challenge');
+                if (root) {
+                    root.querySelector('.research-api-error')?.remove();
+                    const errorBox = document.createElement('div');
+                    errorBox.className = 'info-box research-api-error';
+                    const message = document.createElement('strong');
+                    message.textContent = `No se pudo evaluar el trabajo: ${error.message || String(error)}`;
+                    const configure = document.createElement('button');
+                    configure.type = 'button';
+                    configure.className = 'btn btn-cyan';
+                    configure.style.marginTop = '8px';
+                    configure.textContent = '⚙️ Configurar y validar API';
+                    configure.addEventListener('click', () => openModal('modal-api'));
+                    errorBox.append(message, document.createElement('br'), configure);
+                    root.appendChild(errorBox);
+                } else {
+                    alert(`No se pudo evaluar el trabajo: ${error.message || String(error)}`);
+                }
+            }
         }
 
         function settleResearchGrade(workId, feedback) {
