@@ -14870,6 +14870,9 @@ body.auditorium-mode>.auditorium-room {
                             title="Ocultar controles y ampliar el pizarrón">🖼️ Modo pizarrón</button>
                         <button class="b-btn" id="btn-room-ai" onclick="openModal('modal-api')"
                             title="Configurar Gemini y Groq" aria-label="Configuración de IA">⚙️ IA</button>
+                        <button class="b-btn" id="btn-room-grade-research" type="button"
+                            onclick="openResearchGradePanel()" title="Entregar y calificar el trabajo de investigación"
+                            hidden>📝 Calificar investigación</button>
                         <button class="b-btn" type="button" data-local-ai-toggle onclick="toggleLocalAiEnabled()"
                             aria-pressed="false" title="Activar o desactivar GPT4All local">🖥️ Local: OFF</button>
                         <button class="b-btn" id="btn-room-exit" onclick="exitClassroom()">🚪 Salir</button>
@@ -16938,12 +16941,14 @@ body.auditorium-mode>.auditorium-room {
                     <label for="local-ai-url" style="font-size:0.83rem; font-weight:600;">URL base de la API
                         local</label>
                     <input type="url" id="local-ai-url" value="http://localhost:4891/v1"
-                        placeholder="http://localhost:4891/v1" autocomplete="url">
+                        placeholder="http://localhost:4891/v1" autocomplete="url"
+                        onchange="invalidateLocalAiValidation()">
                     <label for="local-ai-model"
                         style="display:block; margin-top:8px; font-size:0.83rem; font-weight:600;">Modelo (vacío para
                         autodetectar)</label>
                     <input type="text" id="local-ai-model" value=""
-                        placeholder="Vacío para autodetectar (recomendado)" autocomplete="off">
+                        placeholder="Vacío para autodetectar (recomendado)" autocomplete="off"
+                        onchange="invalidateLocalAiValidation()">
                     <div id="local-ai-status"
                         style="font-size:0.83rem; padding:8px 10px; border-radius:8px; margin-top:8px;" role="status"
                         aria-live="polite">
@@ -22569,6 +22574,8 @@ ${objectiveHtml}
             refreshAllLessonViews();
             showTeacherAtBoard();
             speakClassroomWelcome();
+            const researchGradeButton = document.getElementById('btn-room-grade-research');
+            if (researchGradeButton) researchGradeButton.hidden = course.courseMode !== 'research';
         }
 
         function speakClassroomWelcome() {
@@ -27850,9 +27857,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const gradeButton = document.getElementById('btn-expanded-grade');
             const phaseTwoButton = document.getElementById('btn-expanded-phase2');
             const phaseThreeButton = document.getElementById('btn-expanded-phase3');
+            const researchGradeButton = document.getElementById('btn-room-grade-research');
             const phase = lesson?.activePhase || 1;
             const dynamicQuestionOpen = document.getElementById('dynamic-question-drawer')?.classList.contains('open');
             const gradeDrawerOpen = document.getElementById('grade-drawer')?.classList.contains('open');
+            if (researchGradeButton) {
+                researchGradeButton.hidden = course?.courseMode !== 'research';
+            }
             if (gradeButton) {
                 gradeButton.hidden = !lesson || phase !== 2 || course?.courseMode === 'research';
             }
@@ -29569,17 +29580,19 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         provider: item.provider,
                         key: typeof item.key === 'string' ? item.key : '',
                         model: typeof item.model === 'string' ? item.model : 'openai/gpt-oss-20b',
-                        enabled: item.enabled !== false
+                        enabled: item.enabled !== false,
+                        validated: item.validated === true,
+                        validatedAt: typeof item.validatedAt === 'string' ? item.validatedAt : ''
                     }));
             } else {
-                if (savedApiKey) savedAiKeys.push({ id: 'legacy-gemini', provider: 'Gemini', key: savedApiKey, model: '', enabled: true });
-                if (savedGroqApiKey) savedAiKeys.push({ id: 'legacy-groq', provider: 'Groq', key: savedGroqApiKey, model: savedGroqModel, enabled: true });
+                if (savedApiKey) savedAiKeys.push({ id: 'legacy-gemini', provider: 'Gemini', key: savedApiKey, model: '', enabled: true, validated: false, validatedAt: '' });
+                if (savedGroqApiKey) savedAiKeys.push({ id: 'legacy-groq', provider: 'Groq', key: savedGroqApiKey, model: savedGroqModel, enabled: true, validated: false, validatedAt: '' });
                 localStorage.setItem('aula_ai_keys', JSON.stringify(savedAiKeys));
             }
         } catch (error) {
             console.warn('No se pudieron leer las llaves IA guardadas; se conservarán las llaves existentes.', error);
-            if (savedApiKey) savedAiKeys.push({ id: 'legacy-gemini', provider: 'Gemini', key: savedApiKey, model: '', enabled: true });
-            if (savedGroqApiKey) savedAiKeys.push({ id: 'legacy-groq', provider: 'Groq', key: savedGroqApiKey, model: savedGroqModel, enabled: true });
+            if (savedApiKey) savedAiKeys.push({ id: 'legacy-gemini', provider: 'Gemini', key: savedApiKey, model: '', enabled: true, validated: false, validatedAt: '' });
+            if (savedGroqApiKey) savedAiKeys.push({ id: 'legacy-groq', provider: 'Groq', key: savedGroqApiKey, model: savedGroqModel, enabled: true, validated: false, validatedAt: '' });
         }
         let localAiEnabled = localStorage.getItem('aula_local_ai_enabled') === 'true';
         let localAiUrl = localStorage.getItem('aula_local_ai_url') || 'http://localhost:4891/v1';
@@ -29593,6 +29606,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function getActiveAiKeys() {
             return savedAiKeys.filter(item => item.enabled && item.key.trim());
+        }
+
+        function hasValidatedResearchAi() {
+            const validatedKey = savedAiKeys.some(item =>
+                item.enabled && item.key.trim() && item.validated === true
+            );
+            const validatedLocal = localAiEnabled &&
+                localStorage.getItem('aula_local_ai_validated') === 'true';
+            return validatedKey || validatedLocal;
         }
 
         if (/^gemini-[12]\./.test(detectedWorkingModel)) {
@@ -29643,6 +29665,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function setLocalAiEnabled(enabled) {
             localAiEnabled = enabled === true;
             localStorage.setItem('aula_local_ai_enabled', String(localAiEnabled));
+            if (!localAiEnabled) localStorage.removeItem('aula_local_ai_validated');
             const checkbox = document.getElementById('local-ai-enabled');
             if (checkbox) checkbox.checked = localAiEnabled;
             updateNetworkStatus();
@@ -31916,6 +31939,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             phase2GradeDrawerOriginalNextSibling = null;
         }
 
+        function openResearchGradePanel() {
+            const course = getActiveCourse();
+            if (!course || course.courseMode !== 'research') return;
+            switchLessonPhase(2);
+            openGradeDrawer();
+        }
+
         function openGradeDrawer() {
             hideContextualNextAction();
             document.getElementById('doubt-drawer').classList.remove('open');
@@ -33000,18 +33030,11 @@ EXPLICACIONES:
             selector.add(new Option('Selecciona tu trabajo', ''));
             const works = notebook.researchWorks || [];
             const linkedWorks = works.filter(work => work.courseId === course?.id);
-            const otherWorks = works.filter(work => work.courseId !== course?.id);
             if (linkedWorks.length) {
                 const linkedGroup = document.createElement('optgroup');
                 linkedGroup.label = 'Trabajos vinculados a esta materia';
                 linkedWorks.forEach(work => linkedGroup.appendChild(new Option(work.title || 'Sin título', work.id)));
                 selector.appendChild(linkedGroup);
-            }
-            if (otherWorks.length) {
-                const otherGroup = document.createElement('optgroup');
-                otherGroup.label = 'Otros trabajos';
-                otherWorks.forEach(work => otherGroup.appendChild(new Option(work.title || 'Sin título', work.id)));
-                selector.appendChild(otherGroup);
             }
             const preferredWork = works.find(work => work.id === preferredWorkId);
             selector.value = preferredWork?.id || linkedWorks[0]?.id || '';
@@ -33028,11 +33051,14 @@ EXPLICACIONES:
             selector.addEventListener('change', updateVerdictResult);
             updateVerdictResult();
             root.appendChild(verdictResult);
-            const offline = document.createElement('p');
-            offline.textContent = navigator.onLine
-                ? 'La evaluación rigurosa de trabajos extensos o PDF con Gemini requiere conexión.'
-                : '⚠️ Sin conexión: para subir y analizar con rigor trabajos extensos o en PDF se requiere conexión a internet.';
-            root.appendChild(offline);
+
+            if (!linkedWorks.length) {
+                const empty = document.createElement('div');
+                empty.className = 'info-box';
+                empty.textContent = '📝 No tienes trabajos guardados para esta materia. Redáctalo y guárdalo primero en la Biblioteca (📝 Trabajos de Investigación).';
+                root.appendChild(empty);
+            }
+
             const topicButton = document.createElement('button');
             topicButton.type = 'button'; topicButton.className = 'btn btn-ai';
             topicButton.textContent = '✨ Proponer temas de investigación con IA';
@@ -33043,6 +33069,7 @@ EXPLICACIONES:
                     openResearchProposalInLibrary(course.id, proposal), topicButton, 'Abrir borrador en Biblioteca')
             );
             root.append(topicButton, topicSuggestions);
+
             const openLibrary = document.createElement('button');
             openLibrary.type = 'button'; openLibrary.className = 'btn';
             openLibrary.textContent = '📚 Abrir Biblioteca / terminar trabajo';
@@ -33056,36 +33083,38 @@ EXPLICACIONES:
                 setTimeout(() => clearInterval(waitForExit), 30000);
             });
             root.appendChild(openLibrary);
-            const promptButton = document.createElement('button');
-            promptButton.type = 'button'; promptButton.className = 'btn btn-amber-outline';
-            promptButton.textContent = '📋 Generar y copiar Prompt de Evaluación Académica';
-            promptButton.addEventListener('click', () => copyResearchEvaluationPrompt(selector.value, course));
-            root.appendChild(promptButton);
-            const response = document.createElement('textarea');
-            response.id = 'research-evaluation-response'; response.rows = 7;
-            response.placeholder = 'Pega aquí [DICTAMEN_INVESTIGACION_JSON] con los siete criterios, feedback y suggestions. La app calcula la nota.';
-            root.appendChild(response);
-            const gradeInput = document.createElement('input');
-            gradeInput.id = 'research-teacher-grade'; gradeInput.type = 'number';
-            gradeInput.min = '0'; gradeInput.max = '10'; gradeInput.step = '0.1';
-            gradeInput.placeholder = 'Nota calculada por la app'; gradeInput.readOnly = true;
-            gradeInput.setAttribute('aria-label', 'Nota calculada automáticamente por la app');
-            response.addEventListener('input', () => {
-                const verdict = parseResearchVerdictResponse(response.value);
-                gradeInput.value = verdict?.criteria.length === RESEARCH_EVALUATION_RUBRIC.length
-                    ? verdict.grade.toFixed(1)
-                    : '';
-            });
-            root.appendChild(gradeInput);
-            const settle = document.createElement('button');
-            settle.type = 'button'; settle.className = 'btn btn-cyan'; settle.textContent = '✅ Registrar nota calculada';
-            settle.addEventListener('click', () => settleResearchGrade(selector.value, response.value));
-            root.appendChild(settle);
-            const internal = document.createElement('button');
-            internal.type = 'button'; internal.className = 'btn btn-ai'; internal.textContent = '🤖 Evaluar texto con IA interna';
-            internal.addEventListener('click', () => gradeResearchWorkInternally(selector.value, response, gradeInput));
-            internal.disabled = !navigator.onLine;
-            root.appendChild(internal);
+
+            if (!hasValidatedResearchAi()) {
+                const warning = document.createElement('div');
+                warning.className = 'info-box';
+                warning.innerHTML = '<strong>API Key validada requerida</strong><p>Los Trabajos de Investigación, necesarios para acreditar la materia y completar diplomados o planes de estudio, solo pueden ser evaluados formalmente por el profesor con una API Key validada.</p>';
+                const guide = document.createElement('details');
+                const summary = document.createElement('summary');
+                summary.textContent = 'Cómo obtener y validar una clave gratuita';
+                const steps = document.createElement('ol');
+                ['Abre Google AI Studio en <strong>aistudio.google.com</strong> y crea una clave gratuita.', 'Copia la clave API.', 'Pega la clave en <strong>⚙️ IA</strong> y pulsa «Probar y guardar».'].forEach(text => {
+                    const li = document.createElement('li');
+                    li.innerHTML = text;
+                    steps.appendChild(li);
+                });
+                guide.append(summary, steps);
+                warning.appendChild(guide);
+                root.appendChild(warning);
+                const configure = document.createElement('button');
+                configure.type = 'button';
+                configure.className = 'btn btn-cyan';
+                configure.textContent = '⚙️ Configurar y validar API';
+                configure.addEventListener('click', () => openModal('modal-api'));
+                root.appendChild(configure);
+            } else {
+                const evaluate = document.createElement('button');
+                evaluate.type = 'button';
+                evaluate.className = 'btn btn-ai';
+                evaluate.textContent = '🎓 Entregar y calificar con el profesor';
+                evaluate.disabled = !linkedWorks.length || !navigator.onLine;
+                evaluate.addEventListener('click', () => gradeResearchWorkInternally(selector.value));
+                root.appendChild(evaluate);
+            }
         }
 
         const RESEARCH_EVALUATION_RUBRIC = [
@@ -33320,17 +33349,6 @@ Estilo del profesor (${teacher?.name || 'docente asignado'}): ${teacherStyle || 
 FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura realmente enseñadas en las clases incluidas. Ajusta profundidad y alcance al nivel, objetivos y tiempo del programa. No uses un número fijo de páginas ni premies longitud por sí misma; considera insuficiente un trabajo breve solo cuando omita componentes requeridos, evidencia o análisis apropiado al nivel. No exijas contenidos que no se hayan enseñado.`;
         }
 
-        function copyResearchEvaluationPrompt(workId, course) {
-            const work = notebook.researchWorks.find(item => item.id === workId);
-            if (!work) { alert('Selecciona un trabajo guardado en la Biblioteca.'); return; }
-            const linkedCourse = notebook.courses.find(item => item.id === work.courseId) || course;
-            const prompt = `Actúa como evaluador académico riguroso. Evalúa el trabajo "${work.title}" con la rúbrica desglosada; no inventes fuentes ni des por consultado material que no puedas verificar. Emite evidencia concreta por criterio y una calificación ponderada de 0.0 a 10.0. Adjunta y analiza el PDF del trabajo.\n\n${buildResearchEvaluationContext(work, linkedCourse)}\n\n${buildResearchVerdictFormat()}`;
-            if (navigator.clipboard?.writeText) {
-                navigator.clipboard.writeText(prompt).then(() => alert('Prompt copiado. Adjunta el PDF descargado en Gemini y pega aquí su dictamen.'))
-                    .catch(() => { window.prompt('Copia este prompt para Gemini:', prompt); });
-            } else window.prompt('Copia este prompt para Gemini:', prompt);
-        }
-
         async function gradeResearchWorkInternally(workId, response, gradeInput) {
             const work = notebook.researchWorks.find(item => item.id === workId);
             if (!work) { alert('Selecciona un trabajo guardado.'); return; }
@@ -33361,9 +33379,9 @@ FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura real
                 if (!verdict || verdict.criteria.length !== RESEARCH_EVALUATION_RUBRIC.length) {
                     throw new Error('La evaluación no incluyó un bloque [DICTAMEN_INVESTIGACION_JSON] válido con los siete criterios, score, feedback y suggestions.');
                 }
-                response.value = result;
-                gradeInput.value = verdict.grade.toFixed(1);
-                settleResearchGrade(workId, response.value);
+                if (response) response.value = result;
+                if (gradeInput) gradeInput.value = verdict.grade.toFixed(1);
+                settleResearchGrade(workId, result);
             } catch (error) { alert(`No se pudo evaluar el trabajo: ${error.message}`); }
         }
 
@@ -35687,9 +35705,16 @@ Reglas estrictas:
                 const key = card.querySelector('[data-ai-key-field="key"]');
                 const model = card.querySelector('[data-ai-key-field="model"]');
                 const enabled = card.querySelector('[data-ai-key-field="enabled"]');
-                if (provider) item.provider = provider.value;
-                if (key) item.key = key.value.trim();
-                if (model) item.model = model.value.trim() || 'openai/gpt-oss-20b';
+                const nextProvider = provider ? provider.value : item.provider;
+                const nextKey = key ? key.value.trim() : item.key;
+                const nextModel = model ? (model.value.trim() || 'openai/gpt-oss-20b') : item.model;
+                if (nextProvider !== item.provider || nextKey !== item.key || nextModel !== item.model) {
+                    item.validated = false;
+                    item.validatedAt = '';
+                }
+                item.provider = nextProvider;
+                item.key = nextKey;
+                item.model = nextModel;
                 if (enabled) item.enabled = enabled.checked;
             });
         }
@@ -35758,7 +35783,9 @@ Reglas estrictas:
                 provider: 'Gemini',
                 key: '',
                 model: 'openai/gpt-oss-20b',
-                enabled: true
+                enabled: true,
+                validated: false,
+                validatedAt: ''
             });
             persistAiKeySettings();
             renderAiKeyList();
@@ -35812,6 +35839,8 @@ Reglas estrictas:
                 showAiKeyStatus(id, 'Pega la API Key antes de guardarla.', false);
                 return;
             }
+            item.validated = false;
+            item.validatedAt = '';
             persistAiKeySettings();
             showAiKeyStatus(id, '✅ Llave guardada. Puedes probarla cuando quieras.', true);
         }
@@ -35841,12 +35870,17 @@ Reglas estrictas:
                 } else {
                     await callGroqProvider('Responde únicamente OK.', 'Hola', item.key, item.model, false);
                 }
+                item.validated = true;
+                item.validatedAt = new Date().toISOString();
                 persistAiKeySettings();
                 lastAiProvider = item.provider;
                 updateNetworkStatus();
                 renderAiKeyList();
                 showAiKeyStatus(id, `✅ ${item.provider} conectado correctamente.`, true);
             } catch (error) {
+                item.validated = false;
+                item.validatedAt = '';
+                persistAiKeySettings();
                 showAiKeyStatus(id, `❌ No se pudo probar ${item.provider}: ${error.message}`, false);
             }
         }
@@ -36030,6 +36064,12 @@ Reglas estrictas:
             return Array.isArray(userParts) && userParts.some(part => Boolean(part?.inlineData?.data));
         }
 
+        function invalidateLocalAiValidation() {
+            localStorage.removeItem('aula_local_ai_validated');
+            const status = document.getElementById('local-ai-status');
+            if (status) status.textContent = 'La configuración local cambió; vuelve a probar la conexión.';
+        }
+
         async function callLocalGPT4All(systemPrompt, userPrompt) {
             const baseUrl = normalizeLocalAiUrl(localAiUrl);
             const model = await resolveLocalAiModel(baseUrl, localAiModel);
@@ -36052,6 +36092,7 @@ Reglas estrictas:
             const modelInput = document.getElementById('local-ai-model');
             const status = document.getElementById('local-ai-status');
             const button = document.getElementById('btn-test-local-ai');
+            localStorage.removeItem('aula_local_ai_validated');
             let baseUrl;
             try {
                 baseUrl = normalizeLocalAiUrl(urlInput.value);
@@ -36067,6 +36108,11 @@ Reglas estrictas:
                 if (!model) throw new Error('GPT4All no publicó modelos en /models; escribe el identificador de un modelo.');
                 await postLocalGPT4All(baseUrl, model, 'Responde únicamente OK.', 'Hola');
                 if (!modelInput.value.trim()) modelInput.value = model;
+                localAiUrl = baseUrl;
+                localAiModel = model;
+                localStorage.setItem('aula_local_ai_url', baseUrl);
+                localStorage.setItem('aula_local_ai_model', model);
+                localStorage.setItem('aula_local_ai_validated', 'true');
                 status.textContent = `✅ GPT4All respondió correctamente con el modelo "${model}". Pulsa Guardar para conservar la configuración.`;
             } catch (error) {
                 status.textContent = formatLocalAiConnectionError(error);
@@ -43610,6 +43656,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             }
             document.getElementById('research-work-id').value = work.id;
             renderResearchWorks();
+            alert('Trabajo guardado. Para que sea evaluado por tu profesor, entra al salón de la materia y pulsa «Calificar investigación».');
             return true;
         }
 
