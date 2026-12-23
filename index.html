@@ -14377,7 +14377,8 @@ body.auditorium-mode>.auditorium-room {
                         </div>
                         <div class="advisor-actions"><button class="btn btn-ai" type="button" onclick="suggestResearchTopics(this)">✨ Generar propuestas con IA</button>
                             <button class="btn btn-cyan" type="button" onclick="saveResearchWork()">💾 Guardar progreso</button>
-                            <button class="btn btn-amber-outline" type="button" onclick="downloadResearchWorkPdf()">📄 Descargar Trabajo en PDF</button></div>
+                            <button class="btn btn-amber-outline" type="button" onclick="downloadResearchWorkPdf()">📄 Descargar Trabajo en PDF</button>
+                            <button class="btn" type="button" onclick="deleteResearchWork()">🗑️ Eliminar</button></div>
                         <div id="research-topic-suggestions" aria-live="polite"></div>
                     </div>
                 </div>
@@ -44065,7 +44066,10 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 const open = document.createElement('button');
                 open.type = 'button'; open.className = 'btn'; open.textContent = 'Abrir / editar';
                 open.addEventListener('click', () => editResearchWork(work.id));
-                row.append(label, open); list.appendChild(row);
+                const remove = document.createElement('button');
+                remove.type = 'button'; remove.className = 'btn'; remove.textContent = '🗑️ Eliminar';
+                remove.addEventListener('click', () => deleteResearchWork(work.id));
+                row.append(label, open, remove); list.appendChild(row);
             });
             if (!notebook.researchWorks.length) list.textContent = 'Aún no hay trabajos. Crea uno para comenzar.';
         }
@@ -44159,6 +44163,36 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             renderResearchWorks();
             alert('Trabajo guardado. Para que sea evaluado por tu profesor, entra al salón de la materia y pulsa «Calificar investigación».');
             return true;
+        }
+
+        function deleteResearchWork(workId) {
+            const id = String(workId || document.getElementById('research-work-id')?.value || '').trim();
+            if (!id) return;
+            const list = Array.isArray(notebook.researchWorks) ? notebook.researchWorks : [];
+            const work = list.find(w => w.id === id);
+            if (!work) return;
+            if (!confirm(`¿Eliminar el trabajo "${work.title || 'Sin título'}"? Se quitará también cualquier calificación asentada por este trabajo en la materia.`)) return;
+
+            // Limpiar calificación en la materia vinculada si este trabajo ya fue evaluado
+            if (work.courseId && work.lastVerdict) {
+                const course = (notebook.courses || []).find(c => c.id === work.courseId);
+                if (course && Array.isArray(course.evaluationPlan) && course.evaluationPlan[0] && course.evaluationPlan[0].kind === 'Final') {
+                    course.evaluationPlan[0].score = null;
+                    course.evaluationPlan[0].completedAt = null;
+                    if (typeof normalizeCourseAcademicStatus === 'function') {
+                        course.academicStatus = normalizeCourseAcademicStatus(course);
+                    }
+                }
+            }
+
+            notebook.researchWorks = list.filter(w => w.id !== id);
+            saveNotebookToBrowser(true);
+
+            const editor = document.getElementById('research-work-editor');
+            if (editor) editor.hidden = true;
+            const idInput = document.getElementById('research-work-id');
+            if (idInput) idInput.value = '';
+            renderResearchWorks();
         }
 
         function parseResearchTopicProposals(rawResponse) {
