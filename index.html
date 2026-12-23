@@ -8925,6 +8925,35 @@
             flex: 1 1 220px;
         }
 
+        #modal-research-works {
+            background: rgba(92, 58, 33, .22);
+        }
+
+        #modal-research-works .modal-card {
+            width: min(96vw, 1520px) !important;
+            height: 94vh !important;
+            max-height: 94vh !important;
+            background: #fbf7ef;
+            border: 1px solid #c9ad83;
+            color: #2c241b;
+            box-shadow: 0 18px 50px rgba(92, 58, 33, .28);
+        }
+
+        #modal-research-works .modal-header {
+            background: #f3ead8;
+            border-bottom: 2px solid #5c3a21;
+            color: #1e4d3b;
+        }
+
+        #modal-research-works .modal-body,
+        #modal-research-works .modal-footer,
+        #modal-research-works .std-select,
+        #modal-research-works input,
+        #modal-research-works label,
+        #modal-research-works summary {
+            color: #2c241b;
+        }
+
         #research-work-editor {
             display: flex;
             flex-direction: column;
@@ -8933,6 +8962,107 @@
 
         #research-work-editor[hidden] {
             display: none;
+        }
+
+        #modal-research-works .modal-body {
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        #research-work-editor {
+            min-height: 0;
+            height: 100%;
+        }
+
+        #research-editor-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            min-height: 0;
+            flex: 1;
+            gap: 12px;
+            overflow: hidden;
+        }
+
+        #modal-research-works.reader-open #research-editor-body {
+            grid-template-columns: minmax(0, 1.35fr) minmax(320px, .95fr);
+        }
+
+        #research-document {
+            min-width: 0;
+            max-width: none;
+            margin: 0 auto;
+            overflow-y: auto;
+            width: 100%;
+        }
+
+        #research-library-reader {
+            display: none;
+            min-width: 0;
+            min-height: 0;
+            border: 1px solid #c9ad83;
+            border-radius: 10px;
+            background: #fffdf8;
+            overflow: hidden;
+        }
+
+        #modal-research-works.reader-open #research-library-reader {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #research-library-reader-search {
+            margin: 8px;
+        }
+
+        #research-library-reader-list {
+            max-height: 150px;
+            overflow-y: auto;
+            border-top: 1px solid #eadfc9;
+            border-bottom: 1px solid #eadfc9;
+        }
+
+        .research-reader-source {
+            display: block;
+            width: 100%;
+            text-align: left;
+            border: 0;
+            border-bottom: 1px solid #eadfc9;
+            background: transparent;
+            color: #2c241b;
+            padding: 7px 10px;
+            cursor: pointer;
+        }
+
+        .research-reader-source:hover {
+            background: #f3ead8;
+        }
+
+        #research-library-reader-frame {
+            flex: 1;
+            min-height: 220px;
+            border: 0;
+            width: 100%;
+            background: #ffffff;
+        }
+
+        #research-library-reader-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 900px) {
+            #modal-research-works.reader-open #research-editor-body {
+                grid-template-columns: 1fr;
+                overflow-y: auto;
+            }
+
+            #research-library-reader {
+                max-height: 55vh;
+            }
         }
 
         .research-editor-toolbar {
@@ -8944,10 +9074,10 @@
             gap: 6px;
             flex-wrap: wrap;
             padding: 8px;
-            border: 1px solid #cbd5e1;
+            border: 1px solid #c9ad83;
             border-radius: 9px;
-            background: rgba(248, 250, 252, .97);
-            box-shadow: 0 3px 10px rgba(15, 23, 42, .12);
+            background: rgba(243, 234, 216, .98);
+            box-shadow: 0 3px 10px rgba(92, 58, 33, .12);
         }
 
         .research-editor-toolbar .btn {
@@ -8998,8 +9128,8 @@
 
         .research-rich-editor {
             min-height: 110px;
-            max-height: 420px;
-            overflow: auto;
+            height: auto;
+            overflow: visible;
             padding: 12px 14px;
             border: 1px solid #cbd5e1;
             border-radius: 9px;
@@ -9013,6 +9143,95 @@
         .research-rich-editor:focus {
             outline: 2px solid rgba(37, 99, 235, .3);
             border-color: #3b82f6;
+        }
+
+        #modal-research-works .research-document {
+            display: block;
+            width: min(820px, 100%);
+            margin: 10px auto;
+            padding: 34px 46px;
+            border: 1px solid #d8c8aa;
+            border-radius: 4px;
+            background: #ffffff;
+            box-shadow: 0 8px 24px rgba(92, 58, 33, .16);
+        }
+
+        #modal-research-works .research-document label {
+            display: block;
+            margin: 16px 0 0;
+            border: 0;
+            font-weight: 700;
+            color: #1e4d3b;
+        }
+
+        #modal-research-works .research-document .research-rich-editor {
+            min-height: 62px;
+            height: auto;
+            max-height: none;
+            margin-top: 5px;
+            overflow: visible;
+            border: 0;
+            border-radius: 0;
+            padding: 6px 2px;
+            background: #ffffff;
+            box-shadow: none;
+        }
+
+        #modal-research-works .research-document[data-research-view="apartados"] {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            padding: 18px;
+            background: #f3ead8;
+            box-shadow: none;
+        }
+
+        #modal-research-works .research-document[data-research-view="apartados"] label {
+            margin: 0;
+            padding: 12px;
+            border: 1px solid #c9ad83;
+            border-radius: 10px;
+            background: #fffdf8;
+        }
+
+        #modal-research-works .research-document[data-research-view="apartados"] .research-rich-editor {
+            min-height: 150px;
+            resize: vertical;
+            overflow: auto;
+            border: 1px solid #d8c8aa;
+            border-radius: 7px;
+            padding: 10px;
+            background: #ffffff;
+        }
+
+        #modal-research-works .research-bibliography-list {
+            max-height: 260px;
+            overflow: auto;
+            border: 1px solid #c9ad83;
+            border-radius: 8px;
+            background: #fffdf8;
+            padding: 8px;
+        }
+
+        #modal-research-works .research-bibliography-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px;
+            border-bottom: 1px solid #eadfc9;
+        }
+
+        #modal-research-works .research-bibliography-row:last-child {
+            border-bottom: 0;
+        }
+
+        #modal-research-works .research-bibliography-row label {
+            flex: 1;
+        }
+
+        #modal-research-works .research-bibliography-row .btn {
+            padding: 4px 7px;
+            font-size: .72rem;
         }
 
         .research-rich-editor:empty::before {
@@ -9043,17 +9262,6 @@
             border: 1px solid #94a3b8;
             padding: 5px 7px;
             text-align: left;
-        }
-
-        #research-drawing-canvas {
-            width: 100%;
-            max-width: 520px;
-            height: auto;
-            border: 1px solid #94a3b8;
-            border-radius: 7px;
-            background: #fff;
-            touch-action: none;
-            cursor: crosshair;
         }
 
         .research-rich-editor .offline-math,
@@ -13404,6 +13612,7 @@ body.auditorium-mode>.auditorium-room {
                 <button class="btn" type="button" onclick="logoutUser()">🚪 Cerrar sesión</button>
             </div>
         </div>
+        </div>
 
         <div class="lobby-wall-decor">
             <div class="lobby-wall-plaque">PASILLO PRINCIPAL · CLASES VIRTUALES</div>
@@ -14027,7 +14236,7 @@ body.auditorium-mode>.auditorium-room {
             </section>
         </div>
         <div class="modal-backdrop library-modal" id="modal-research-works">
-            <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="research-work-heading" style="width:min(1000px,100%);">
+            <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="research-work-heading">
                 <header class="modal-header"><h3 id="research-work-heading">📝 Trabajos de Investigación</h3>
                     <button class="btn" type="button" onclick="closeModal('modal-research-works')">✕</button></header>
                 <div class="modal-body">
@@ -14036,6 +14245,9 @@ body.auditorium-mode>.auditorium-room {
                     <div id="research-work-editor" hidden>
                         <input id="research-work-id" type="hidden">
                         <div class="research-editor-toolbar" role="toolbar" aria-label="Formato del trabajo de investigación">
+                            <button class="btn" id="research-reader-toggle" type="button" onclick="toggleResearchLibraryReader()">📚 Lector de Biblioteca</button>
+                            <span id="research-word-counter" style="margin-left:auto; font-size:.78rem; font-weight:700; color:#1e4d3b;">📝 0 palabras · 0/5 apartados</span>
+                            <button class="btn btn-cyan" id="research-view-toggle" type="button" onclick="toggleResearchEditorView()">📄 Vista unificada (Documento)</button>
                             <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="formatResearchSelection('bold')" aria-label="Negrita"><strong>B</strong></button>
                             <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="formatResearchSelection('italic')" aria-label="Cursiva"><em>I</em></button>
                             <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="formatResearchSelection('underline')" aria-label="Subrayado"><u>U</u></button>
@@ -14053,7 +14265,7 @@ body.auditorium-mode>.auditorium-room {
                             </label>
                             <button class="btn btn-cyan" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="openResearchFormulaAssistant()">∑ Insertar Fórmula</button>
                             <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="triggerResearchImagePicker()">🖼️ Imagen</button>
-                            <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="toggleResearchDrawingPanel()">✏️ Dibujar Esquema</button>
+                            <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="openResearchDrawingForInsertion()">✏️ Dibujar Esquema</button>
                             <input id="research-image-file" type="file" accept="image/*" hidden onchange="insertResearchImageFromFile(this)">
                         </div>
                         <div id="research-formula-panel" class="research-editor-panel" hidden>
@@ -14084,31 +14296,14 @@ body.auditorium-mode>.auditorium-room {
                             <div id="research-formula-preview" class="research-formula-preview" aria-live="polite"></div>
                             <button class="btn btn-cyan" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="insertResearchFormula()">Insertar en el texto</button>
                         </div>
-                        <div id="research-drawing-panel" class="research-editor-panel" hidden>
-                            <strong>Mini lienzo de dibujo / esquema</strong>
-                            <div class="research-drawing-controls">
-                                <label>Trazo
-                                    <select id="research-drawing-color" class="std-select">
-                                        <option value="#111827">Negro</option><option value="#1d4ed8">Azul</option>
-                                        <option value="#be123c">Rojo</option><option value="#15803d">Verde</option>
-                                    </select>
-                                </label>
-                                <label>Grosor <input id="research-drawing-width" type="range" min="1" max="12" value="3"></label>
-                                <button class="btn" type="button" onclick="clearResearchDrawingCanvas()">Limpiar</button>
-                                <button class="btn btn-cyan" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="insertResearchDrawing()">📌 Insertar Dibujo en el Trabajo</button>
-                            </div>
-                            <canvas id="research-drawing-canvas" width="520" height="260"
-                                aria-label="Lienzo para dibujar un esquema" onpointerdown="startResearchDrawing(event)"
-                                onpointermove="moveResearchDrawing(event)" onpointerup="stopResearchDrawing()"
-                                onpointercancel="stopResearchDrawing()"></canvas>
-                        </div>
-                        <div class="library-form-grid">
+                        <div id="research-editor-body">
+                        <div class="library-form-grid research-document" id="research-document" data-research-view="unificada">
                             <label>Título de la investigación<input id="research-work-title"></label>
                             <label>Tema / línea temática<input id="research-work-topic"></label>
-                            <label>Materia vinculada<select id="research-work-course" class="std-select"></select></label>
+                            <label>Materia vinculada<select id="research-work-course" class="std-select" onchange="syncResearchCourseLevel()"></select></label>
                             <label>Nivel / programa<select id="research-work-level" class="std-select">
-                                <option>Diplomado</option><option>TSU</option><option>Licenciatura</option>
-                                <option>Maestría</option><option>Doctorado</option><option>Investigación libre</option>
+                                <option>Diplomado</option><option>Especialización</option><option>TSU</option>
+                                <option>Licenciatura</option><option>Maestría</option><option>Doctorado</option>
                             </select></label>
                             <label class="library-full">Planteamiento del problema
                                 <div id="research-work-problem" class="research-rich-editor" contenteditable="true" data-field="problem"
@@ -14145,9 +14340,23 @@ body.auditorium-mode>.auditorium-room {
                                     onkeyup="rememberResearchEditorSelection(this)" onpaste="handleResearchEditorPaste(event, this)"
                                     ondblclick="editResearchMathNode(event)"></div>
                             </label>
-                            <label class="library-full">Bibliografía de la Biblioteca<select id="research-work-bibliography" class="std-select" multiple size="6" aria-describedby="research-work-bibliography-hint"></select>
-                                <small id="research-work-bibliography-hint">Mantén presionado Ctrl/Cmd o toca para seleccionar varias fuentes.</small>
-                            </label>
+                            <div class="library-full">
+                                <label for="research-bibliography-search">Bibliografía de la Biblioteca</label>
+                                <input id="research-bibliography-search" type="search"
+                                    placeholder="Buscar fuente por título o autor..."
+                                    oninput="filterResearchBibliography(this.value)">
+                                <div id="research-bibliography-list" class="research-bibliography-list"
+                                    aria-describedby="research-work-bibliography-hint"></div>
+                                <small id="research-work-bibliography-hint">Marca las fuentes utilizadas y pulsa 📎 Citar para insertarlas en el apartado activo.</small>
+                            </div>
+                        </div>
+                        <aside id="research-library-reader" aria-label="Lector de Biblioteca">
+                            <input id="research-library-reader-search" type="search"
+                                placeholder="Buscar en la Biblioteca..." oninput="renderResearchLibraryReader(this.value)">
+                            <div id="research-library-reader-list"></div>
+                            <iframe id="research-library-reader-frame" title="Visor PDF de Biblioteca" hidden></iframe>
+                            <div id="research-library-reader-info"></div>
+                        </aside>
                         </div>
                         <div class="advisor-actions"><button class="btn btn-ai" type="button" onclick="suggestResearchTopics(this)">✨ Generar propuestas con IA</button>
                             <button class="btn btn-cyan" type="button" onclick="saveResearchWork()">💾 Guardar progreso</button>
@@ -18680,7 +18889,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     title: String(work.title || ''),
                     topic: String(work.topic || ''),
                     courseId: String(work.courseId || ''),
-                    level: String(work.level || 'Investigación libre'),
+                    level: String(work.level && work.level !== 'Investigación libre' ? work.level : 'Diplomado'),
                     problem: String(work.problem || ''),
                     objective: String(work.objective || ''),
                     thesis: String(work.thesis || ''),
@@ -25763,7 +25972,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             textEditorPoint: null,
             previewObjectUrls: [],
             previewGeneration: 0,
-            devicePixelRatio: 1
+            devicePixelRatio: 1,
+            researchInsertion: false
         };
 
         function getClassDrawingTarget() {
@@ -25839,6 +26049,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             discardClassDrawingText();
             setClassDrawingPanelVisibility(false);
             classDrawingState.isMinimized = false;
+            classDrawingState.researchInsertion = false;
             classDrawingState.courseId = '';
             classDrawingState.lessonId = '';
             classDrawingState.resourceId = '';
@@ -27119,6 +27330,41 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         async function insertClassDrawingAsIllustration() {
+            if (classDrawingState.researchInsertion) {
+                commitClassDrawingSelection();
+                const canvas = document.getElementById('class-drawing-canvas');
+                if (!canvas) {
+                    setClassDrawingStatus('No se encontró el lienzo de dibujo.');
+                    return;
+                }
+                if (!classDrawingState.hasContent) {
+                    setClassDrawingStatus('Haz un dibujo antes de insertarlo.');
+                    return;
+                }
+                try {
+                    const blob = await getClassDrawingExportBlob(
+                        canvas,
+                        classDrawingState.background,
+                        Math.max(2, Math.min(window.devicePixelRatio || 1, 2))
+                    );
+                    const dataUrl = await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(String(reader.result || ''));
+                        reader.onerror = () => reject(reader.error || new Error('No se pudo exportar el dibujo.'));
+                        reader.readAsDataURL(blob);
+                    });
+                    insertResearchEmbeddedImage(dataUrl, 'Dibujo o esquema del trabajo');
+                    classDrawingState.researchInsertion = false;
+                    classDrawingState.dirty = false;
+                    setClassDrawingPanelVisibility(false);
+                    setClassDrawingStatus('');
+                    const insert = document.getElementById('class-drawing-insert');
+                    if (insert) insert.textContent = 'Insertar como ilustración';
+                } catch (error) {
+                    setClassDrawingStatus(`No se pudo insertar el dibujo: ${error.message}`);
+                }
+                return;
+            }
             let resource = getClassDrawingResource();
             if (!resource || classDrawingState.dirty) {
                 resource = await saveClassDrawing();
@@ -33339,12 +33585,50 @@ Usa exactamente estos siete ids: ${RESEARCH_EVALUATION_RUBRIC.map(item => item.i
             const teacherKey = TEACHERS[course?.teacherKey] ? course.teacherKey : '';
             const teacher = TEACHERS[teacherKey];
             const teacherStyle = TEACHER_TEACHING_STYLES[teacherKey] || '';
+            const markedSources = (work.bibliographyIds || [])
+                .map(id => notebook.libraryItems.find(item => item.id === id))
+                .filter(Boolean)
+                .map(item => ({
+                    title: item.title || '',
+                    author: item.author || '',
+                    year: item.year || '',
+                    doiOrUrl: item.doiOrUrl || ''
+                }));
             return `CONTEXTO CURRICULAR Y PEDAGÓGICO (úsalo para calibrar nivel y retroalimentación, no para sesgar la nota por preferencias personales):
 ${JSON.stringify(buildResearchCourseContext(course), null, 2)}
 Nivel declarado para este proyecto: ${work.level || 'no indicado'}.
 Estilo de aprendizaje para adaptar únicamente la claridad de la retroalimentación: ${student.learningStyle || 'no indicado'}; preferencias: ${student.learningPreferences || 'no indicadas'}.
 Estilo del profesor (${teacher?.name || 'docente asignado'}): ${teacherStyle || 'no indicado'}. Refleja su especialidad al orientar, pero evalúa con la misma rúbrica objetiva.
-FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura realmente enseñadas en las clases incluidas. Ajusta profundidad y alcance al nivel, objetivos y tiempo del programa. No uses un número fijo de páginas ni premies longitud por sí misma; considera insuficiente un trabajo breve solo cuando omita componentes requeridos, evidencia o análisis apropiado al nivel. No exijas contenidos que no se hayan enseñado.`;
+FUENTES MARCADAS EN LA BIBLIOGRAFÍA DEL TRABAJO:
+${JSON.stringify(markedSources, null, 2)}
+VERIFICACIÓN REAL DE FUENTES PARA EL CRITERIO "sources" (Fundamentación y fuentes verificables): verifica que cada fuente marcada esté efectivamente citada y reflejada en el desarrollo/análisis del texto. Si una fuente fue marcada pero no aparece citada ni respaldada por el contenido, identifica explícitamente "referencias no integradas" y descuenta puntos en este criterio. No des por verificadas fuentes que no aparecen en el trabajo ni uses fuentes ajenas al trabajo como respaldo inventado.
+FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura realmente enseñadas en las clases incluidas. Ajusta profundidad y alcance al nivel, objetivos y tiempo del programa. No uses un número fijo de páginas ni premies longitud por sí misma; considera insuficiente un trabajo breve solo cuando omite componentes requeridos, evidencia o análisis apropiado al nivel. No exijas contenidos que no se hayan enseñado.`;
+        }
+
+        function validateResearchWorkForSubmission(work) {
+            const sections = [
+                ['Planteamiento del problema', 'problem'],
+                ['Objetivo', 'objective'],
+                ['Hipótesis o tesis central', 'thesis'],
+                ['Marco teórico y desarrollo', 'development'],
+                ['Conclusiones', 'conclusions']
+            ];
+            const counts = sections.map(([label, key]) => {
+                const text = researchHtmlToPlainText(work[`${key}Html`] || '') || work[key] || '';
+                return { label, count: countResearchWords(text) };
+            });
+            const incomplete = counts.filter(section => section.count < 25).map(section => section.label);
+            const total = counts.reduce((sum, section) => sum + section.count, 0);
+            if (incomplete.length || total < 250) {
+                const details = incomplete.length
+                    ? `Apartados incompletos: ${incomplete.join(', ')} (mínimo 25 palabras por apartado).`
+                    : '';
+                return {
+                    valid: false,
+                    message: `${details}${details ? ' ' : ''}El trabajo debe reunir al menos 250 palabras entre los cinco apartados (actualmente ${total}).`
+                };
+            }
+            return { valid: true, message: '', counts, total };
         }
 
         async function gradeResearchWorkInternally(workId, response, gradeInput) {
@@ -33352,6 +33636,17 @@ FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura real
             if (!work) { alert('Selecciona un trabajo guardado.'); return; }
             const course = notebook.courses.find(item => item.id === work.courseId) || getActiveCourse();
             if (!course) { alert('No se encontró la materia vinculada a este proyecto.'); return; }
+            const validation = validateResearchWorkForSubmission(work);
+            if (!validation.valid) {
+                const root = document.getElementById('phase2-interactive-challenge');
+                root?.querySelector('.research-api-error')?.remove();
+                const errorBox = document.createElement('div');
+                errorBox.className = 'info-box research-api-error';
+                errorBox.innerHTML = `<strong>Entrega incompleta</strong><p>${validation.message}</p>`;
+                if (root) root.appendChild(errorBox);
+                else alert(`Entrega incompleta\n${validation.message}`);
+                return;
+            }
             try {
                 const references = (work.bibliographyIds || [])
                     .map(id => notebook.libraryItems.find(item => item.id === id))
@@ -43017,8 +43312,6 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
         let activeResearchEditor = null;
         let researchEditorSelectionRange = null;
         let editingResearchMathNode = null;
-        let researchDrawingActive = false;
-        let researchDrawingLastPoint = null;
 
         function sanitizeResearchHtml(html) {
             const allowedTags = new Set([
@@ -43156,12 +43449,49 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
         }
 
         function initializeResearchEditor() {
-            const canvas = document.getElementById('research-drawing-canvas');
-            if (!canvas || canvas.dataset.initialized === 'true') return;
-            canvas.dataset.initialized = 'true';
-            const context = canvas.getContext('2d');
-            context.fillStyle = '#ffffff';
-            context.fillRect(0, 0, canvas.width, canvas.height);
+            document.querySelectorAll('.research-rich-editor').forEach(editor => {
+                editor.addEventListener('input', () => {
+                    editor.style.height = 'auto';
+                    updateResearchWordCounter();
+                });
+            });
+            ['research-work-title', 'research-work-topic'].forEach(id => {
+                document.getElementById(id)?.addEventListener('input', updateResearchWordCounter);
+            });
+            const formulaPanel = document.getElementById('research-formula-panel');
+            if (formulaPanel) formulaPanel.hidden = true;
+            updateResearchWordCounter();
+        }
+
+        function countResearchWords(text) {
+            const words = String(text || '')
+                .replace(/<[^>]*>/g, ' ')
+                .replace(/&nbsp;/gi, ' ')
+                .trim()
+                .match(/\S+/g);
+            return words ? words.length : 0;
+        }
+
+        function getResearchWordStats() {
+            const fields = ['problem', 'objective', 'thesis', 'development', 'conclusions'];
+            const labels = ['Planteamiento del problema', 'Objetivo', 'Hipótesis o tesis central', 'Marco teórico y desarrollo', 'Conclusiones'];
+            const sectionCounts = fields.map(key => {
+                const field = document.getElementById(`research-work-${key}`);
+                return countResearchWords(field?.innerText || researchHtmlToPlainText(field?.innerHTML || '') || '');
+            });
+            const title = document.getElementById('research-work-title')?.value || '';
+            const topic = document.getElementById('research-work-topic')?.value || '';
+            const total = sectionCounts.reduce((sum, count) => sum + count, 0)
+                + countResearchWords(title) + countResearchWords(topic);
+            const completeSections = sectionCounts.filter(count => count >= 25).length;
+            return { total, sectionCounts, labels, completeSections };
+        }
+
+        function updateResearchWordCounter() {
+            const counter = document.getElementById('research-word-counter');
+            if (!counter) return;
+            const stats = getResearchWordStats();
+            counter.textContent = `📝 ${stats.total} palabras · ${stats.completeSections}/5 apartados`;
         }
 
         function rememberResearchEditorSelection(editor = activeResearchEditor) {
@@ -43301,13 +43631,23 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             document.getElementById('research-formula-input').focus();
         }
 
-        function toggleResearchDrawingPanel() {
+        function openResearchDrawingForInsertion() {
             if (!activeResearchEditor) {
                 activeResearchEditor = document.querySelector('.research-rich-editor');
             }
-            const panel = document.getElementById('research-drawing-panel');
-            panel.hidden = !panel.hidden;
-            if (!panel.hidden) initializeResearchDrawing();
+            classDrawingState.researchInsertion = true;
+            classDrawingState.courseId = '';
+            classDrawingState.lessonId = '';
+            classDrawingState.resourceId = '';
+            classDrawingState.dirty = false;
+            classDrawingState.hasContent = false;
+            const title = document.getElementById('class-drawing-title');
+            if (title) title.textContent = 'Dibujo para Trabajo de Investigación';
+            const insert = document.getElementById('class-drawing-insert');
+            if (insert) insert.textContent = '📌 Insertar dibujo en el trabajo';
+            setClassDrawingStatus('');
+            setClassDrawingPanelVisibility(true);
+            requestAnimationFrame(resizeClassDrawingCanvas);
         }
 
         function setResearchFormulaTemplate(latex) {
@@ -43405,78 +43745,6 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             reader.readAsDataURL(file);
         }
 
-        function initializeResearchDrawing() {
-            const canvas = document.getElementById('research-drawing-canvas');
-            if (!canvas || canvas.dataset.ready === 'true') return;
-            canvas.dataset.ready = 'true';
-            clearResearchDrawingCanvas();
-        }
-
-        function getResearchDrawingPoint(event) {
-            const canvas = document.getElementById('research-drawing-canvas');
-            const rect = canvas.getBoundingClientRect();
-            return {
-                x: (event.clientX - rect.left) * canvas.width / rect.width,
-                y: (event.clientY - rect.top) * canvas.height / rect.height
-            };
-        }
-
-        function startResearchDrawing(event) {
-            const canvas = event.currentTarget;
-            const context = canvas.getContext('2d');
-            const point = getResearchDrawingPoint(event);
-            researchDrawingActive = true;
-            researchDrawingLastPoint = point;
-            canvas.setPointerCapture(event.pointerId);
-            context.beginPath();
-            context.moveTo(point.x, point.y);
-            context.strokeStyle = document.getElementById('research-drawing-color').value;
-            context.lineWidth = Number(document.getElementById('research-drawing-width').value) || 3;
-            context.lineCap = 'round';
-            context.lineJoin = 'round';
-            context.lineTo(point.x + 0.1, point.y + 0.1);
-            context.stroke();
-        }
-
-        function moveResearchDrawing(event) {
-            if (!researchDrawingActive) return;
-            const canvas = event.currentTarget;
-            const context = canvas.getContext('2d');
-            const point = getResearchDrawingPoint(event);
-            context.strokeStyle = document.getElementById('research-drawing-color').value;
-            context.lineWidth = Number(document.getElementById('research-drawing-width').value) || 3;
-            context.lineCap = 'round';
-            context.lineJoin = 'round';
-            context.beginPath();
-            context.moveTo(researchDrawingLastPoint.x, researchDrawingLastPoint.y);
-            context.lineTo(point.x, point.y);
-            context.stroke();
-            researchDrawingLastPoint = point;
-        }
-
-        function stopResearchDrawing() {
-            researchDrawingActive = false;
-            researchDrawingLastPoint = null;
-        }
-
-        function clearResearchDrawingCanvas() {
-            const canvas = document.getElementById('research-drawing-canvas');
-            if (!canvas) return;
-            const context = canvas.getContext('2d');
-            context.fillStyle = '#ffffff';
-            context.fillRect(0, 0, canvas.width, canvas.height);
-        }
-
-        function insertResearchDrawing() {
-            const canvas = document.getElementById('research-drawing-canvas');
-            if (!canvas) return;
-            try {
-                insertResearchEmbeddedImage(canvas.toDataURL('image/jpeg', 0.82), 'Dibujo o esquema del trabajo');
-                document.getElementById('research-drawing-panel').hidden = true;
-            } catch (error) {
-                alert(`No se pudo insertar el dibujo: ${error.message}`);
-            }
-        }
 
         function handleResearchEditorPaste(event, editor) {
             event.preventDefault();
@@ -43544,6 +43812,200 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             renderMathSmart(container);
         }
 
+        function syncResearchCourseLevel() {
+            const courseSelect = document.getElementById('research-work-course');
+            const levelSelect = document.getElementById('research-work-level');
+            if (!courseSelect || !levelSelect) return;
+            const courseId = courseSelect.value;
+            if (!courseId) {
+                levelSelect.disabled = true;
+                return;
+            }
+            const course = notebook.courses.find(item => item.id === courseId);
+            if (!course) return;
+            const plan = (notebook.studyPlans || []).find(item => item.id === course.studyPlanId);
+            let automaticLevel = course.level || '';
+            if (plan) {
+                const planItem = (plan.courses || []).find(item =>
+                    item.createdCourseId === course.id ||
+                    item.courseId === course.id ||
+                    item.name === course.name
+                );
+                if (planItem?.level) automaticLevel = planItem.level;
+            }
+            automaticLevel = String(automaticLevel || course.levelDetail || '').trim();
+            const formalLevelMap = [
+                [/doctorado/i, 'Doctorado'],
+                [/maestr[ií]a|posgrado/i, 'Maestría'],
+                [/especializaci[oó]n/i, 'Especialización'],
+                [/licenciatura|universidad|ingenier[ií]a/i, 'Licenciatura'],
+                [/tsu|t[eé]cnico|carrera t[eé]cnica/i, 'TSU'],
+                [/diplomado/i, 'Diplomado']
+            ];
+            const mappedLevel = formalLevelMap.find(([pattern]) => pattern.test(automaticLevel))?.[1] || '';
+            const allowed = Array.from(levelSelect.options).map(option => option.value);
+            levelSelect.value = mappedLevel && allowed.includes(mappedLevel)
+                ? mappedLevel
+                : (allowed.includes(automaticLevel) ? automaticLevel : 'Diplomado');
+            levelSelect.disabled = true;
+        }
+
+        function setResearchEditorView(view) {
+            const documentRoot = document.getElementById('research-document');
+            const toggle = document.getElementById('research-view-toggle');
+            const normalized = view === 'apartados' ? 'apartados' : 'unificada';
+            if (documentRoot) documentRoot.dataset.researchView = normalized;
+            if (toggle) {
+                toggle.textContent = normalized === 'unificada'
+                    ? '📄 Vista unificada (Documento)'
+                    : '🗂️ Vista por apartados';
+            }
+        }
+
+        function toggleResearchEditorView() {
+            const documentRoot = document.getElementById('research-document');
+            setResearchEditorView(documentRoot?.dataset.researchView === 'unificada' ? 'apartados' : 'unificada');
+        }
+
+        function getSelectedResearchBibliographyIds() {
+            return Array.from(document.querySelectorAll('#research-bibliography-list input[type="checkbox"]:checked'))
+                .map(input => input.value);
+        }
+
+        function renderResearchBibliography(selectedIds = getSelectedResearchBibliographyIds()) {
+            const list = document.getElementById('research-bibliography-list');
+            if (!list) return;
+            const selected = new Set(selectedIds);
+            list.replaceChildren();
+            (notebook.libraryItems || []).forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'research-bibliography-row';
+                row.dataset.search = `${item.title || ''} ${item.author || ''}`.toLowerCase();
+                const checkLabel = document.createElement('label');
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.value = item.id;
+                checkbox.checked = selected.has(item.id);
+                const text = document.createElement('span');
+                text.textContent = `${item.title || 'Fuente sin título'}${item.author ? ` — ${item.author}${item.year ? ` (${item.year})` : ''}` : ''}`;
+                checkLabel.append(checkbox, ' ', text);
+                const cite = document.createElement('button');
+                cite.type = 'button';
+                cite.className = 'btn';
+                cite.textContent = '📎 Citar';
+                cite.addEventListener('click', () => insertResearchCitation(item));
+                row.append(checkLabel, cite);
+                list.appendChild(row);
+            });
+        }
+
+        function filterResearchBibliography(query) {
+            const needle = String(query || '').trim().toLowerCase();
+            document.querySelectorAll('#research-bibliography-list .research-bibliography-row').forEach(row => {
+                row.hidden = Boolean(needle) && !row.dataset.search.includes(needle);
+            });
+        }
+
+        function insertResearchCitation(item) {
+            const author = String(item.author || 'Autor').split(/[;,]/)[0].trim();
+            const year = item.year ? String(item.year) : 's. f.';
+            const citation = `(${author}, ${year})`;
+            const range = restoreResearchEditorSelection();
+            if (!range) {
+                activeResearchEditor = document.querySelector('.research-rich-editor');
+                activeResearchEditor?.focus();
+                return;
+            }
+            range.deleteContents();
+            range.insertNode(document.createTextNode(citation));
+            range.collapse(false);
+            const selection = window.getSelection();
+            selection?.removeAllRanges();
+            selection?.addRange(range);
+            rememberResearchEditorSelection();
+        }
+
+        function toggleResearchLibraryReader() {
+            const modal = document.getElementById('modal-research-works');
+            if (!modal) return;
+            modal.classList.toggle('reader-open');
+            const open = modal.classList.contains('reader-open');
+            document.getElementById('research-reader-toggle')?.setAttribute('aria-expanded', String(open));
+            if (open) renderResearchLibraryReader();
+        }
+
+        function renderResearchLibraryReader(query = '') {
+            const list = document.getElementById('research-library-reader-list');
+            if (!list) return;
+            const needle = String(query || '').trim().toLowerCase();
+            list.replaceChildren();
+            (notebook.libraryItems || []).forEach(item => {
+                const haystack = `${item.title || ''} ${item.author || ''}`.toLowerCase();
+                if (needle && !haystack.includes(needle)) return;
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'research-reader-source';
+                button.textContent = `${item.title || 'Fuente sin título'}${item.author ? ` · ${item.author}` : ''}`;
+                button.addEventListener('click', () => openResearchLibraryReaderItem(item));
+                list.appendChild(button);
+            });
+        }
+
+        async function openResearchLibraryReaderItem(item) {
+            const frame = document.getElementById('research-library-reader-frame');
+            const info = document.getElementById('research-library-reader-info');
+            if (!frame || !info || !item) return;
+            info.replaceChildren();
+            frame.hidden = true;
+            frame.removeAttribute('src');
+            if (item.pdfBookId) {
+                try {
+                    const objectUrl = await ensureLibraryPdfUrl(item.pdfBookId);
+                    frame.src = objectUrl;
+                    frame.hidden = false;
+                } catch (error) {
+                    const message = document.createElement('p');
+                    message.textContent = error.message || 'No se pudo abrir el PDF local.';
+                    info.appendChild(message);
+                }
+            } else {
+                const driveUrl = getLibraryGoogleDrivePreviewUrl(item);
+                if (driveUrl) {
+                    frame.src = driveUrl;
+                    frame.hidden = false;
+                }
+            }
+            const heading = document.createElement('strong');
+            heading.textContent = item.title || 'Fuente sin título';
+            info.appendChild(heading);
+            if (item.author || item.year) {
+                const meta = document.createElement('span');
+                meta.textContent = [item.author, item.year].filter(Boolean).join(' · ');
+                info.appendChild(meta);
+            }
+            if (item.summary) {
+                const summary = document.createElement('p');
+                summary.textContent = item.summary;
+                info.appendChild(summary);
+            }
+            if (item.personalNotes) {
+                const notes = document.createElement('p');
+                notes.textContent = item.personalNotes;
+                info.appendChild(notes);
+            }
+            const cite = document.createElement('button');
+            cite.type = 'button';
+            cite.className = 'btn btn-cyan';
+            cite.textContent = '📎 Citar en el texto';
+            cite.addEventListener('click', () => {
+                const checkbox = Array.from(document.querySelectorAll('#research-bibliography-list input[type="checkbox"]'))
+                    .find(input => input.value === item.id);
+                if (checkbox) checkbox.checked = true;
+                insertResearchCitation(item);
+            });
+            info.appendChild(cite);
+        }
+
         function openResearchWorks() {
             initializeResearchEditor();
             renderResearchWorks();
@@ -43553,24 +44015,29 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
         function renderResearchWorks() {
             const list = document.getElementById('research-work-list');
             const courseSelect = document.getElementById('research-work-course');
-            const bibliography = document.getElementById('research-work-bibliography');
-            if (!list || !courseSelect || !bibliography) return;
+            if (!list || !courseSelect) return;
             const selectedCourseId = courseSelect.value;
-            const selectedBibliographyIds = new Set(
-                Array.from(bibliography.selectedOptions).map(option => option.value)
-            );
+            list.parentElement?.querySelectorAll('.research-course-notice').forEach(item => item.remove());
             list.replaceChildren();
-            courseSelect.replaceChildren(new Option('Sin materia vinculada', ''));
-            notebook.courses.forEach(course => courseSelect.add(new Option(course.name, course.id)));
-            courseSelect.value = selectedCourseId;
-            bibliography.replaceChildren();
-            notebook.libraryItems.forEach(item => {
-                const option = new Option(
-                    `${item.title}${item.author ? ` — ${item.author}` : ''}`, item.id
-                );
-                option.selected = selectedBibliographyIds.has(item.id);
-                bibliography.add(option);
-            });
+            courseSelect.replaceChildren();
+            const researchCourses = notebook.courses.filter(course => course.courseMode === 'research');
+            researchCourses.forEach(course => courseSelect.add(new Option(course.name, course.id)));
+            if (selectedCourseId &&
+                !notebook.courses.some(course => course.id === selectedCourseId && course.courseMode === 'research')) {
+                const legacyCourse = notebook.courses.find(course => course.id === selectedCourseId);
+                if (legacyCourse) courseSelect.add(new Option(`${legacyCourse.name} (registro antiguo)`, legacyCourse.id));
+            }
+            courseSelect.value = researchCourses.some(course => course.id === selectedCourseId)
+                ? selectedCourseId
+                : (researchCourses[0]?.id || '');
+            if (!researchCourses.length) {
+                const notice = document.createElement('div');
+                notice.className = 'info-box';
+                notice.classList.add('research-course-notice');
+                notice.textContent = 'Primero crea o abre una materia de investigación en tu Plan de Estudio.';
+                list.before(notice);
+            }
+            renderResearchBibliography();
             (notebook.researchWorks || []).forEach(work => {
                 const row = document.createElement('article');
                 row.className = 'plan-viewer-course';
@@ -43592,15 +44059,16 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 if (field.classList.contains('research-rich-editor')) field.replaceChildren();
                 else field.value = '';
             });
-            document.getElementById('research-work-course').value = '';
-            document.getElementById('research-work-level').value = 'Investigación libre';
-            Array.from(document.getElementById('research-work-bibliography').options).forEach(option => option.selected = false);
+            const researchCourse = notebook.courses.find(course => course.courseMode === 'research');
+            document.getElementById('research-work-course').value = researchCourse?.id || '';
+            syncResearchCourseLevel();
+            document.getElementById('research-work-level').disabled = true;
+            Array.from(document.querySelectorAll('#research-bibliography-list input[type="checkbox"]')).forEach(input => input.checked = false);
             document.getElementById('research-formula-panel').hidden = true;
-            document.getElementById('research-drawing-panel').hidden = true;
-            initializeResearchDrawing();
-            clearResearchDrawingCanvas();
             document.getElementById('research-work-editor').hidden = false;
+            setResearchEditorView('unificada');
             activeResearchEditor = document.getElementById('research-work-problem');
+            updateResearchWordCounter();
         }
 
         function editResearchWork(id) {
@@ -43621,14 +44089,12 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 }
             });
             document.getElementById('research-work-course').value = work.courseId;
-            document.getElementById('research-work-level').value = work.level;
-            Array.from(document.getElementById('research-work-bibliography').options).forEach(option =>
-                option.selected = work.bibliographyIds.includes(option.value));
+            syncResearchCourseLevel();
+            Array.from(document.querySelectorAll('#research-bibliography-list input[type="checkbox"]')).forEach(input =>
+                input.checked = (work.bibliographyIds || []).includes(input.value));
             document.getElementById('research-formula-panel').hidden = true;
-            document.getElementById('research-drawing-panel').hidden = true;
-            initializeResearchDrawing();
-            clearResearchDrawingCanvas();
             document.getElementById('research-work-editor').hidden = false;
+            setResearchEditorView('unificada');
             activeResearchEditor = document.getElementById('research-work-problem');
         }
 
@@ -43655,7 +44121,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 thesisHtml: sanitizeResearchHtml(document.getElementById('research-work-thesis').innerHTML),
                 developmentHtml: sanitizeResearchHtml(document.getElementById('research-work-development').innerHTML),
                 conclusionsHtml: sanitizeResearchHtml(document.getElementById('research-work-conclusions').innerHTML),
-                bibliographyIds: Array.from(document.getElementById('research-work-bibliography').selectedOptions).map(option => option.value),
+                bibliographyIds: getSelectedResearchBibliographyIds(),
                 ...(notebook.researchWorks.find(item => item.id === id)?.lastVerdict
                     ? { lastVerdict: notebook.researchWorks.find(item => item.id === id).lastVerdict }
                     : {}),
@@ -43841,6 +44307,16 @@ ${JSON.stringify(buildResearchCourseContext(course), null, 2)}`;
             const course = notebook.courses.find(item => item.id === work.courseId);
             const references = (work.bibliographyIds || []).map(id => notebook.libraryItems.find(item => item.id === id)).filter(Boolean)
                 .map(item => `${item.author || 'Autor no indicado'} (${item.year || 's. f.'}). ${item.title}. ${item.doiOrUrl || ''}`.trim());
+            const indexItems = [
+                { text: 'Planteamiento del problema', id: 'research-index-planteamiento-del-problema' },
+                { text: 'Objetivo', id: 'research-index-objetivo' },
+                { text: 'Hipótesis o tesis central', id: 'research-index-hipotesis-o-tesis-central' },
+                { text: 'Marco teórico y desarrollo', id: 'research-index-marco-teorico-y-desarrollo' },
+                { text: 'Conclusiones', id: 'research-index-conclusiones' }
+            ];
+            const headingToId = (heading, suffix = '') => `research-index-${String(heading).toLowerCase()
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '')}${suffix}`;
             const section = (heading, field) => {
                 const html = typeof work[`${field}Html`] === 'string' && work[`${field}Html`]
                     ? sanitizeResearchHtml(work[`${field}Html`])
@@ -43855,18 +44331,40 @@ ${JSON.stringify(buildResearchCourseContext(course), null, 2)}`;
                         .replace(/\$\$([\s\S]+?)\$\$/g, (_, latex) => offlineLatexFormat(latex, true))
                         .replace(/\$([^\$]+?)\$/g, (_, latex) => offlineLatexFormat(latex, false));
                 }
-                return `<section><h2>${escapeResearchHtml(heading)}</h2><div class="research-pdf-content">${content.innerHTML || '—'}</div></section>`;
+                content.querySelectorAll('h2,h3,h4').forEach((subheading, index) => {
+                    const text = subheading.textContent.trim();
+                    if (text) {
+                        subheading.id = headingToId(text, `-${index + 1}`);
+                        indexItems.push({ text, id: subheading.id });
+                    }
+                });
+                const sectionId = headingToId(heading);
+                return `<section id="${sectionId}"><h2>${escapeResearchHtml(heading)}</h2><div class="research-pdf-content">${content.innerHTML || '—'}</div></section>`;
             };
             const katexStylesheet = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
                 .find(link => /katex\.min\.css/i.test(link.href));
             const katexStyle = navigator.onLine && katexStylesheet
                 ? `<link rel="stylesheet" href="${escapeResearchHtml(katexStylesheet.href)}">`
                 : '';
+            const sectionsHtml =
+                section('Planteamiento del problema', 'problem') +
+                section('Objetivo', 'objective') +
+                section('Hipótesis o tesis central', 'thesis') +
+                section('Marco teórico y desarrollo', 'development') +
+                section('Conclusiones', 'conclusions');
+            indexItems.push({
+                text: 'Referencias bibliográficas',
+                id: 'research-index-references'
+            });
+            const indexHtml = indexItems.map(item =>
+                `<li><a href="#${item.id}">${escapeResearchHtml(item.text)}</a></li>`
+            ).join('');
             const popup = window.open('', '_blank');
             if (!popup) { alert('Permite ventanas emergentes para generar el documento imprimible.'); return; }
             popup.document.write(`<!doctype html><html lang="es"><meta charset="utf-8"><title>${escapeResearchHtml(work.title)}</title>${katexStyle}
                 <style>@page{size:auto;margin:22mm}body{font:12pt/1.65 Georgia,serif;color:#172033;max-width:760px;margin:50px auto}
                 header{text-align:center;border-bottom:2px solid #334155;padding:30px 0;margin-bottom:35px}h1{font-size:25pt}h2{font: bold 15pt Arial;margin-top:28px}
+                .research-index{break-before:page;page-break-before:always;padding-top:20px}.research-index ol{padding-left:24px}.research-index li{margin:7px 0}.research-index a{color:#1e4d3b;text-decoration:none}
                 .meta{color:#475569}li{margin:8px 0}.research-pdf-content img{display:block;max-width:100%;height:auto;margin:10px auto}
                 .research-pdf-content table{width:100%;border-collapse:collapse}.research-pdf-content th,.research-pdf-content td{border:1px solid #94a3b8;padding:5px 7px;text-align:left}
                 .offline-math{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-style:italic;padding:1px 4px;border-radius:4px;background:rgba(15,23,42,.06)}
@@ -43874,9 +44372,8 @@ ${JSON.stringify(buildResearchCourseContext(course), null, 2)}`;
                 <header><h1>${escapeResearchHtml(work.title)}</h1><p>${escapeResearchHtml(work.topic)}</p>
                 <p class="meta">${escapeResearchHtml(course?.name || work.level)} · ${escapeResearchHtml(work.level)}<br>
                 ${escapeResearchHtml(notebook.studentProfile.firstName || 'Estudiante')} · ${new Date().toLocaleDateString('es-MX')}</p></header>
-                ${section('Planteamiento del problema', 'problem')}${section('Objetivo', 'objective')}
-                ${section('Hipótesis o tesis central', 'thesis')}${section('Marco teórico y desarrollo', 'development')}
-                ${section('Conclusiones', 'conclusions')}<h2>Referencias bibliográficas</h2><ol>
+                <section class="research-index"><h2>Índice</h2><ol>${indexHtml}</ol></section>
+                ${sectionsHtml}<h2 id="research-index-references">Referencias bibliográficas</h2><ol>
                 ${references.map(ref => `<li>${escapeResearchHtml(ref)}</li>`).join('') || '<li>Sin referencias seleccionadas.</li>'}</ol></html>`);
             popup.document.close();
             setTimeout(() => popup.print(), 250);
