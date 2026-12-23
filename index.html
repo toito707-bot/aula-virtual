@@ -2223,11 +2223,14 @@
 
         #doubt-drawer {
             position: fixed;
-            inset: 0;
-            width: auto;
+            right: 16px;
+            bottom: 14px;
+            left: auto;
+            top: auto;
+            width: min(520px, calc(100vw - 32px));
             height: auto;
-            max-height: none;
-            border-radius: 0;
+            max-height: 55vh;
+            border-radius: 14px;
             z-index: 12000;
         }
 
@@ -37506,6 +37509,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             if (!currentDynamicQuestion) return;
             const question = currentDynamicQuestion;
             let correct = false;
+            let almostCorrect = false;
             if (question.type === 'opcion_multiple' && Array.isArray(question.options) && question.options.length >= 2) {
                 const expected = ((String(question.correct || '').match(/^([A-E])/i) || [null, question.correct || ''])[1]).toUpperCase();
                 correct = button
@@ -37521,7 +37525,26 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                     ? question.keywords
                     : (typeof question.keywords === 'string' ? question.keywords.split(/[;,]/) : []);
                 const expectedTerms = [...keywords, question.correct].map(dynamicNormalizePlain).filter(Boolean);
-                correct = dynamicAnswerMatches(answer, expectedTerms);
+                const stopwords = new Set([
+                    'el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'en', 'con', 'por', 'para',
+                    'que', 'se', 'su', 'sus', 'al', 'a', 'y', 'o', 'es', 'son', 'como', 'mas',
+                    'porque', 'cuando', 'alguien'
+                ]);
+                const normalizedAnswer = dynamicNormalizePlain(answer);
+                const answerWords = normalizedAnswer.split(' ').filter(word => word && !stopwords.has(word));
+                const expectedWords = [...new Set(expectedTerms
+                    .flatMap(term => term.split(' '))
+                    .filter(word => word && !stopwords.has(word)))];
+                const exactMatch = Boolean(normalizedAnswer)
+                    && normalizedAnswer === dynamicNormalizePlain(question.correct);
+                const matchedCount = expectedWords.filter(expectedWord => answerWords.some(answerWord =>
+                    expectedWord.slice(0, 5) === answerWord.slice(0, 5)
+                    || ((expectedWord.length >= 4 || answerWord.length >= 4)
+                        && (expectedWord.includes(answerWord) || answerWord.includes(expectedWord)))
+                )).length;
+                const matchPercentage = expectedWords.length ? matchedCount / expectedWords.length : 0;
+                correct = exactMatch || (answerWords.length >= 2 && matchPercentage >= 0.70);
+                almostCorrect = !correct && answerWords.length >= 2 && matchPercentage >= 0.40;
                 document.getElementById('dyn-short-wrap').style.display = 'none';
             }
             const feedback = personalizeDynamicText(correct ? question.feedbackOk : question.feedbackRetry);
@@ -37539,6 +37562,8 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 : String(question.correct || '').trim();
             const feedbackIntro = correct
                 ? '✅ Correcto.'
+                : almostCorrect
+                    ? `🟡 Casi. Vas por buen camino, te faltó precisar algún concepto. Respuesta esperada: ${expectedAnswer || 'revisa la explicación'}.`
                 : `❌ Incorrecto. Respuesta esperada: ${expectedAnswer || 'revisa la explicación'}.`;
             const feedbackDetail = String(feedback || '').replace(
                 /^\s*(?:(?:[✅❌]\s*)?(?:¡\s*)?(?:correcto|incorrecto)\b[.!,:;!?…-]*\s*)+/i,
