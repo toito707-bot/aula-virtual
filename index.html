@@ -13506,6 +13506,31 @@ body.auditorium-mode>.auditorium-room {
   gap: 7px;
 }
 
+.auditorium-video-search-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 7px;
+}
+
+.auditorium-video-search-context label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #334155;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.auditorium-video-search-context select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background: #fff;
+  color: #243247;
+}
+
 #auditorium-graduation-audio-remove[hidden] {
   display: none;
 }
@@ -14418,17 +14443,35 @@ body.auditorium-mode>.auditorium-room {
                 <div class="auditorium-library">
                     <div class="auditorium-library-heading">
                         <h3>🎞️ Videoteca</h3>
-                        <label>Materia
+                        <label>Filtrar videoteca por materia
                         <select id="auditorium-course-filter" class="std-select" onchange="handleAuditoriumCourseSelection()">
                                 <option value="all">Todas las materias</option>
                             </select>
                         </label>
                     </div>
                     <div class="auditorium-video-search">
-                        <label for="auditorium-video-search-query">Buscar videos educativos por materia o tema</label>
+                        <div class="auditorium-video-search-context" aria-label="Organizar la búsqueda por plan, materia y clase">
+                            <label>Plan / proyecto
+                                <select id="auditorium-search-plan" class="std-select" onchange="handleAuditoriumSearchPlanChange()">
+                                    <option value="">Selecciona un plan o proyecto</option>
+                                </select>
+                            </label>
+                            <label>Materia
+                                <select id="auditorium-search-course" class="std-select" onchange="handleAuditoriumSearchCourseChange()" disabled>
+                                    <option value="">Selecciona primero un plan</option>
+                                </select>
+                            </label>
+                            <label>Clase (opcional)
+                                <select id="auditorium-search-lesson" class="std-select" onchange="handleAuditoriumSearchLessonChange()" disabled>
+                                    <option value="">Selecciona primero una materia</option>
+                                </select>
+                            </label>
+                        </div>
+                        <label for="auditorium-video-search-query">Búsqueda (editable; puedes escribir otro tema)</label>
                         <div class="auditorium-video-search-row">
                         <input id="auditorium-video-search-query" type="search"
-                            placeholder="Ej. Matemáticas básicas y precálculo"
+                            name="auditorium_video_topic_query" autocomplete="off" autocapitalize="off" spellcheck="false"
+                            placeholder="Selecciona una clase o escribe un tema"
                             onkeydown="if (event.key === 'Enter') searchAuditoriumVideos()">
                         <button class="btn btn-cyan" type="button" onclick="searchAuditoriumVideos()">🔎 Buscar videos</button>
                         </div>
@@ -21561,6 +21604,7 @@ ${objectiveHtml}
             document.getElementById('auditorium-youtube-api-key').value =
                 localStorage.getItem('aula_youtube_data_api_key') || '';
             populateAuditoriumCourseFilter();
+            resetAuditoriumVideoSearchContext();
             renderAuditoriumVideos();
             renderAuditoriumGraduationOptions();
             loadGraduationAudio();
@@ -21612,16 +21656,102 @@ ${objectiveHtml}
             select.value = notebook.courses.some(course => course.id === selected) ? selected : 'all';
         }
 
+        function resetAuditoriumVideoSearchContext() {
+            const query = document.getElementById('auditorium-video-search-query');
+            const results = document.getElementById('auditorium-video-search-results');
+            const status = document.getElementById('auditorium-video-search-status');
+            if (query) query.value = '';
+            if (results) results.replaceChildren();
+            if (status) status.textContent = '';
+
+            const planSelect = document.getElementById('auditorium-search-plan');
+            const plans = [...(Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])]
+                .sort((a, b) => String(a.goalTopic || '').localeCompare(String(b.goalTopic || ''), 'es', { sensitivity: 'base' }));
+            const hasIndependentCourses = notebook.courses.some(course =>
+                !course.studyPlanId || !notebook.studyPlans.some(plan => plan.id === course.studyPlanId)
+            );
+            planSelect.replaceChildren(new Option('Selecciona un plan o proyecto', ''));
+            plans.forEach(plan => {
+                planSelect.add(new Option(String(plan.goalTopic || 'Plan de Estudio'), plan.id));
+            });
+            if (hasIndependentCourses) {
+                planSelect.add(new Option('Materias independientes (sin plan)', '__independent__'));
+            }
+            planSelect.disabled = plans.length === 0 && !hasIndependentCourses;
+            handleAuditoriumSearchPlanChange();
+        }
+
+        function getAuditoriumSearchCourses(planId) {
+            const validPlanIds = new Set((Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).map(plan => plan.id));
+            if (planId === '__independent__') {
+                return notebook.courses.filter(course => !course.studyPlanId || !validPlanIds.has(course.studyPlanId));
+            }
+            return notebook.courses.filter(course => course.studyPlanId === planId);
+        }
+
+        function clearAuditoriumVideoSearchResults() {
+            document.getElementById('auditorium-video-search-results').replaceChildren();
+            document.getElementById('auditorium-video-search-status').textContent = '';
+        }
+
+        function handleAuditoriumSearchPlanChange() {
+            const planId = document.getElementById('auditorium-search-plan').value;
+            const courseSelect = document.getElementById('auditorium-search-course');
+            const courses = planId ? getAuditoriumSearchCourses(planId) : [];
+            courseSelect.replaceChildren(new Option(
+                planId ? (courses.length ? 'Selecciona una materia' : 'Este plan aún no tiene materias') : 'Selecciona primero un plan',
+                ''
+            ));
+            courses
+                .slice()
+                .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
+                .forEach(course => courseSelect.add(new Option(course.name, course.id)));
+            courseSelect.disabled = courses.length === 0;
+            handleAuditoriumSearchCourseChange();
+            clearAuditoriumVideoSearchResults();
+            document.getElementById('auditorium-video-search-query').value = '';
+        }
+
+        function handleAuditoriumSearchCourseChange() {
+            const courseId = document.getElementById('auditorium-search-course').value;
+            const course = notebook.courses.find(item => item.id === courseId);
+            const lessonSelect = document.getElementById('auditorium-search-lesson');
+            const lessons = Array.isArray(course?.lessons) ? course.lessons : [];
+            lessonSelect.replaceChildren(new Option(
+                course ? (lessons.length ? 'Toda la materia (sin clase específica)' : 'Esta materia aún no tiene clases') : 'Selecciona primero una materia',
+                ''
+            ));
+            lessons.forEach(lesson => lessonSelect.add(new Option(lesson.title || 'Clase sin título', lesson.id)));
+            lessonSelect.disabled = !course || lessons.length === 0;
+            document.getElementById('auditorium-video-search-query').value = course?.name || '';
+            clearAuditoriumVideoSearchResults();
+        }
+
+        function handleAuditoriumSearchLessonChange() {
+            const course = notebook.courses.find(item =>
+                item.id === document.getElementById('auditorium-search-course').value);
+            const lessons = Array.isArray(course?.lessons) ? course.lessons : [];
+            const lesson = lessons.find(item =>
+                item.id === document.getElementById('auditorium-search-lesson').value);
+            document.getElementById('auditorium-video-search-query').value = lesson
+                ? `${course.name} ${lesson.title || ''}`.trim()
+                : (course?.name || '');
+            clearAuditoriumVideoSearchResults();
+        }
+
+        function getAuditoriumVideoSearchContext() {
+            const plan = notebook.studyPlans.find(item =>
+                item.id === document.getElementById('auditorium-search-plan').value);
+            const course = notebook.courses.find(item =>
+                item.id === document.getElementById('auditorium-search-course').value);
+            const lessons = Array.isArray(course?.lessons) ? course.lessons : [];
+            const lesson = lessons.find(item =>
+                item.id === document.getElementById('auditorium-search-lesson').value);
+            return { plan, course, lesson };
+        }
+
         function handleAuditoriumCourseSelection() {
             renderAuditoriumVideos();
-            const courseId = document.getElementById('auditorium-course-filter').value;
-            const course = notebook.courses.find(item => item.id === courseId);
-            if (!course) return;
-            document.getElementById('auditorium-video-search-query').value = course.name;
-            if (document.getElementById('auditorium-youtube-api-key').value.trim() ||
-                localStorage.getItem('aula_youtube_data_api_key')) {
-                searchAuditoriumVideos();
-            }
         }
 
         function saveAuditoriumYoutubeApiKey() {
@@ -21672,11 +21802,6 @@ ${objectiveHtml}
                 showAuditoriumYoutubeSearchFallback(status, query);
                 return;
             }
-            const courseId = document.getElementById('auditorium-course-filter').value;
-            const course = notebook.courses.find(item => item.id === courseId);
-            const searchTerm = course && !query.toLocaleLowerCase().includes(course.name.toLocaleLowerCase())
-                ? `${course.name} ${query}`
-                : query;
             const params = new URLSearchParams({
                 part: 'snippet',
                 type: 'video',
@@ -21684,7 +21809,7 @@ ${objectiveHtml}
                 maxResults: '8',
                 relevanceLanguage: 'es',
                 safeSearch: 'moderate',
-                q: searchTerm,
+                q: query,
                 key: apiKey
             });
             results.replaceChildren();
@@ -21709,10 +21834,10 @@ ${objectiveHtml}
                         )
                     }));
                 if (!videos.length) {
-                    status.textContent = `No se encontraron videos para «${searchTerm}». Prueba otra búsqueda.`;
+                        status.textContent = `No se encontraron videos para «${query}». Prueba otra búsqueda.`;
                     return;
                 }
-                status.textContent = `${videos.length} videos encontrados para «${searchTerm}».`;
+                    status.textContent = `${videos.length} videos encontrados para «${query}».`;
                 videos.forEach(video => {
                     const card = document.createElement('article');
                     card.className = 'auditorium-video-card auditorium-search-result';
@@ -21746,11 +21871,12 @@ ${objectiveHtml}
         }
 
         function saveAndProjectAuditoriumSearchResult(searchResult) {
-            const courseId = document.getElementById('auditorium-course-filter').value;
-            const course = notebook.courses.find(item => item.id === courseId);
+            const { course, lesson } = getAuditoriumVideoSearchContext();
             const url = `https://www.youtube.com/watch?v=${encodeURIComponent(searchResult.videoId)}`;
             const existing = notebook.auditoriumVideos.find(item =>
-                item.url === url && item.courseId === (course?.id || '')
+                item.url === url &&
+                item.courseId === (course?.id || '') &&
+                item.lessonId === (lesson?.id || '')
             );
             const video = existing || {
                 id: createUniqueId('auditorium_video'),
@@ -21758,8 +21884,8 @@ ${objectiveHtml}
                 url,
                 courseId: course?.id || '',
                 courseName: course?.name || '',
-                lessonId: '',
-                lessonTitle: '',
+                lessonId: lesson?.id || '',
+                lessonTitle: lesson?.title || '',
                 sourceText: '',
                 createdAt: new Date().toISOString()
             };
@@ -22068,10 +22194,18 @@ ${objectiveHtml}
         }
 
         async function copyAuditoriumRecommendationPrompt() {
-            const courseId = document.getElementById('auditorium-course-filter').value;
-            const course = notebook.courses.find(item => item.id === courseId);
+            const searchContext = getAuditoriumVideoSearchContext();
+            const searchPlanId = document.getElementById('auditorium-search-plan').value;
+            const filterCourseId = document.getElementById('auditorium-course-filter').value;
+            const course = searchContext.course ||
+                (!searchPlanId ? notebook.courses.find(item => item.id === filterCourseId) : null);
+            const plan = searchContext.plan;
+            const lesson = searchContext.lesson;
             const subject = course?.name || 'la materia seleccionada';
-            const prompt = `Recomienda 3 videos educativos de YouTube para estudiar ${subject}. Prioriza documentales o clases fiables, apropiados para el nivel de la materia. Devuelve cada sugerencia como texto plano: Video recomendado: [Título descriptivo] | [URL de YouTube o frase de búsqueda recomendada]. No inventes enlaces.`;
+            const target = lesson
+                ? `la clase "${lesson.title}" de la materia "${subject}"${plan ? `, dentro del plan/proyecto "${plan.goalTopic}"` : ''}${lesson.objective ? `. Objetivo de la clase: ${lesson.objective}` : ''}`
+                : `${subject}${plan ? `, dentro del plan/proyecto "${plan.goalTopic}"` : ''}`;
+            const prompt = `Recomienda 3 videos educativos de YouTube para reforzar ${target}. Prioriza documentales o clases fiables, apropiados para el nivel de la materia y directamente relacionados con el tema seleccionado. Devuelve cada sugerencia como texto plano: Video recomendado: [Título descriptivo] | [URL de YouTube o frase de búsqueda recomendada]. No inventes enlaces.`;
             try {
                 await navigator.clipboard.writeText(prompt);
                 alert('Prompt copiado. Pégalo en Gemini o en tu IA favorita.');
