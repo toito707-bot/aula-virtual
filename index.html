@@ -8931,6 +8931,9 @@
 
         #modal-research-works .modal-card {
             width: min(96vw, 1520px) !important;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
             height: 94vh !important;
             max-height: 94vh !important;
             background: #fbf7ef;
@@ -8945,6 +8948,16 @@
             color: #1e4d3b;
         }
 
+        #modal-research-works .info-box {
+            background: #fef3c7;
+            border: 1px solid #d97706;
+            color: #78350f;
+        }
+
+        #research-formula-panel[hidden] {
+            display: none !important;
+        }
+
         #modal-research-works .modal-body,
         #modal-research-works .modal-footer,
         #modal-research-works .std-select,
@@ -8957,6 +8970,7 @@
         #research-work-editor {
             display: flex;
             flex-direction: column;
+            flex: 1 1 auto;
             gap: 12px;
         }
 
@@ -8965,13 +8979,16 @@
         }
 
         #modal-research-works .modal-body {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            gap: 10px;
             min-height: 0;
-            overflow: hidden;
+            overflow-y: auto;
         }
 
         #research-work-editor {
             min-height: 0;
-            height: 100%;
         }
 
         #research-editor-body {
@@ -9002,7 +9019,7 @@
             border: 1px solid #c9ad83;
             border-radius: 10px;
             background: #fffdf8;
-            overflow: hidden;
+            overflow-y: auto;
         }
 
         #modal-research-works.reader-open #research-library-reader {
@@ -44008,6 +44025,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
 
         function openResearchWorks() {
             initializeResearchEditor();
+            document.getElementById('research-formula-panel').hidden = true;
             renderResearchWorks();
             openModal('modal-research-works');
         }
