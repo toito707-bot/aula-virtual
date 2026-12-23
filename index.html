@@ -22404,7 +22404,7 @@ ${objectiveHtml}
                 finish();
                 return;
             }
-            const utterance = new SpeechSynthesisUtterance(speech);
+            const utterance = new SpeechSynthesisUtterance(normalizeSpeechNumbers(speech));
             utterance.lang = 'es-MX';
             utterance.rate = 0.94;
             utterance.onstart = () => setGraduationMusicSpeechVolume(true);
@@ -29390,6 +29390,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function spanishNumberForSpeech(rawNumber) {
             let normalized = String(rawNumber).replace(/\s/g, '');
+            if (/^\d{1,3}(?:[.,]\d{3})+$/.test(normalized)) {
+                return spanishInteger(Number(normalized.replace(/[.,]/g, '')));
+            }
             const lastComma = normalized.lastIndexOf(',');
             const lastDot = normalized.lastIndexOf('.');
             let decimalSeparator = '';
@@ -29409,6 +29412,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             normalized = normalized.replace(/[.,]/g, '');
             return spanishInteger(Number(normalized));
+        }
+
+        function normalizeSpeechNumbers(text) {
+            return String(text || '').replace(
+                /\b\d{1,3}(?:(?:[.,]|\s)\d{3})+(?:[.,]\d+)?|\b\d+(?:[.,]\d+)?/g,
+                spanishNumberForSpeech
+            );
         }
 
         const CHEMICAL_COMPOUND_NAMES = {
@@ -29535,10 +29545,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
             );
             normalized = normalized.replace(/\by\s+(?=[ií]|h[ií])/gi, 'e ');
-            return normalized.replace(
-                /\b\d{1,3}(?:(?:[.,]|\s)\d{3})+(?:[.,]\d+)?|\b\d+(?:[.,]\d+)?/g,
-                spanishNumberForSpeech
-            );
+            return normalizeSpeechNumbers(normalized);
         }
 
         let activeVoiceRecognition = null;
@@ -29793,7 +29800,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const naturalB = isNaturalVoice(b) ? 1 : 0;
                     return naturalB - naturalA;
                 });
-            const utterance = new SpeechSynthesisUtterance(String(text));
+            const utterance = new SpeechSynthesisUtterance(normalizeSpeechNumbers(String(text)));
             utterance.lang = language;
             if (matchingVoices[0]) utterance.voice = matchingVoices[0];
             window.speechSynthesis.speak(utterance);
@@ -38741,7 +38748,7 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
             clearInterval(brunoMouthTimer);
             const studentName = notebook.studentProfile.firstName || 'estudiante';
             brunoLastSpokenText = String(text).replace(/\{\{?Nombre\}?\}|\[Nombre\]|\bNombre\b/g, studentName);
-            const utterance = new SpeechSynthesisUtterance(brunoLastSpokenText);
+            const utterance = new SpeechSynthesisUtterance(normalizeSpeechNumbers(brunoLastSpokenText));
             const voice = pickBrunoVoice();
             const naturalVoice = voice && (isNaturalVoice(voice) || voice.localService === false);
             utterance.lang = voice?.lang || 'es-MX';
@@ -42514,7 +42521,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
         }
 
         function createClaraUtterance(text, token) {
-            const utterance = new SpeechSynthesisUtterance(text);
+            const utterance = new SpeechSynthesisUtterance(normalizeSpeechNumbers(text));
             const availableVoices = voices.length ? voices : window.speechSynthesis.getVoices();
             const selectedVoiceName = notebook.teacherVoices?.clara;
             const selectedVoice = selectedVoiceName && selectedVoiceName !== 'auto'
