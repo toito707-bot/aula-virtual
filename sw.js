@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aula-virtual-v119';
+const CACHE_NAME = 'aula-virtual-v125';
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const ASSETS = [
   './assets/direccion-fondo.jpg',
   './assets/pizarron-corcho.png',
   './assets/auditorio-fondo.jpg',
+  './assets/graduacion.mp3',
   './assets/puerta-negra-doble.png'
 ];
 

@@ -112,6 +112,186 @@
             box-sizing: border-box;
         }
 
+        .certificate-front-sheet,
+        .certificate-back-sheet {
+            gap: 12px;
+        }
+
+        .certificate-preview-banner {
+            padding: 9px 12px;
+            border: 2px dashed #b45309;
+            border-radius: 8px;
+            background: #fff7ed;
+            color: #9a3412;
+            font-size: .86rem;
+            font-weight: 900;
+            letter-spacing: .04em;
+            text-align: center;
+        }
+
+        .certificate-diploma-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 7px;
+            width: min(100%, 520px);
+            margin: 12px auto;
+            padding: 18px;
+            border: 4px double #c49a46;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #fffdf6, #f8e9be);
+            color: #4b3828;
+            cursor: pointer;
+            box-shadow: 0 8px 20px rgba(58, 38, 13, .16);
+        }
+
+        .certificate-diploma-card:hover,
+        .certificate-diploma-card:focus-visible {
+            outline: 3px solid #2b7a99;
+            outline-offset: 3px;
+        }
+
+        .certificate-diploma-icon {
+            font-size: 2rem;
+        }
+
+        .certificate-folio {
+            margin: 8px 0;
+            color: #7c2d12;
+            font-size: .95rem;
+            font-weight: 900;
+            letter-spacing: .08em;
+            text-align: center;
+        }
+
+        .certificate-back-heading {
+            padding-bottom: 10px;
+            border-bottom: 1px solid #d6c6a9;
+            text-align: center;
+        }
+
+        .certificate-back-heading h2 {
+            margin: 5px 0;
+            color: #463629;
+            font-size: 1.2rem;
+        }
+
+        .certificate-back-heading p {
+            margin: 3px 0;
+            color: #6f5b48;
+            font-size: .9rem;
+        }
+
+        .certificate-kardex-table,
+        .plan-kardex-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: .82rem;
+        }
+
+        .certificate-kardex-table th,
+        .certificate-kardex-table td,
+        .plan-kardex-table th,
+        .plan-kardex-table td {
+            padding: 7px;
+            border: 1px solid #d6c6a9;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        .certificate-kardex-table th,
+        .plan-kardex-table th {
+            background: #f5ead5;
+            color: #4b3828;
+        }
+
+        .certificate-criteria,
+        .certificate-research {
+            padding: 10px 12px;
+            border: 1px solid #d6c6a9;
+            border-radius: 8px;
+            background: #fffdf8;
+        }
+
+        .certificate-criteria h3,
+        .certificate-research h3 {
+            margin: 0 0 6px;
+            color: #4b3828;
+            font-size: .95rem;
+        }
+
+        .certificate-criteria p,
+        .certificate-research p {
+            margin: 4px 0;
+            color: #5b4634;
+            font-size: .82rem;
+            line-height: 1.4;
+        }
+
+        .certificate-viewer-modal,
+        .plan-kardex-modal {
+            width: min(1050px, 100%);
+        }
+
+        .certificate-viewer-content .study-plan-recognition-sheet {
+            min-height: 0;
+            margin: 0 auto;
+        }
+
+        .certificate-viewer-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .certificate-viewer-content .certificate-back-sheet[hidden],
+        .certificate-viewer-content .certificate-front-sheet[hidden] {
+            display: none !important;
+        }
+
+        .plan-kardex-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 8px;
+            margin: 14px 0;
+        }
+
+        .plan-kardex-stat {
+            padding: 10px;
+            border: 1px solid #d6c6a9;
+            border-radius: 9px;
+            background: #fffdf8;
+            color: #5b4634;
+        }
+
+        .plan-kardex-stat strong {
+            display: block;
+            margin-top: 4px;
+            color: #2f4d70;
+            font-size: 1.05rem;
+        }
+
+        .plan-kardex-period {
+            margin: 16px 0 7px;
+            color: #463629;
+        }
+
+        .plan-kardex-table-wrap {
+            overflow-x: auto;
+        }
+
+        .certificate-back-sheet {
+            break-before: page;
+            page-break-before: always;
+        }
+
+        #study-plan-recognition-print .certificate-back-sheet {
+            break-before: page;
+            page-break-before: always;
+        }
+
         html {
             width: 100%;
             height: 100%;
@@ -9357,6 +9537,13 @@
             font-size: .78rem;
         }
 
+        .study-plan-room-header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 7px;
+        }
+
         .study-plan-room-heading {
             min-width: 0;
             text-align: center;
@@ -9594,6 +9781,16 @@
                 min-height: 180mm;
                 -webkit-print-color-adjust: exact;
                 print-color-adjust: exact;
+            }
+
+            .certificate-back-sheet {
+                break-before: page;
+                page-break-before: always;
+            }
+
+            #study-plan-recognition-print .certificate-back-sheet {
+                break-before: page;
+                page-break-before: always;
             }
         }
 
@@ -9971,9 +10168,11 @@
                 grid-row: 2;
             }
 
-            .study-plan-room-header > .btn:last-child {
+            .study-plan-room-header-actions {
                 grid-column: 2;
                 grid-row: 2;
+                flex-direction: column;
+                gap: 4px;
                 justify-self: end;
             }
 
@@ -10943,7 +11142,7 @@
   box-shadow: none;
 }
 
-#study-plan-room .study-plan-room-header > .btn:last-child {
+#study-plan-room .study-plan-room-header-actions > .btn:last-child {
   border: 1px solid #1b3857 !important;
   background: #244a73 !important;
   color: #fff !important;
@@ -13148,7 +13347,10 @@ body.auditorium-mode>.auditorium-room {
                     <p>PLAN DE ESTUDIO</p>
                     <h1 id="study-plan-room-title">Plan</h1>
                 </div>
-                <button class="btn btn-cyan" type="button" onclick="openLobbyPlansModal()">📚 Administrar planes</button>
+                <div class="study-plan-room-header-actions">
+                    <button class="btn" type="button" onclick="openStudyPlanKardex(activeStudyPlanRoomId)">📊 Historial / Kárdex</button>
+                    <button class="btn btn-cyan" type="button" onclick="openLobbyPlansModal()">📚 Administrar planes</button>
+                </div>
             </header>
             <div class="study-plan-room-summary" id="study-plan-room-summary"></div>
             <section id="study-plan-recognition-panel" class="study-plan-recognition-panel" aria-live="polite" hidden></section>
@@ -13903,17 +14105,17 @@ body.auditorium-mode>.auditorium-room {
                         <p>Sube una canción desde tu dispositivo. Se guarda solo en este navegador y reemplaza la música predeterminada.</p>
                         <label for="auditorium-graduation-audio-file">Elegir canción (MP3, WAV, OGG, M4A)</label>
                         <input id="auditorium-graduation-audio-file" type="file" accept="audio/*">
-                        <label for="auditorium-graduation-drive-url">O pega el enlace compartido de Google Drive</label>
+                        <label for="auditorium-graduation-audio-url">O pega un enlace directo a un archivo de audio</label>
                         <div class="auditorium-input-row">
-                            <input id="auditorium-graduation-drive-url" type="url" autocomplete="url"
-                                placeholder="https://drive.google.com/file/d/..." aria-label="Enlace compartido de audio en Google Drive">
-                            <button class="btn btn-cyan" type="button" onclick="useGraduationAudioDriveLink()">Usar enlace</button>
+                            <input id="auditorium-graduation-audio-url" type="url" autocomplete="url"
+                                placeholder="https://servidor/ceremonia.mp3" aria-label="Enlace directo a archivo de audio">
+                            <button class="btn btn-cyan" type="button" onclick="useGraduationAudioLink()">Usar enlace directo</button>
                         </div>
                         <label for="auditorium-graduation-audio-name">Nombre para mostrar (opcional)</label>
                         <input id="auditorium-graduation-audio-name" type="text" maxlength="100"
                             placeholder="Pompa y Circunstancia - Graduación">
-                        <small>En Drive, configura el archivo como «Cualquier persona con el enlace · Lector» para que pueda reproducirse.</small>
-                        <div id="auditorium-graduation-audio-status" class="backpack-status" role="status" aria-live="polite">Se usará la música predeterminada.</div>
+                        <small>Acepta enlaces directos a archivos .mp3, .ogg o .wav. Los enlaces de visualización de Google Drive no funcionan porque Drive bloquea el streaming directo en el reproductor.</small>
+                        <div id="auditorium-graduation-audio-status" class="backpack-status" role="status" aria-live="polite">Se usará assets/graduacion.mp3 como música predeterminada.</div>
                         <audio id="auditorium-graduation-audio-player" controls hidden aria-label="Reproducir canción de graduación"></audio>
                         <button class="btn" id="auditorium-graduation-audio-remove" type="button" onclick="removeGraduationAudio()" hidden>Quitar canción y usar música predeterminada</button>
                     </section>
@@ -16396,6 +16598,47 @@ body.auditorium-mode>.auditorium-room {
                 <button class="btn" type="button" onclick="closeModal('modal-lobby-plans')">Cerrar</button>
             </div>
         </div>
+
+        <div class="modal-backdrop" id="modal-certificate-viewer">
+            <section class="modal-card certificate-viewer-modal" role="dialog" aria-modal="true"
+                aria-labelledby="certificate-viewer-title">
+                <header class="modal-header">
+                    <h3 id="certificate-viewer-title">📜 Constancia de Formación Autodidacta</h3>
+                    <button class="btn" type="button" onclick="closeModal('modal-certificate-viewer')" aria-label="Cerrar">✕</button>
+                </header>
+                <div class="modal-body certificate-viewer-body">
+                    <div class="certificate-viewer-toolbar">
+                        <div class="advisor-actions" role="tablist" aria-label="Lados de la constancia">
+                            <button class="btn btn-cyan" id="certificate-viewer-front-tab" type="button"
+                                aria-pressed="true" onclick="showCertificateViewerSide('front')">📄 Frente (Constancia)</button>
+                            <button class="btn" id="certificate-viewer-back-tab" type="button"
+                                aria-pressed="false" onclick="showCertificateViewerSide('back')">📋 Reverso (Kárdex)</button>
+                        </div>
+                        <div class="advisor-actions">
+                            <button class="btn btn-cyan" id="certificate-viewer-print" type="button"
+                                onclick="printCurrentCertificateViewer()">🖨️ Imprimir / Guardar PDF</button>
+                            <button class="btn" type="button" onclick="closeModal('modal-certificate-viewer')">✕ Cerrar</button>
+                        </div>
+                    </div>
+                    <div id="certificate-viewer-content"></div>
+                </div>
+            </section>
+        </div>
+
+        <div class="modal-backdrop" id="modal-plan-kardex">
+            <section class="modal-card plan-kardex-modal" role="dialog" aria-modal="true"
+                aria-labelledby="plan-kardex-title">
+                <header class="modal-header">
+                    <h3 id="plan-kardex-title">📊 Progreso e Historial de Planes</h3>
+                    <button class="btn" type="button" onclick="closeModal('modal-plan-kardex')" aria-label="Cerrar">✕</button>
+                </header>
+                <div class="modal-body">
+                    <label for="plan-kardex-select">Plan de Estudio</label>
+                    <select id="plan-kardex-select" class="std-select" onchange="renderStudyPlanKardex(this.value)"></select>
+                    <div id="plan-kardex-content" aria-live="polite"></div>
+                </div>
+            </section>
+        </div>
     </div>
 
     <!-- MODAL C: ARMAR CLASE CON IA -->
@@ -18030,6 +18273,87 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             return createDefaultNotebook();
         }
 
+        function getStudyPlanTypeLabel(plan) {
+            const labels = {
+                estudio_personal: 'autodidacta',
+                curso: 'curso',
+                diplomado: 'diplomado',
+                especializacion: 'especialidad',
+                carrera_tecnica: 'técnico',
+                carrera: 'universitario',
+                maestria: 'posgrado'
+            };
+            return labels[plan?.structure] || 'autodidacta';
+        }
+
+        function createUniqueCertificateFolio(usedFolios = new Set()) {
+            const year = String(new Date().getFullYear());
+            for (let attempt = 0; attempt < 100; attempt += 1) {
+                const code = Math.floor(Math.random() * 1679616).toString(36).toUpperCase().padStart(4, '0');
+                const folio = `AV-AUTO-${year}-${code}`;
+                if (!usedFolios.has(folio)) return folio;
+            }
+            throw new Error('No se pudo generar un folio único para la constancia.');
+        }
+
+        function normalizeCertificateRecord(item, usedFolios, plans) {
+            const planId = String(item.planId || '');
+            const plan = plans.find(candidate => candidate.id === planId);
+            const originalFolio = String(item.folio || '').trim();
+            const validFolio = /^AV-AUTO-\d{4}-[A-Z0-9]{4}$/.test(originalFolio)
+                && !usedFolios.has(originalFolio);
+            const folio = validFolio ? originalFolio : createUniqueCertificateFolio(usedFolios);
+            usedFolios.add(folio);
+            return {
+                id: typeof item.id === 'string' && item.id ? item.id : createUniqueId('certificate'),
+                folio,
+                planId,
+                planTitle: String(item.planTitle || plan?.goalTopic || 'Plan de Estudio'),
+                planTypeLabel: String(item.planTypeLabel || getStudyPlanTypeLabel(plan)),
+                studentName: String(item.studentName || ''),
+                averageGrade: Number.isFinite(Number(item.averageGrade)) && item.averageGrade !== null && item.averageGrade !== ''
+                    ? Math.max(0, Math.min(10, Number(item.averageGrade))) : null,
+                completedCourses: Number.isFinite(Number(item.completedCourses))
+                    ? Math.max(0, Number(item.completedCourses)) : 0,
+                totalCourses: Number.isFinite(Number(item.totalCourses))
+                    ? Math.max(0, Number(item.totalCourses)) : 0,
+                completedAt: String(item.completedAt || ''),
+                createdAt: String(item.createdAt || new Date().toISOString()),
+                coursesSnapshot: (Array.isArray(item.coursesSnapshot) ? item.coursesSnapshot : [])
+                    .filter(course => course && typeof course === 'object')
+                    .map(course => ({
+                        courseId: String(course.courseId || ''),
+                        name: String(course.name || 'Materia'),
+                        period: Math.max(1, Number(course.period) || 1),
+                        periodLabel: String(course.periodLabel || ''),
+                        classesCompleted: Math.max(0, Number(course.classesCompleted) || 0),
+                        classesTotal: Math.max(0, Number(course.classesTotal) || 0),
+                        finalGrade: Number.isFinite(Number(course.finalGrade)) && course.finalGrade !== null && course.finalGrade !== ''
+                            ? Math.max(0, Math.min(10, Number(course.finalGrade))) : null,
+                        passed: course.passed === true,
+                        evaluations: (Array.isArray(course.evaluations) ? course.evaluations : [])
+                            .filter(evaluation => evaluation && typeof evaluation === 'object')
+                            .map(evaluation => ({
+                                title: String(evaluation.title || 'Evaluación'),
+                                kind: String(evaluation.kind || 'Parcial'),
+                                score: Number.isFinite(Number(evaluation.score)) && evaluation.score !== null && evaluation.score !== ''
+                                    ? Math.max(0, Math.min(10, Number(evaluation.score))) : null,
+                                completedAt: String(evaluation.completedAt || '')
+                            }))
+                    })),
+                researchWorksSnapshot: (Array.isArray(item.researchWorksSnapshot) ? item.researchWorksSnapshot : [])
+                    .filter(work => work && typeof work === 'object')
+                    .map(work => ({
+                        id: String(work.id || ''),
+                        title: String(work.title || 'Trabajo de investigación'),
+                        topic: String(work.topic || ''),
+                        courseId: String(work.courseId || ''),
+                        courseName: String(work.courseName || '')
+                    })),
+                criteriaSummary: String(item.criteriaSummary || '')
+            };
+        }
+
         function normalizeNotebookData(data) {
             data.teacherVoices = data.teacherVoices && typeof data.teacherVoices === 'object' && !Array.isArray(data.teacherVoices)
                 ? Object.fromEntries(Object.entries(data.teacherVoices)
@@ -18048,16 +18372,17 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             };
             if (!data.studentProfile || typeof data.studentProfile !== 'object') data.studentProfile = {};
             data.studyPlans = Array.isArray(data.studyPlans) ? data.studyPlans : [];
-            data.certificates = (Array.isArray(data.certificates) ? data.certificates : [])
+            const usedCertificateFolios = new Set();
+            const normalizedCertificates = (Array.isArray(data.certificates) ? data.certificates : [])
                 .filter(item => item && typeof item === 'object')
-                .map(item => ({
-                    id: typeof item.id === 'string' && item.id ? item.id : createUniqueId('certificate'),
-                    planId: String(item.planId || ''),
-                    planTitle: String(item.planTitle || 'Plan de Estudio'),
-                    studentName: String(item.studentName || ''),
-                    completedAt: String(item.completedAt || ''),
-                    createdAt: String(item.createdAt || new Date().toISOString())
-                }));
+                .map(item => normalizeCertificateRecord(item, usedCertificateFolios, data.studyPlans));
+            const seenCertificatePlans = new Set();
+            data.certificates = normalizedCertificates.filter(certificate => {
+                if (!certificate.planId) return true;
+                if (seenCertificatePlans.has(certificate.planId)) return false;
+                seenCertificatePlans.add(certificate.planId);
+                return true;
+            });
             data.auditoriumVideos = (Array.isArray(data.auditoriumVideos) ? data.auditoriumVideos : [])
                 .filter(item => item && typeof item === 'object')
                 .map(item => ({
@@ -20383,62 +20708,9 @@ ${objectiveHtml}
                 alert('No se pudo guardar la fecha de finalización. Libera espacio del navegador e inténtalo de nuevo.');
                 return;
             }
-            const completionDate = getStudyPlanCompletionDate(plan);
-            const startDate = new Date(plan.createdAt);
-            const safeStartDate = Number.isNaN(startDate.getTime()) ? completionDate : startDate;
-            const printContainer = document.getElementById('study-plan-recognition-print');
-            printContainer.replaceChildren();
-            const sheet = document.createElement('article');
-            sheet.className = 'study-plan-recognition-sheet';
-            const top = document.createElement('div');
-            const kicker = document.createElement('p');
-            kicker.className = 'study-plan-recognition-kicker';
-            kicker.textContent = 'Aula Virtual Interactiva';
-            top.appendChild(kicker);
-            const title = document.createElement('h1');
-            title.textContent = 'Reconocimiento de finalización';
-            top.appendChild(title);
-            const intro = document.createElement('p');
-            intro.textContent = 'Se reconoce que';
-            top.appendChild(intro);
-            const name = document.createElement('div');
-            name.className = 'study-plan-recognition-student';
-            name.textContent = studentName;
-            top.appendChild(name);
-            const statement = document.createElement('p');
-            statement.textContent = 'completó satisfactoriamente el Plan de Estudio:';
-            top.appendChild(statement);
-            const planTitle = document.createElement('div');
-            planTitle.className = 'study-plan-recognition-plan';
-            planTitle.textContent = plan.goalTopic || 'Plan de Estudio';
-            top.appendChild(planTitle);
-            sheet.appendChild(top);
-
-            const details = document.createElement('div');
-            details.className = 'study-plan-recognition-details';
-            [
-                `Promedio simple: ${completion.average.toFixed(2)} / 10`,
-                `${completion.courseCount} materias acreditadas`,
-                `Duración: ${getStudyPlanRecognitionDuration(safeStartDate, completionDate)}`
-            ].forEach(text => {
-                const item = document.createElement('div');
-                item.textContent = text;
-                details.appendChild(item);
-            });
-            sheet.appendChild(details);
-            const dates = document.createElement('p');
-            dates.textContent = `Inicio: ${formatStudyPlanRecognitionDate(safeStartDate)} · Finalización: ${formatStudyPlanRecognitionDate(completionDate)}`;
-            sheet.appendChild(dates);
-            const disclaimer = document.createElement('p');
-            disclaimer.className = 'study-plan-recognition-disclaimer';
-            disclaimer.textContent = 'Documento representativo de avance personal. No es un título ni certificado oficial, no acredita un grado académico o competencia profesional y no sustituye estudios reconocidos por una institución educativa.';
-            sheet.appendChild(disclaimer);
-            printContainer.appendChild(sheet);
-
-            const cleanup = () => document.body.classList.remove('printing-study-plan-recognition');
-            window.addEventListener('afterprint', cleanup, { once: true });
-            document.body.classList.add('printing-study-plan-recognition');
-            window.print();
+            const certificate = saveAuditoriumCertificate(plan, studentName);
+            if (!certificate) return;
+            printAutodidactCertificate(certificate);
         }
 
         function renderStudyPlanRoom(planId, period = activeStudyPlanPeriod) {
@@ -20688,6 +20960,10 @@ ${objectiveHtml}
         let graduationAudioDatabasePromise = null;
         let graduationAudioObjectUrl = '';
         let graduationAudioFileName = '';
+        let graduationCeremonyMusicActive = false;
+        let graduationMelodyAudioContext = null;
+        let graduationMelodyMasterGain = null;
+        let graduationMelodyCloseTimer = 0;
 
         function openGraduationAudioDatabase() {
             if (!window.indexedDB) {
@@ -20747,7 +21023,7 @@ ${objectiveHtml}
             const player = document.getElementById('auditorium-graduation-audio-player');
             const status = document.getElementById('auditorium-graduation-audio-status');
             const removeButton = document.getElementById('auditorium-graduation-audio-remove');
-            const driveUrlInput = document.getElementById('auditorium-graduation-drive-url');
+            const audioUrlInput = document.getElementById('auditorium-graduation-audio-url');
             const nameInput = document.getElementById('auditorium-graduation-audio-name');
             if (graduationAudioObjectUrl.startsWith('blob:')) URL.revokeObjectURL(graduationAudioObjectUrl);
             graduationAudioObjectUrl = '';
@@ -20758,10 +21034,29 @@ ${objectiveHtml}
             if (!record?.blob && !record?.url) {
                 player.hidden = true;
                 removeButton.hidden = true;
-                driveUrlInput.value = '';
+                audioUrlInput.value = '';
                 nameInput.value = '';
-                status.textContent = 'Se usará la música predeterminada.';
+                status.textContent = 'Se usará assets/graduacion.mp3 como música predeterminada.';
                 return;
+            }
+            if (!record.blob) {
+                let savedUrl;
+                try {
+                    savedUrl = new URL(record.url);
+                } catch (error) {
+                    savedUrl = null;
+                }
+                const extension = savedUrl?.pathname.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+                if (!savedUrl || savedUrl.protocol !== 'https:'
+                    || savedUrl.hostname.toLowerCase() === 'drive.google.com'
+                    || !['mp3', 'ogg', 'wav'].includes(extension)) {
+                    player.hidden = true;
+                    removeButton.hidden = false;
+                    audioUrlInput.value = record.shareUrl || record.url;
+                    nameInput.value = record.name || '';
+                    status.textContent = 'El enlace guardado no es un enlace directo compatible; se usará assets/graduacion.mp3. Reemplázalo o quítalo si quieres.';
+                    return;
+                }
             }
             graduationAudioObjectUrl = record.url || URL.createObjectURL(record.blob);
             graduationAudioFileName = record.name || 'Canción de graduación';
@@ -20769,7 +21064,7 @@ ${objectiveHtml}
             player.preload = 'metadata';
             player.hidden = false;
             removeButton.hidden = false;
-            driveUrlInput.value = record.shareUrl || '';
+            audioUrlInput.value = record.shareUrl || '';
             nameInput.value = record.shareUrl ? record.name : '';
             status.textContent = `Canción lista: ${graduationAudioFileName}`;
             player.load();
@@ -20798,49 +21093,43 @@ ${objectiveHtml}
             }
             try {
                 await saveGraduationAudioRecord({ id: 'current', name: file.name, type: file.type, blob: file });
-                document.getElementById('auditorium-graduation-drive-url').value = '';
+                document.getElementById('auditorium-graduation-audio-url').value = '';
                 setGraduationAudio({ name: file.name, blob: file });
             } catch (error) {
                 status.textContent = `No se pudo guardar la canción: ${error.message}`;
             }
         }
 
-        function getGraduationDriveFileId(value) {
+        async function useGraduationAudioLink() {
+            const input = document.getElementById('auditorium-graduation-audio-url');
+            const status = document.getElementById('auditorium-graduation-audio-status');
             let url;
             try {
-                url = new URL(String(value || '').trim());
-            } catch {
-                return '';
+                url = new URL(input.value.trim());
+            } catch (error) {
+                status.textContent = 'Pega un enlace HTTPS directo a un archivo .mp3, .ogg o .wav.';
+                return;
             }
-            if (url.protocol !== 'https:' || url.hostname.toLowerCase() !== 'drive.google.com') return '';
-            const pathMatch = url.pathname.match(/^\/file\/d\/([a-zA-Z0-9_-]+)/);
-            const fileId = pathMatch?.[1] || url.searchParams.get('id') || '';
-            return /^[a-zA-Z0-9_-]{10,}$/.test(fileId) ? fileId : '';
-        }
-
-        async function useGraduationAudioDriveLink() {
-            const input = document.getElementById('auditorium-graduation-drive-url');
-            const status = document.getElementById('auditorium-graduation-audio-status');
-            const shareUrl = input.value.trim();
-            const fileId = getGraduationDriveFileId(shareUrl);
-            if (!fileId) {
-                status.textContent = 'Pega un enlace HTTPS válido de un archivo de Google Drive.';
+            const extension = url.pathname.match(/\.([a-z0-9]+)$/i)?.[1]?.toLowerCase();
+            if (url.protocol !== 'https:' || url.hostname.toLowerCase() === 'drive.google.com'
+                || !['mp3', 'ogg', 'wav'].includes(extension)) {
+                status.textContent = 'Usa un enlace HTTPS directo terminado en .mp3, .ogg o .wav; los enlaces de visualización de Google Drive no son compatibles.';
                 return;
             }
             const record = {
                 id: 'current',
                 name: document.getElementById('auditorium-graduation-audio-name').value.trim()
-                    || `Audio de Drive (${fileId.slice(0, 8)}…)`,
-                type: 'audio/*',
-                shareUrl,
-                url: `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`
+                    || url.pathname.split('/').pop() || 'Canción de graduación',
+                type: `audio/${extension === 'mp3' ? 'mpeg' : extension}`,
+                shareUrl: url.href,
+                url: url.href
             };
             try {
                 await saveGraduationAudioRecord(record);
                 document.getElementById('auditorium-graduation-audio-file').value = '';
                 setGraduationAudio(record);
             } catch (error) {
-                status.textContent = `No se pudo guardar el enlace de Drive: ${error.message}`;
+                status.textContent = `No se pudo guardar el enlace de audio: ${error.message}`;
             }
         }
 
@@ -20859,9 +21148,14 @@ ${objectiveHtml}
         document.getElementById('auditorium-graduation-audio-file')
             .addEventListener('change', event => handleGraduationAudioUpload(event.target.files?.[0]));
         document.getElementById('auditorium-graduation-audio-player')
-            .addEventListener('error', () => {
-                document.getElementById('auditorium-graduation-audio-status').textContent =
-                    'No se pudo cargar el audio. Comprueba que el enlace sea público, apunte a un archivo de audio y tenga permiso de lector.';
+            .addEventListener('error', event => {
+                const status = document.getElementById('auditorium-graduation-audio-status');
+                if (graduationCeremonyMusicActive) {
+                    fallbackToGeneratedGraduationMelody('No se pudo cargar el archivo de música.');
+                    return;
+                }
+                status.textContent =
+                    'No se pudo cargar el audio. Usa un enlace HTTPS directo a un archivo .mp3, .ogg o .wav.';
             });
 
         function enterAuditoriumRoom() {
@@ -20882,9 +21176,7 @@ ${objectiveHtml}
             auditoriumCeremonyToken++;
             clearAuditoriumProjection();
             window.speechSynthesis?.cancel();
-            const graduationAudio = document.getElementById('auditorium-graduation-audio-player');
-            graduationAudio.pause();
-            graduationAudio.currentTime = 0;
+            stopGraduationCeremonyMusic();
             document.getElementById('auditorium-ceremony-stage').replaceChildren();
             document.getElementById('auditorium-ceremony-stage').hidden = true;
             document.getElementById('auditorium-graduation-scene').replaceChildren();
@@ -21424,22 +21716,58 @@ ${objectiveHtml}
             }
         }
 
-        function playGraduationMelody() {
-            const uploadedPlayer = document.getElementById('auditorium-graduation-audio-player');
-            if (uploadedPlayer && graduationAudioObjectUrl) {
-                uploadedPlayer.currentTime = 0;
-                const playback = uploadedPlayer.play();
-                if (playback && typeof playback.catch === 'function') {
-                    playback.catch(error => {
-                        document.getElementById('auditorium-graduation-audio-status').textContent =
-                            `No se pudo reproducir la canción: ${error.message}`;
-                    });
-                }
+        function setGraduationMusicSpeechVolume(isSpeaking) {
+            const player = document.getElementById('auditorium-graduation-audio-player');
+            if (player) player.volume = isSpeaking ? 0.14 : 0.32;
+            if (graduationMelodyAudioContext && graduationMelodyMasterGain) {
+                graduationMelodyMasterGain.gain.setTargetAtTime(
+                    isSpeaking ? 0.28 : 0.72,
+                    graduationMelodyAudioContext.currentTime,
+                    0.08
+                );
+            }
+        }
+
+        function stopGraduationCeremonyMusic() {
+            graduationCeremonyMusicActive = false;
+            if (graduationMelodyCloseTimer) {
+                window.clearTimeout(graduationMelodyCloseTimer);
+                graduationMelodyCloseTimer = 0;
+            }
+            const player = document.getElementById('auditorium-graduation-audio-player');
+            if (player) {
+                player.pause();
+                player.currentTime = 0;
+                player.volume = 0.32;
+            }
+            const context = graduationMelodyAudioContext;
+            graduationMelodyAudioContext = null;
+            graduationMelodyMasterGain = null;
+            if (context && context.state !== 'closed') {
+                context.close().catch(error => console.warn('No se pudo cerrar el audio de respaldo:', error));
+            }
+        }
+
+        function startGeneratedGraduationMelody() {
+            const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextConstructor) {
+                document.getElementById('auditorium-graduation-audio-status').textContent =
+                    'El archivo no pudo reproducirse y este navegador no permite la melodía de respaldo.';
                 return;
             }
-            const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
-            if (!AudioContextConstructor) return;
-            const context = new AudioContextConstructor();
+            let context;
+            try {
+                context = new AudioContextConstructor();
+            } catch (error) {
+                document.getElementById('auditorium-graduation-audio-status').textContent =
+                    `No se pudo iniciar la melodía de respaldo: ${error.message}`;
+                return;
+            }
+            graduationMelodyAudioContext = context;
+            const masterGain = context.createGain();
+            masterGain.gain.value = 0.72;
+            masterGain.connect(context.destination);
+            graduationMelodyMasterGain = masterGain;
             const base = {
                 C3: 130.81, D3: 146.83, Eb3: 155.56, F3: 174.61, G3: 196,
                 Bb3: 233.08, C4: 261.63, D4: 293.66, Eb4: 311.13, F4: 349.23,
@@ -21472,7 +21800,7 @@ ${objectiveHtml}
                 gain.gain.setValueAtTime(0.075, start + Math.max(0.04, duration - 0.12));
                 gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
                 oscillator.connect(gain);
-                gain.connect(context.destination);
+                gain.connect(masterGain);
                 oscillator.start(start);
                 oscillator.stop(start + duration + 0.02);
                 elapsed += duration * 0.86;
@@ -21488,12 +21816,51 @@ ${objectiveHtml}
                 gain.gain.exponentialRampToValueAtTime(0.11, start + 0.08);
                 gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
                 oscillator.connect(gain);
-                gain.connect(context.destination);
+                gain.connect(masterGain);
                 oscillator.start(start);
                 oscillator.stop(start + duration + 0.02);
                 bassElapsed += duration;
             });
-            window.setTimeout(() => context.close(), 18000);
+            graduationMelodyCloseTimer = window.setTimeout(() => {
+                if (graduationMelodyAudioContext === context) {
+                    graduationMelodyAudioContext = null;
+                    graduationMelodyMasterGain = null;
+                }
+                graduationMelodyCloseTimer = 0;
+                if (context.state !== 'closed') {
+                    context.close().catch(error => console.warn('No se pudo cerrar el audio de respaldo:', error));
+                }
+            }, 18000);
+        }
+
+        function fallbackToGeneratedGraduationMelody(message) {
+            if (!graduationCeremonyMusicActive || graduationMelodyAudioContext) return;
+            const status = document.getElementById('auditorium-graduation-audio-status');
+            status.textContent = `${message} Se usará la melodía de respaldo.`;
+            const player = document.getElementById('auditorium-graduation-audio-player');
+            player.pause();
+            startGeneratedGraduationMelody();
+        }
+
+        function playGraduationMelody() {
+            stopGraduationCeremonyMusic();
+            graduationCeremonyMusicActive = true;
+            const player = document.getElementById('auditorium-graduation-audio-player');
+            player.volume = 0.32;
+            player.hidden = !graduationAudioObjectUrl;
+            player.preload = 'auto';
+            player.src = graduationAudioObjectUrl || './assets/graduacion.mp3';
+            player.load();
+            try {
+                const playback = player.play();
+                if (playback && typeof playback.catch === 'function') {
+                    playback.catch(error =>
+                        fallbackToGeneratedGraduationMelody(`No se pudo reproducir ${graduationAudioObjectUrl ? graduationAudioFileName : 'assets/graduacion.mp3'} (${error.message}).`)
+                    );
+                }
+            } catch (error) {
+                fallbackToGeneratedGraduationMelody(`No se pudo reproducir el archivo de música (${error.message}).`);
+            }
         }
 
         function showAuditoriumCeremonyCharacters() {
@@ -21611,8 +21978,10 @@ ${objectiveHtml}
         }
 
         function previewAuditoriumGraduation() {
+            const selectedPlan = notebook.studyPlans.find(plan => plan.id === activeStudyPlanRoomId);
             const incompletePlan = notebook.studyPlans.find(plan => !getStudyPlanCompletionData(plan).completed);
-            beginAuditoriumGraduation(incompletePlan?.id || '', true);
+            const previewPlan = selectedPlan || incompletePlan || notebook.studyPlans[0] || null;
+            beginAuditoriumGraduation(previewPlan?.id || '', true);
         }
 
         function beginAuditoriumGraduation(planId, preview) {
@@ -21639,8 +22008,8 @@ ${objectiveHtml}
             const finish = () => {
                 if (finished || ceremonyToken !== auditoriumCeremonyToken) return;
                 finished = true;
-                if (!preview) saveAuditoriumCertificate(plan, studentName);
-                renderAuditoriumCertificate(plan, studentName, preview);
+                const certificate = preview ? null : saveAuditoriumCertificate(plan, studentName);
+                renderAuditoriumCertificate(plan, studentName, preview, certificate);
             };
             if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
                 finish();
@@ -21649,25 +22018,111 @@ ${objectiveHtml}
             const utterance = new SpeechSynthesisUtterance(speech);
             utterance.lang = 'es-MX';
             utterance.rate = 0.94;
-            utterance.onend = finish;
-            utterance.onerror = finish;
+            utterance.onstart = () => setGraduationMusicSpeechVolume(true);
+            utterance.onend = () => {
+                setGraduationMusicSpeechVolume(false);
+                finish();
+            };
+            utterance.onerror = () => {
+                setGraduationMusicSpeechVolume(false);
+                finish();
+            };
             window.speechSynthesis.speak(utterance);
         }
 
-        function saveAuditoriumCertificate(plan, studentName) {
-            const existing = notebook.certificates.find(item => item.planId === plan.id);
-            if (existing) return existing;
-            const certificate = {
-                id: createUniqueId('certificate'),
-                planId: plan.id,
-                planTitle: plan.goalTopic || 'Plan de Estudio',
-                studentName,
-                completedAt: plan.completedAt || new Date().toISOString(),
-                createdAt: new Date().toISOString()
+        function createAutodidactCertificateData(plan, studentName, existing = null) {
+            const planItems = Array.isArray(plan?.courses) ? plan.courses : [];
+            const coursesSnapshot = planItems.map(item => {
+                const course = getStudyPlanItemCourse(plan, item);
+                const progress = getStudyPlanCourseProgress(course);
+                const status = getCourseAcademicStatus(course);
+                const coursePeriod = getStudyPlanCoursePeriod(course);
+                const period = Math.max(1, Number(item.period) || coursePeriod);
+                return {
+                    courseId: course?.id || item.createdCourseId || '',
+                    name: course?.name || item.name || 'Materia',
+                    period,
+                    periodLabel: item.periodLabel || course?.studyPlanPeriodLabel
+                        || getStudyPlanPeriodLabel(plan?.structure, period),
+                    classesCompleted: progress.completed,
+                    classesTotal: progress.total,
+                    finalGrade: status.finalGrade === null || status.finalGrade === undefined
+                        ? null : Number(status.finalGrade),
+                    passed: status.passed === true,
+                    evaluations: (Array.isArray(status.evaluations) ? status.evaluations : [])
+                        .map(evaluation => ({
+                            title: evaluation.title || 'Evaluación',
+                            kind: evaluation.kind || 'Parcial',
+                            score: evaluation.score === null || evaluation.score === undefined
+                                ? null : Number(evaluation.score),
+                            completedAt: evaluation.completedAt || ''
+                        }))
+                };
+            });
+            const completion = plan ? getStudyPlanCompletionData(plan) : { completed: false, average: null };
+            const gradedCourses = coursesSnapshot.filter(course => course.finalGrade !== null);
+            const currentAverage = gradedCourses.length
+                ? gradedCourses.reduce((sum, course) => sum + course.finalGrade, 0) / gradedCourses.length
+                : null;
+            const averageGrade = completion.completed && Number.isFinite(completion.average)
+                ? completion.average : currentAverage;
+            const linkedCourseIds = new Set(coursesSnapshot.map(course => course.courseId).filter(Boolean));
+            const courseNames = new Map(coursesSnapshot.map(course => [course.courseId, course.name]));
+            const researchWorksSnapshot = (Array.isArray(notebook.researchWorks) ? notebook.researchWorks : [])
+                .filter(work => work && linkedCourseIds.has(work.courseId))
+                .map(work => ({
+                    id: String(work.id || ''),
+                    title: String(work.title || work.name || 'Trabajo de investigación'),
+                    topic: String(work.topic || work.subject || ''),
+                    courseId: String(work.courseId || ''),
+                    courseName: courseNames.get(work.courseId) || ''
+                }));
+            const completedClassCount = coursesSnapshot.reduce((sum, course) => sum + course.classesCompleted, 0);
+            const totalClassCount = coursesSnapshot.reduce((sum, course) => sum + course.classesTotal, 0);
+            const criteriaSummary = [
+                'Los hitos parciales se limitan a las unidades asignadas sin solapamiento; el hito final comprende todas las unidades.',
+                'Exámenes con hasta 2 intentos por hito y tiempo controlado según el nivel y la cantidad de preguntas.',
+                'Acreditación con calificación mínima de 6/10; el examen final puede exentarse al aprobar todos los hitos parciales, conforme a las reglas del aula.',
+                `Clases completadas: ${completedClassCount} de ${totalClassCount}.`
+            ].join(' ');
+            const usedFolios = new Set((Array.isArray(notebook.certificates) ? notebook.certificates : [])
+                .filter(certificate => certificate.id !== existing?.id)
+                .map(certificate => certificate.folio)
+                .filter(Boolean));
+            return {
+                id: existing?.id || createUniqueId('certificate'),
+                folio: existing?.folio || createUniqueCertificateFolio(usedFolios),
+                planId: String(plan?.id || existing?.planId || ''),
+                planTitle: String(plan?.goalTopic || existing?.planTitle || 'Plan de Estudio'),
+                planTypeLabel: existing?.planTypeLabel || getStudyPlanTypeLabel(plan),
+                studentName: String(studentName || existing?.studentName || ''),
+                averageGrade,
+                completedCourses: coursesSnapshot.filter(course => course.passed && course.finalGrade !== null).length,
+                totalCourses: planItems.length || Number(existing?.totalCourses) || 0,
+                completedAt: String(plan?.completedAt || existing?.completedAt || new Date().toISOString()),
+                createdAt: String(existing?.createdAt || new Date().toISOString()),
+                coursesSnapshot,
+                researchWorksSnapshot,
+                criteriaSummary
             };
-            notebook.certificates.unshift(certificate);
+        }
+
+        function saveAuditoriumCertificate(plan, studentName) {
+            if (!plan) return null;
+            const previousCertificates = notebook.certificates.slice();
+            const existing = notebook.certificates.find(item => item.planId === plan.id) || null;
+            const certificate = createAutodidactCertificateData(plan, studentName, existing);
+            notebook.certificates = notebook.certificates.filter(item =>
+                item.planId !== plan.id || item === existing
+            );
+            if (existing) {
+                const existingIndex = notebook.certificates.indexOf(existing);
+                notebook.certificates[existingIndex] = certificate;
+            } else {
+                notebook.certificates.unshift(certificate);
+            }
             if (!saveNotebookToBrowser(true)) {
-                notebook.certificates.shift();
+                notebook.certificates = previousCertificates;
                 alert('La ceremonia terminó, pero no se pudo guardar la constancia. Revisa el espacio disponible y vuelve a intentarlo.');
                 return null;
             }
@@ -21675,57 +22130,207 @@ ${objectiveHtml}
             return certificate;
         }
 
-        function renderAuditoriumCertificate(plan, studentName, preview) {
-            const panel = document.getElementById('auditorium-certificate-panel');
-            const date = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date());
-            panel.replaceChildren();
-            const title = document.createElement('h3');
-            title.textContent = preview ? 'Vista previa de ceremonia' : '🏅 Constancia de finalización';
-            const text = document.createElement('p');
-            text.textContent = `${studentName} · ${plan?.goalTopic || 'Plan de Estudio'} · ${date}`;
-            panel.append(title, text);
-            if (!preview) {
-                const button = document.createElement('button');
-                button.className = 'btn btn-cyan';
-                button.type = 'button';
-                button.textContent = '🖨️ Imprimir / Descargar';
-                button.addEventListener('click', () => printAuditoriumCertificate(plan, studentName));
-                panel.appendChild(button);
-            }
-            panel.hidden = false;
+        function buildAutodidactCertificateHTML(certData, { isPreview = false } = {}) {
+            const certificate = certData || {};
+            const safe = value => escapeHtml(String(value ?? ''));
+            const folio = safe(certificate.folio || 'SIN FOLIO');
+            const studentName = safe(certificate.studentName || 'Estudiante');
+            const planTitle = safe(certificate.planTitle || 'Plan de Estudio');
+            const planTypeLabel = safe(certificate.planTypeLabel || 'plan de estudio autodidacta');
+            const dateValue = certificate.completedAt ? new Date(certificate.completedAt) : null;
+            const completionDate = dateValue && !Number.isNaN(dateValue.getTime())
+                ? safe(formatStudyPlanRecognitionDate(dateValue)) : 'Fecha no disponible';
+            const average = certificate.averageGrade !== null && certificate.averageGrade !== undefined
+                && Number.isFinite(Number(certificate.averageGrade))
+                ? `${Number(certificate.averageGrade).toFixed(2)} / 10` : 'Sin calificación';
+            const previewBanner = isPreview
+                ? '<div class="certificate-preview-banner">VISTA PREVIA SIMULADA · SIN REGISTRO OFICIAL</div>'
+                : '';
+            const courseRows = (Array.isArray(certificate.coursesSnapshot) ? certificate.coursesSnapshot : [])
+                .map(course => `<tr>
+                    <td>${safe(course.periodLabel || `Periodo ${course.period || 1}`)}</td>
+                    <td>${safe(course.name || 'Materia')}</td>
+                    <td>${Math.max(0, Number(course.classesCompleted) || 0)} / ${Math.max(0, Number(course.classesTotal) || 0)}</td>
+                    <td>${course.finalGrade === null || course.finalGrade === undefined
+                        ? 'Sin calificación' : `${Number(course.finalGrade).toFixed(1)} / 10`}</td>
+                </tr>`).join('');
+            const researchWorks = (Array.isArray(certificate.researchWorksSnapshot)
+                ? certificate.researchWorksSnapshot : []);
+            const researchHTML = researchWorks.length
+                ? `<section class="certificate-research">
+                    <h3>Trabajos de investigación elaborados</h3>
+                    ${researchWorks.map(work => `<p><strong>${safe(work.title || 'Trabajo de investigación')}</strong>${work.topic ? ` · Tema: ${safe(work.topic)}` : ''}</p>`).join('')}
+                </section>`
+                : '';
+            return `<article class="study-plan-recognition-sheet certificate-front-sheet">
+                ${previewBanner}
+                <div>
+                    <p class="study-plan-recognition-kicker">Aula Virtual Interactiva</p>
+                    <h1>Constancia de Formación Autodidacta</h1>
+                    <p>Se hace constar que</p>
+                    <div class="study-plan-recognition-student">${studentName}</div>
+                    <p>por haber concluido satisfactoriamente el programa de estudio independiente</p>
+                    <div class="study-plan-recognition-plan">${planTitle}</div>
+                    <p>estructurado bajo el formato de un plan de tipo ${planTypeLabel}.</p>
+                </div>
+                <div class="study-plan-recognition-details">
+                    <div><strong>Promedio general</strong><br>${average}</div>
+                    <div><strong>Materias acreditadas</strong><br>${Math.max(0, Number(certificate.completedCourses) || 0)} de ${Math.max(0, Number(certificate.totalCourses) || 0)}</div>
+                    <div><strong>Fecha de conclusión</strong><br>${completionDate}</div>
+                </div>
+                <div class="certificate-folio">Folio: ${folio}</div>
+                <p class="study-plan-recognition-disclaimer">Constancia de conocimientos de carácter autodidacta y registro personal en Aula Virtual Interactiva. No equivale a título ni grado académico oficial.</p>
+            </article>
+            <article class="study-plan-recognition-sheet certificate-back-sheet">
+                ${previewBanner}
+                <header class="certificate-back-heading">
+                    <p>Folio: <strong>${folio}</strong></p>
+                    <h2>Kárdex · ${planTitle}</h2>
+                    <p>Estudiante: ${studentName}</p>
+                </header>
+                <div class="plan-kardex-table-wrap">
+                    <table class="certificate-kardex-table">
+                        <thead><tr><th>Periodo / semestre</th><th>Materia</th><th>Clases cursadas</th><th>Calificación final</th></tr></thead>
+                        <tbody>${courseRows || '<tr><td colspan="4">No hay materias en el snapshot de esta constancia.</td></tr>'}</tbody>
+                    </table>
+                </div>
+                <section class="certificate-criteria">
+                    <h3>Criterios de acreditación registrados</h3>
+                    <p>${safe(certificate.criteriaSummary || 'No se registró un resumen de criterios para esta constancia.')}</p>
+                    <p>Total de clases completadas: ${(Array.isArray(certificate.coursesSnapshot) ? certificate.coursesSnapshot : [])
+                        .reduce((sum, course) => sum + (Number(course.classesCompleted) || 0), 0)}.</p>
+                </section>
+                ${researchHTML}
+                <p class="study-plan-recognition-disclaimer">Registro personal de aprendizaje autodidacta; no equivale a título ni grado académico oficial.</p>
+            </article>`;
         }
 
-        function printAuditoriumCertificate(plan, studentName) {
+        function getCertificateViewerData(certificate) {
+            if (!certificate) return null;
+            const plan = notebook.studyPlans.find(item => item.id === certificate.planId);
+            if (!plan || (Array.isArray(certificate.coursesSnapshot) && certificate.coursesSnapshot.length)) {
+                return certificate;
+            }
+            const rebuilt = createAutodidactCertificateData(plan, certificate.studentName, certificate);
+            return {
+                ...rebuilt,
+                ...certificate,
+                folio: certificate.folio || rebuilt.folio,
+                planTitle: certificate.planTitle || rebuilt.planTitle,
+                planTypeLabel: certificate.planTypeLabel || rebuilt.planTypeLabel,
+                averageGrade: certificate.averageGrade ?? rebuilt.averageGrade,
+                completedCourses: certificate.completedCourses || rebuilt.completedCourses,
+                totalCourses: certificate.totalCourses || rebuilt.totalCourses,
+                coursesSnapshot: rebuilt.coursesSnapshot,
+                researchWorksSnapshot: certificate.researchWorksSnapshot?.length
+                    ? certificate.researchWorksSnapshot : rebuilt.researchWorksSnapshot,
+                criteriaSummary: certificate.criteriaSummary || rebuilt.criteriaSummary
+            };
+        }
+
+        let activeCertificateViewerData = null;
+        let activeCertificateViewerPreview = false;
+
+        function openCertificateViewer(certificateOrId, isPreview = false) {
+            const certificate = typeof certificateOrId === 'string'
+                ? notebook.certificates.find(item => item.id === certificateOrId) : certificateOrId;
+            const certificateData = getCertificateViewerData(certificate);
+            if (!certificateData) return;
+            activeCertificateViewerData = certificateData;
+            activeCertificateViewerPreview = isPreview;
+            const content = document.getElementById('certificate-viewer-content');
+            content.innerHTML = buildAutodidactCertificateHTML(certificateData, { isPreview });
+            content.className = 'certificate-viewer-content';
+            const printButton = document.getElementById('certificate-viewer-print');
+            printButton.disabled = isPreview;
+            printButton.title = isPreview ? 'La vista previa simulada no se puede imprimir como constancia oficial.' : '';
+            showCertificateViewerSide('front');
+            openModal('modal-certificate-viewer');
+        }
+
+        function showCertificateViewerSide(side) {
+            const content = document.getElementById('certificate-viewer-content');
+            if (!content) return;
+            const showFront = side !== 'back';
+            const front = content.querySelector('.certificate-front-sheet');
+            const back = content.querySelector('.certificate-back-sheet');
+            if (front) front.hidden = !showFront;
+            if (back) back.hidden = showFront;
+            const frontTab = document.getElementById('certificate-viewer-front-tab');
+            const backTab = document.getElementById('certificate-viewer-back-tab');
+            frontTab.setAttribute('aria-pressed', String(showFront));
+            backTab.setAttribute('aria-pressed', String(!showFront));
+            frontTab.classList.toggle('btn-cyan', showFront);
+            backTab.classList.toggle('btn-cyan', !showFront);
+        }
+
+        function printCurrentCertificateViewer() {
+            if (!activeCertificateViewerData || activeCertificateViewerPreview) return;
+            printAutodidactCertificate(activeCertificateViewerData);
+        }
+
+        function printAutodidactCertificate(certificate, isPreview = false) {
+            if (!certificate || isPreview) return;
+            const certificateData = getCertificateViewerData(certificate);
+            if (!certificateData) return;
             const container = document.getElementById('study-plan-recognition-print');
-            container.replaceChildren();
-            const sheet = document.createElement('article');
-            sheet.className = 'study-plan-recognition-sheet';
-            const kicker = document.createElement('p');
-            kicker.className = 'study-plan-recognition-kicker';
-            kicker.textContent = 'Aula Virtual Interactiva';
-            const title = document.createElement('h1');
-            title.textContent = 'Constancia de finalización';
-            const intro = document.createElement('p');
-            intro.textContent = 'Se reconoce que';
-            const name = document.createElement('div');
-            name.className = 'study-plan-recognition-student';
-            name.textContent = studentName;
-            const description = document.createElement('p');
-            description.textContent = 'completó satisfactoriamente el Plan de Estudio:';
-            const planName = document.createElement('div');
-            planName.className = 'study-plan-recognition-plan';
-            planName.textContent = plan?.goalTopic || 'Plan de Estudio';
-            const date = document.createElement('p');
-            date.textContent = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date());
-            const disclaimer = document.createElement('p');
-            disclaimer.className = 'study-plan-recognition-disclaimer';
-            disclaimer.textContent = 'Constancia personal de finalización. No es un título oficial ni acredita un grado académico reconocido por una institución educativa.';
-            sheet.append(kicker, title, intro, name, description, planName, date, disclaimer);
-            container.appendChild(sheet);
+            container.innerHTML = buildAutodidactCertificateHTML(certificateData);
             const cleanup = () => document.body.classList.remove('printing-study-plan-recognition');
             window.addEventListener('afterprint', cleanup, { once: true });
             document.body.classList.add('printing-study-plan-recognition');
             window.print();
+        }
+
+        function renderAuditoriumCertificate(plan, studentName, preview, savedCertificate = null) {
+            const panel = document.getElementById('auditorium-certificate-panel');
+            const isPreview = preview || !savedCertificate;
+            const certificate = isPreview
+                ? { ...createAutodidactCertificateData(plan, studentName), folio: 'VISTA PREVIA · SIN FOLIO' }
+                : savedCertificate;
+            panel.replaceChildren();
+            const title = document.createElement('h3');
+            title.textContent = isPreview ? 'Vista previa simulada de ceremonia' : '🏅 Ceremonia de graduación';
+            const text = document.createElement('p');
+            text.textContent = `${studentName} · ${certificate.planTitle}`;
+            const diploma = document.createElement('button');
+            diploma.className = 'certificate-diploma-card';
+            diploma.type = 'button';
+            diploma.setAttribute('aria-label', 'Abrir visor de la constancia de formación autodidacta');
+            diploma.innerHTML = '<span class="certificate-diploma-icon">🏅</span><strong>CONSTANCIA DE FORMACIÓN AUTODIDACTA</strong><span>Haz clic para consultar el frente y el reverso</span>';
+            diploma.addEventListener('click', () => openCertificateViewer(certificate, isPreview));
+            const actions = document.createElement('div');
+            actions.className = 'advisor-actions';
+            const openButton = document.createElement('button');
+            openButton.className = 'btn btn-cyan';
+            openButton.type = 'button';
+            openButton.textContent = '📜 Abrir Constancia';
+            openButton.addEventListener('click', () => openCertificateViewer(certificate, isPreview));
+            const closeButton = document.createElement('button');
+            closeButton.className = 'btn';
+            closeButton.type = 'button';
+            closeButton.textContent = '✕ Cerrar';
+            closeButton.addEventListener('click', closeAuditoriumCeremony);
+            actions.append(openButton, closeButton);
+            panel.append(title, text, diploma, actions);
+            panel.hidden = false;
+        }
+
+        function closeAuditoriumCeremony() {
+            stopGraduationCeremonyMusic();
+            document.getElementById('auditorium-certificate-panel').hidden = true;
+        }
+
+        function printAuditoriumCertificate(plan, studentName) {
+            if (!plan || !getStudyPlanCompletionData(plan).completed) {
+                alert('La constancia oficial solo está disponible al completar y acreditar el Plan de Estudio.');
+                return;
+            }
+            if (!studentName) {
+                alert('Completa tu nombre y apellidos en tu perfil antes de imprimir la constancia.');
+                return;
+            }
+            const certificate = saveAuditoriumCertificate(plan, studentName);
+            if (certificate) printAutodidactCertificate(certificate);
         }
 
         function renderStudentCertificates() {
@@ -21740,16 +22345,18 @@ ${objectiveHtml}
                 const row = document.createElement('div');
                 row.className = 'advisor-actions';
                 const label = document.createElement('span');
-                label.textContent = `${certificate.planTitle} · ${certificate.studentName}`;
+                label.textContent = `${certificate.planTitle} · ${certificate.studentName} · ${certificate.folio}`;
+                const view = document.createElement('button');
+                view.className = 'btn';
+                view.type = 'button';
+                view.textContent = '👁 Ver Frente / Reverso';
+                view.addEventListener('click', () => openCertificateViewer(certificate));
                 const print = document.createElement('button');
                 print.className = 'btn';
                 print.type = 'button';
                 print.textContent = '🖨️ Imprimir';
-                print.addEventListener('click', () => {
-                    const plan = notebook.studyPlans.find(item => item.id === certificate.planId);
-                    printAuditoriumCertificate(plan, certificate.studentName);
-                });
-                row.append(label, print);
+                print.addEventListener('click', () => printAutodidactCertificate(certificate));
+                row.append(label, view, print);
                 list.appendChild(row);
             });
         }
@@ -38668,6 +39275,104 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             };
         }
 
+        function openStudyPlanKardex(planId = '') {
+            const select = document.getElementById('plan-kardex-select');
+            const content = document.getElementById('plan-kardex-content');
+            const plans = Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [];
+            select.replaceChildren();
+            if (!plans.length) {
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'No hay Planes de Estudio guardados';
+                select.appendChild(option);
+                content.textContent = 'Crea o guarda un Plan de Estudio para consultar su progreso.';
+                openModal('modal-plan-kardex');
+                return;
+            }
+            plans.forEach(plan => {
+                const option = document.createElement('option');
+                option.value = plan.id;
+                option.textContent = plan.goalTopic || 'Plan de Estudio';
+                select.appendChild(option);
+            });
+            select.value = plans.some(plan => plan.id === planId) ? planId : plans[0].id;
+            renderStudyPlanKardex(select.value);
+            openModal('modal-plan-kardex');
+        }
+
+        function renderStudyPlanKardex(planId) {
+            const content = document.getElementById('plan-kardex-content');
+            const plan = notebook.studyPlans.find(item => item.id === planId);
+            if (!plan) {
+                content.textContent = 'Selecciona un Plan de Estudio guardado.';
+                return;
+            }
+            const items = Array.isArray(plan.courses) ? plan.courses : [];
+            const rows = items.map(item => {
+                const course = getStudyPlanItemCourse(plan, item);
+                const progress = getStudyPlanCourseProgress(course);
+                const status = getCourseAcademicStatus(course);
+                const coursePeriod = getStudyPlanCoursePeriod(course);
+                const period = Math.max(1, Number(item.period) || coursePeriod);
+                return {
+                    course,
+                    period,
+                    periodLabel: item.periodLabel || course?.studyPlanPeriodLabel
+                        || getStudyPlanPeriodLabel(plan.structure, period),
+                    name: course?.name || item.name || 'Materia',
+                    completed: progress.completed,
+                    total: progress.total,
+                    academicStatus: status,
+                    state: !course ? 'Pendiente' : status.passed ? 'Aprobada' : 'En curso'
+                };
+            });
+            const totalLessons = rows.reduce((sum, row) => sum + row.total, 0);
+            const completedLessons = rows.reduce((sum, row) => sum + row.completed, 0);
+            const approvedCourses = rows.filter(row => row.state === 'Aprobada').length;
+            const gradedRows = rows.filter(row => row.academicStatus.finalGrade !== null
+                && row.academicStatus.finalGrade !== undefined);
+            const partialAverage = gradedRows.length
+                ? gradedRows.reduce((sum, row) => sum + Number(row.academicStatus.finalGrade), 0) / gradedRows.length
+                : null;
+            const courseIds = new Set(rows.map(row => row.course?.id).filter(Boolean));
+            const researchWorks = (Array.isArray(notebook.researchWorks) ? notebook.researchWorks : [])
+                .filter(work => work && courseIds.has(work.courseId));
+            const classPercent = totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0;
+            const coursePercent = rows.length ? Math.round(approvedCourses / rows.length * 100) : 0;
+            const escape = value => escapeHtml(String(value ?? ''));
+            const periods = new Map();
+            rows.forEach(row => {
+                if (!periods.has(row.period)) periods.set(row.period, { label: row.periodLabel, rows: [] });
+                periods.get(row.period).rows.push(row);
+            });
+            const periodHTML = [...periods.entries()]
+                .sort((a, b) => a[0] - b[0])
+                .map(([period, group]) => `<section>
+                    <h4 class="plan-kardex-period">${escape(group.label || `Periodo ${period}`)}</h4>
+                    <div class="plan-kardex-table-wrap"><table class="plan-kardex-table">
+                        <thead><tr><th>Materia</th><th>Clases vistas / totales</th><th>Estado</th><th>Calificación actual</th></tr></thead>
+                        <tbody>${group.rows.map(row => `<tr>
+                            <td>${escape(row.name)}</td>
+                            <td>${row.completed} / ${row.total}</td>
+                            <td>${escape(row.state)}</td>
+                            <td>${row.academicStatus.finalGrade === null || row.academicStatus.finalGrade === undefined
+                                ? '—' : `${Number(row.academicStatus.finalGrade).toFixed(1)} / 10`}</td>
+                        </tr>`).join('')}</tbody>
+                    </table></div>
+                </section>`).join('');
+            const researchHTML = researchWorks.length
+                ? `<ul>${researchWorks.map(work => `<li><strong>${escape(work.title || work.name || 'Trabajo de investigación')}</strong>${work.topic ? ` · Tema: ${escape(work.topic)}` : ''}</li>`).join('')}</ul>`
+                : '<p>No hay trabajos de investigación vinculados a las materias de este plan.</p>';
+            content.innerHTML = `<p>${escape(plan.goalTopic || 'Plan de Estudio')} · ${escape(getStudyPlanTypeLabel(plan))}</p>
+                <div class="plan-kardex-summary">
+                    <div class="plan-kardex-stat">Avance de clases<strong>${classPercent}% · ${completedLessons} / ${totalLessons}</strong></div>
+                    <div class="plan-kardex-stat">Materias aprobadas<strong>${approvedCourses} / ${rows.length} · ${coursePercent}%</strong></div>
+                    <div class="plan-kardex-stat">Promedio parcial actual<strong>${partialAverage === null ? 'Sin calificaciones finales' : `${partialAverage.toFixed(2)} / 10`}</strong></div>
+                </div>
+                ${periodHTML || '<p>Este plan aún no tiene materias.</p>'}
+                <section><h4 class="plan-kardex-period">Trabajos de investigación vinculados (${researchWorks.length})</h4>${researchHTML}</section>`;
+        }
+
         function updateStudyPlanCompletionMetadata() {
             let changed = false;
             (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : []).forEach(plan => {
@@ -43746,6 +44451,11 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <label>Cómo te gusta aprender (opcional)<textarea id="stu-learning-preferences" rows="2" placeholder="Ej. Prefiero teoría clara con 1 solo ejemplo breve, sin demasiadas analogías; me gusta la música y la física"></textarea></label>
                                     <label>Dinamismo de las clases<select id="stu-dynamism-level" class="std-select"><option value="off">Apagado · sin pausas sorpresa</option><option value="low">Bajo · pausas ocasionales</option><option value="normal">Normal · ritmo equilibrado</option><option value="high">Alto · pausas frecuentes</option></select></label>
                                 </div><div id="advisor-profile-status" class="exam-status" aria-live="polite"></div>
+                                <section class="advisor-profile-card">
+                                    <h4>📊 Progreso e Historial de Planes</h4>
+                                    <p>Consulta materias, clases cursadas, calificaciones parciales y trabajos vinculados.</p>
+                                    <button class="btn btn-cyan" type="button" onclick="openStudyPlanKardex()">📊 Abrir Progreso e Historial de Planes</button>
+                                </section>
                                 <section class="advisor-profile-card">
                                     <h4>🏅 Constancias terminadas</h4>
                                     <div id="student-certificates-list" aria-live="polite"></div>
