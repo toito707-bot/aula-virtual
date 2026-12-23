@@ -10804,7 +10804,7 @@
 }
 
 #subject-lobby .study-plan-entry-door,
-#subject-lobby .subject-door:not(.director-entry-door):not(.lobby-direction-door):not(.library-door):not(.lobby-library-door),
+#subject-lobby .subject-door:not(.director-entry-door):not(.lobby-direction-door):not(.library-door):not(.lobby-library-door):not(.auditorium-door),
 #study-plan-course-doors .study-plan-course-door {
   background: url('assets/puerta-roble.png') center / 100% 100% no-repeat !important;
 }
@@ -11931,7 +11931,8 @@ body:not(.study-plan-mode) > #study-plan-room {
 
 @media (min-width: 681px) {
   #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .director-entry-door,
-  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .library-door {
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .library-door,
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .auditorium-door {
     background-position: center calc(100% + 60px) !important;
   }
 }
@@ -12289,10 +12290,8 @@ body:not(.study-plan-mode) > #study-plan-room {
   gap: clamp(8px, 1vw, 14px);
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-behavior: smooth;
-  scrollbar-width: thin;
 }
 
 #subject-lobby .auditorium-door {
@@ -12303,7 +12302,7 @@ body:not(.study-plan-mode) > #study-plan-room {
 
 #subject-lobby .auditorium-door .door-subject-name,
 #subject-lobby .auditorium-door .door-room-number {
-  color: #fff !important;
+  color: #2a1f12 !important;
 }
 
 .auditorium-room {
@@ -12515,6 +12514,11 @@ body.auditorium-mode>.auditorium-room {
 }
 
 @media (max-width: 680px) {
+  #subject-lobby .lobby-fixed-doors {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
   .auditorium-shell {
     padding: 8px;
   }
@@ -12533,6 +12537,23 @@ body.auditorium-mode>.auditorium-room {
   .auditorium-certificate-panel {
     inset: auto 4% 3%;
     max-height: 46%;
+  }
+}
+
+@media (min-width: 681px) {
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors {
+    overflow: visible !important;
+  }
+}
+
+#subject-lobby .subject-door.auditorium-door {
+  background: url('assets/puerta-negra-doble.png') center / 100% 100% no-repeat !important;
+  background-size: 138% 108% !important;
+}
+
+@media (min-width: 681px) {
+  #subject-lobby.lobby-wall-entry-page .lobby-fixed-doors .auditorium-door {
+    background-position: center calc(100% + 60px) !important;
   }
 }
     </style>
