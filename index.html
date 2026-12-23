@@ -12556,6 +12556,186 @@ body.auditorium-mode>.auditorium-room {
     background-position: center calc(100% + 60px) !important;
   }
 }
+
+.auditorium-room {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: #17120f;
+}
+
+.auditorium-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  display: block;
+}
+
+.auditorium-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: url('assets/auditorio-fondo.jpg') center center / 100% 100% no-repeat, #17120f;
+}
+
+.auditorium-projection-screen {
+  top: 23.1%;
+  left: 29.3%;
+  width: 41.5%;
+  height: 42%;
+  aspect-ratio: auto;
+  border: 0;
+  background: #fff;
+  box-shadow: none;
+}
+
+.auditorium-header {
+  position: absolute;
+  z-index: 5;
+  inset: 0 0 auto;
+  min-height: 64px;
+  padding: 10px clamp(14px, 3vw, 36px);
+  border: 0;
+  border-bottom: 1px solid #d5d9de;
+  border-radius: 0;
+  background: rgba(255, 255, 255, .97);
+  box-shadow: 0 3px 14px rgba(30, 35, 40, .18);
+  color: #242a33;
+}
+
+.auditorium-header h2 {
+  color: #242a33;
+  font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+}
+
+.auditorium-header .btn {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #243247;
+}
+
+.auditorium-header .btn:hover {
+  background: #e8eef5;
+  color: #17263a;
+}
+
+.auditorium-tools-drawer {
+  position: fixed;
+  z-index: 8;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+}
+
+.auditorium-tools-drawer > summary {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 1px solid #d1d5db;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(25, 30, 38, .3);
+  color: #1f2937;
+  cursor: pointer;
+  font-size: 1.5rem;
+  list-style: none;
+}
+
+.auditorium-tools-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.auditorium-tools-drawer > summary::marker {
+  content: "";
+}
+
+.auditorium-tools-drawer[open] > summary {
+  border-color: #334155;
+  background: #eaf2fa;
+}
+
+.auditorium-tools-drawer > .auditorium-controls {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 10px);
+  width: min(440px, calc(100vw - 92px));
+  max-height: min(82vh, 760px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .98);
+  box-shadow: 0 8px 30px rgba(15, 23, 42, .32);
+  color: #202b3a;
+}
+
+.auditorium-tools-drawer .auditorium-controls h3 {
+  color: #26384b;
+}
+
+.auditorium-tools-drawer .auditorium-video-card {
+  border-color: #d3dae4;
+  background: #f8fafc;
+  color: #253247;
+}
+
+.auditorium-tools-drawer .auditorium-input-row input {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #243247;
+}
+
+.auditorium-tools-drawer .auditorium-input-row input::placeholder {
+  color: #64748b;
+}
+
+.auditorium-tools-drawer .auditorium-library-heading select {
+  border-color: #cbd5e1;
+  background: #fff;
+  color: #243247;
+}
+
+@media (max-width: 680px) {
+  .auditorium-header {
+    min-height: 58px;
+    padding: 8px 10px;
+  }
+
+  .auditorium-tools-drawer {
+    top: auto;
+    right: 10px;
+    bottom: 14px;
+    transform: none;
+  }
+
+  .auditorium-tools-drawer > summary {
+    width: 54px;
+    height: 54px;
+  }
+
+  .auditorium-tools-drawer > .auditorium-controls {
+    top: auto;
+    right: calc(100% + 8px);
+    bottom: 0;
+    width: calc(100vw - 86px);
+    max-height: calc(100dvh - 28px);
+  }
+}
     </style>
 </head>
 
@@ -13349,7 +13529,9 @@ body.auditorium-mode>.auditorium-room {
                 <div class="auditorium-ceremony-stage" id="auditorium-ceremony-stage" hidden></div>
                 <section class="auditorium-certificate-panel" id="auditorium-certificate-panel" hidden></section>
             </section>
-            <section class="auditorium-controls" aria-label="Proyector y videoteca">
+            <details class="auditorium-tools-drawer">
+                <summary aria-label="Abrir proyector, videoteca y graduaciones" title="Proyector y opciones del Auditorio">📽️</summary>
+                <section class="auditorium-controls" aria-label="Proyector y videoteca">
                 <div class="auditorium-projector">
                     <h3>📽️ Proyector de videos</h3>
                     <label for="auditorium-video-url">URL de YouTube o enlace de video</label>
@@ -13373,7 +13555,8 @@ body.auditorium-mode>.auditorium-room {
                     <button class="btn" type="button" onclick="copyAuditoriumRecommendationPrompt()">📋 Prompt para recomendar videos</button>
                 </div>
                 <section class="auditorium-graduation" id="auditorium-graduation" aria-live="polite"></section>
-            </section>
+                </section>
+            </details>
         </section>
     </main>
 
