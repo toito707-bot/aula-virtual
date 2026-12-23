@@ -233,6 +233,48 @@
             width: min(1050px, 100%);
         }
 
+        #modal-plan-kardex .modal-card {
+            border: 10px solid #81583a;
+            border-radius: 9px;
+            background:
+                repeating-linear-gradient(45deg, rgba(122, 82, 55, 0.07) 0 2px, transparent 2px 7px),
+                #d7b98a;
+            color: #4a3524;
+            box-shadow: inset 0 0 14px rgba(94, 61, 38, 0.25), 0 18px 38px rgba(0, 0, 0, 0.48);
+        }
+
+        #modal-plan-kardex .modal-header {
+            border-color: rgba(91, 67, 43, .35);
+            background: rgba(185, 140, 101, .42);
+            color: #4a3524;
+        }
+
+        #modal-plan-kardex .modal-header h3 {
+            color: #4a3524;
+        }
+
+        #modal-plan-kardex .modal-header .btn {
+            border-color: #81583a;
+            background: #fbf7ef;
+            color: #4a3524;
+        }
+
+        #modal-plan-kardex .modal-body {
+            background: #fbf7ef;
+            color: #4a3524;
+        }
+
+        #modal-plan-kardex .std-select {
+            border-color: #b6a07c;
+            background: #fffdf8;
+            color: #2c241b;
+        }
+
+        #modal-plan-kardex .plan-kardex-table td {
+            background: #fffdf8;
+            color: #4b3828;
+        }
+
         .certificate-viewer-content .study-plan-recognition-sheet {
             min-height: 0;
             margin: 0 auto;
@@ -13334,7 +13376,7 @@ body.auditorium-mode>.auditorium-room {
                     <h1 id="study-plan-room-title">Plan</h1>
                 </div>
                 <div class="study-plan-room-header-actions">
-                    <button class="btn" type="button" onclick="openStudyPlanKardex(activeStudyPlanRoomId)">📊 Historial / Kárdex</button>
+                    <button class="btn" type="button" onclick="openStudyPlanKardex()">📊 Historial / Kárdex</button>
                     <button class="btn btn-cyan" type="button" onclick="openLobbyPlansModal()">📚 Administrar planes</button>
                 </div>
             </header>
@@ -39250,7 +39292,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             };
         }
 
-        function openStudyPlanKardex(planId = '') {
+        function openStudyPlanKardex(planId = activeStudyPlanRoomId) {
             const select = document.getElementById('plan-kardex-select');
             const content = document.getElementById('plan-kardex-content');
             const plans = Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [];
@@ -39270,14 +39312,16 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 option.textContent = plan.goalTopic || 'Plan de Estudio';
                 select.appendChild(option);
             });
-            select.value = plans.some(plan => plan.id === planId) ? planId : plans[0].id;
+            const selectedPlan = plans.find(plan => String(plan.id) === String(planId));
+            const initialPlan = selectedPlan || plans[0];
+            select.value = String(initialPlan.id);
             renderStudyPlanKardex(select.value);
             openModal('modal-plan-kardex');
         }
 
         function renderStudyPlanKardex(planId) {
             const content = document.getElementById('plan-kardex-content');
-            const plan = notebook.studyPlans.find(item => item.id === planId);
+            const plan = notebook.studyPlans.find(item => String(item.id) === String(planId));
             if (!plan) {
                 content.textContent = 'Selecciona un Plan de Estudio guardado.';
                 return;
