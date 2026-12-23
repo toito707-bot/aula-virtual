@@ -143,6 +143,14 @@
             color: #4b3828;
             cursor: pointer;
             box-shadow: 0 8px 20px rgba(58, 38, 13, .16);
+            transform-origin: center;
+            animation: certificate-diploma-unfold .8s cubic-bezier(.2, .75, .25, 1) both;
+        }
+
+        @keyframes certificate-diploma-unfold {
+            0% { opacity: 0; transform: perspective(700px) rotateY(-78deg) scaleX(.35); }
+            65% { opacity: 1; transform: perspective(700px) rotateY(8deg) scaleX(1.03); }
+            100% { opacity: 1; transform: perspective(700px) rotateY(0) scaleX(1); }
         }
 
         .certificate-diploma-card:hover,
@@ -12709,6 +12717,7 @@ body:not(.study-plan-mode) > #study-plan-room {
 }
 
 .graduation-person {
+  position: relative;
   min-width: 0;
   display: grid;
   justify-items: center;
@@ -12746,9 +12755,35 @@ body:not(.study-plan-mode) > #study-plan-room {
   text-overflow: ellipsis;
 }
 
+.graduation-tossed-cap {
+  position: absolute;
+  z-index: 2;
+  top: 28%;
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+  font-size: clamp(20px, 2.4vw, 32px);
+  filter: drop-shadow(0 2px 2px #0008);
+  transform: translate(-50%, 10px) scale(.65);
+}
+
+.graduation-hats-away .graduation-tossed-cap {
+  animation: graduation-cap-toss 1s cubic-bezier(.2, .7, .35, 1) forwards;
+  animation-delay: var(--cap-delay, 0ms);
+}
+
+@keyframes graduation-cap-toss {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(.65) rotate(0); }
+  14% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--cap-drift, 0px)), -130px) scale(1.05) rotate(240deg);
+  }
+}
+
 .auditorium-certificate-panel {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   inset: auto 8% 5%;
   max-height: 40%;
   overflow: auto;
@@ -12763,6 +12798,16 @@ body:not(.study-plan-mode) > #study-plan-room {
 
 .auditorium-certificate-panel p {
   margin: 5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .certificate-diploma-card {
+    animation: none;
+  }
+
+  .graduation-hats-away .graduation-tossed-cap {
+    animation: none;
+  }
 }
 
 .auditorium-graduation-scene {
@@ -21975,7 +22020,7 @@ ${objectiveHtml}
                 }))
             ];
 
-            faculty.forEach(person => {
+            faculty.forEach((person, index) => {
                 if (!person.avatar) return;
                 person.avatar.removeAttribute('id');
                 person.avatar.setAttribute('aria-hidden', 'true');
@@ -21987,7 +22032,13 @@ ${objectiveHtml}
                 const name = document.createElement('span');
                 name.className = 'graduation-person-name';
                 name.textContent = person.name;
-                wrapper.append(name, person.avatar);
+                const tossedCap = document.createElement('span');
+                tossedCap.className = 'graduation-tossed-cap';
+                tossedCap.textContent = '🎓';
+                tossedCap.setAttribute('aria-hidden', 'true');
+                tossedCap.style.setProperty('--cap-delay', `${index * 55}ms`);
+                tossedCap.style.setProperty('--cap-drift', `${(index % 2 ? 1 : -1) * (35 + index * 6)}px`);
+                wrapper.append(name, person.avatar, tossedCap);
                 stage.appendChild(wrapper);
             });
 
@@ -22247,12 +22298,29 @@ ${objectiveHtml}
 
         let activeCertificateViewerData = null;
         let activeCertificateViewerPreview = false;
+        let graduationCapsInFlight = false;
 
-        function openCertificateViewer(certificateOrId, isPreview = false) {
+        function openCertificateViewer(certificateOrId, isPreview = false, skipCeremonyAnimation = false) {
             const certificate = typeof certificateOrId === 'string'
                 ? notebook.certificates.find(item => item.id === certificateOrId) : certificateOrId;
             const certificateData = getCertificateViewerData(certificate);
             if (!certificateData) return;
+            const ceremonyStage = document.getElementById('auditorium-ceremony-stage');
+            const ceremonyPanel = document.getElementById('auditorium-certificate-panel');
+            const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+            if (!skipCeremonyAnimation && !prefersReducedMotion && ceremonyStage && !ceremonyStage.hidden
+                && ceremonyPanel && !ceremonyPanel.hidden) {
+                if (graduationCapsInFlight) return;
+                graduationCapsInFlight = true;
+                ceremonyStage.classList.remove('graduation-hats-away');
+                void ceremonyStage.offsetWidth;
+                ceremonyStage.classList.add('graduation-hats-away');
+                window.setTimeout(() => {
+                    graduationCapsInFlight = false;
+                    openCertificateViewer(certificateData, isPreview, true);
+                }, 750);
+                return;
+            }
             activeCertificateViewerData = certificateData;
             activeCertificateViewerPreview = isPreview;
             const content = document.getElementById('certificate-viewer-content');
