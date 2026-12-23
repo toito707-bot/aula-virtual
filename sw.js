@@ -1,10 +1,12 @@
-const CACHE_NAME = 'aula-virtual-v112';
+const CACHE_NAME = 'aula-virtual-v115';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './assets/direccion-fondo.jpg',
-  './assets/pizarron-corcho.png'
+  './assets/pizarron-corcho.png',
+  './assets/auditorio-fondo.jpg',
+  './assets/puerta-negra-doble.png'
 ];
 
 self.addEventListener('install', event => {

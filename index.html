@@ -4078,6 +4078,13 @@
             color: #1e293b;
         }
 
+        #modal-exam .exam-fixed-scope-note {
+            display: block;
+            margin-top: 6px;
+            color: #475569;
+            font-weight: 700;
+        }
+
         #modal-exam .exam-status {
             color: #475569;
             font-size: .78rem;
@@ -9485,6 +9492,85 @@
             font: 9pt/1.45 "Segoe UI", Arial, sans-serif;
         }
 
+        .milestone-mini-sheet {
+            position: relative;
+            display: flex;
+            flex: 0 0 96px;
+            min-height: 104px;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #fffdf8;
+            box-shadow: 0 3px 8px rgba(15, 23, 42, .12);
+        }
+
+        .milestone-mini-sheet::before {
+            position: absolute;
+            inset: 30px 9px 10px;
+            background: repeating-linear-gradient(to bottom, transparent 0 15px, #dbe3ec 15px 16px);
+            content: "";
+        }
+
+        .milestone-mini-sheet strong {
+            z-index: 1;
+            padding: 2px 5px;
+            border-radius: 4px;
+            background: rgba(255, 253, 248, .92);
+            font-size: 1.45rem;
+            font-weight: 900;
+        }
+
+        .milestone-card-content {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
+        .study-plan-grade-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border: 1px solid #d4a84f;
+            border-radius: 999px;
+            background: #fff8df;
+            color: #60491e;
+            font-size: .76rem;
+            font-weight: 800;
+            line-height: 1.3;
+        }
+
+        .study-plan-room-summary {
+            display: flex;
+            max-height: none;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            overflow: visible;
+        }
+
+        .study-plan-door-grade {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            border-radius: inherit;
+            background: rgba(255, 255, 255, .9);
+            color: #14532d;
+            font-size: .58rem;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        .study-plan-door-grade strong {
+            font-size: 1.18rem;
+            line-height: 1.1;
+        }
+
         @media print {
             body.printing-study-plan-recognition {
                 width: auto !important;
@@ -12198,6 +12284,257 @@ body:not(.study-plan-mode) > #study-plan-room {
     font-size: 0.5rem;
   }
 }
+
+#subject-lobby .lobby-fixed-doors {
+  gap: clamp(8px, 1vw, 14px);
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+}
+
+#subject-lobby .auditorium-door {
+  background: url('assets/puerta-negra-doble.png') center / 100% 100% no-repeat, linear-gradient(145deg, #30333a, #111318) !important;
+  border-color: #111318 !important;
+  color: #fff !important;
+}
+
+#subject-lobby .auditorium-door .door-subject-name,
+#subject-lobby .auditorium-door .door-room-number {
+  color: #fff !important;
+}
+
+.auditorium-room {
+  display: none;
+  flex: 1 0 auto;
+  min-height: 100dvh;
+  overflow-y: auto;
+  background: #101318;
+  color: #f8fafc;
+}
+
+.auditorium-shell {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+.auditorium-header,
+.auditorium-controls,
+.auditorium-certificate-panel {
+  padding: 12px;
+  border: 1px solid #394150;
+  border-radius: 12px;
+  background: #1b2029;
+}
+
+.auditorium-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.auditorium-header h2,
+.auditorium-controls h3 {
+  margin: 0;
+}
+
+.auditorium-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 310px;
+  max-height: 72vh;
+  overflow: hidden;
+  background: url('assets/auditorio-fondo.jpg') center bottom / cover no-repeat, linear-gradient(180deg, #353b49, #171a20 72%, #493322);
+  border: 1px solid #525b6a;
+  border-radius: 12px;
+}
+
+.auditorium-projection-screen {
+  position: absolute;
+  top: 8%;
+  left: 27%;
+  width: 46%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f8fafc;
+  border: 5px solid #d5d9de;
+  box-shadow: 0 0 20px #0009;
+}
+
+.auditorium-projection-screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000;
+}
+
+.auditorium-controls {
+  display: grid;
+  gap: 14px;
+}
+
+.auditorium-projector,
+.auditorium-library {
+  display: grid;
+  gap: 8px;
+}
+
+.auditorium-input-row,
+.auditorium-library-heading,
+.auditorium-video-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.auditorium-input-row input {
+  min-width: 180px;
+  flex: 1 1 220px;
+  padding: 10px;
+  border: 1px solid #596273;
+  border-radius: 7px;
+}
+
+.auditorium-library-heading {
+  justify-content: space-between;
+}
+
+.auditorium-library-heading h3 {
+  margin-right: auto;
+}
+
+.auditorium-library-heading label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auditorium-video-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+}
+
+.auditorium-video-card {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #475569;
+  border-radius: 9px;
+  background: #252c37;
+}
+
+.auditorium-video-card h4,
+.auditorium-video-card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.auditorium-video-card input {
+  min-width: 0;
+  padding: 8px;
+}
+
+.auditorium-ceremony-stage {
+  position: absolute;
+  inset: auto 0 2%;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: clamp(8px, 3vw, 32px);
+  pointer-events: none;
+}
+
+.auditorium-ceremony-stage[hidden],
+.auditorium-certificate-panel[hidden] {
+  display: none;
+}
+
+.auditorium-ceremony-stage svg {
+  width: clamp(70px, 13vw, 150px);
+  height: auto;
+  max-height: 52%;
+  filter: drop-shadow(0 5px 5px #0008);
+}
+
+.auditorium-certificate-panel {
+  position: absolute;
+  z-index: 3;
+  inset: auto 8% 5%;
+  max-height: 40%;
+  overflow: auto;
+  color: #2e2418;
+  background: #fff8e7;
+  text-align: center;
+}
+
+.auditorium-certificate-panel h3 {
+  margin: 4px;
+}
+
+.auditorium-certificate-panel p {
+  margin: 5px;
+}
+
+.auditorium-video-recommendation {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid #d6bd8b;
+  border-radius: 8px;
+  background: #fffaf0;
+  color: #34291e;
+}
+
+.auditorium-video-recommendation input {
+  padding: 7px;
+}
+
+body.auditorium-mode>.topbar,
+body.auditorium-mode>.workspace,
+body.auditorium-mode>.bottom-bar,
+body.auditorium-mode>.subject-lobby,
+body.auditorium-mode>.director-room,
+body.auditorium-mode>.library-room {
+  display: none;
+}
+
+body.auditorium-mode>.auditorium-room {
+  display: block;
+}
+
+@media (max-width: 680px) {
+  .auditorium-shell {
+    padding: 8px;
+  }
+
+  .auditorium-stage {
+    min-height: 260px;
+    max-height: 58vh;
+  }
+
+  .auditorium-projection-screen {
+    top: 11%;
+    left: 16%;
+    width: 68%;
+  }
+
+  .auditorium-certificate-panel {
+    inset: auto 4% 3%;
+    max-height: 46%;
+  }
+}
     </style>
 </head>
 
@@ -12261,6 +12598,13 @@ body:not(.study-plan-mode) > #study-plan-room {
                     <h2 class="door-subject-name">📚 Biblioteca e Investigación</h2>
                     <button class="btn btn-cyan door-enter-btn" type="button"
                         onclick="enterLibraryRoom()">🚪 Entrar a Biblioteca</button>
+                </article>
+                <article class="subject-door auditorium-door">
+                    <div class="door-window" aria-hidden="true"></div>
+                    <div class="door-room-number">AUDITORIO</div>
+                    <h2 class="door-subject-name">🎭 Cine y Graduaciones</h2>
+                    <button class="btn door-enter-btn" type="button"
+                        onclick="enterAuditoriumRoom()">🚪 Entrar al Auditorio</button>
                 </article>
             </aside>
 
@@ -12970,6 +13314,46 @@ body:not(.study-plan-mode) > #study-plan-room {
                 </div>
             </section>
         </div>
+    </main>
+
+    <main class="auditorium-room" id="auditorium-room" aria-hidden="true">
+        <section class="auditorium-shell">
+            <header class="auditorium-header">
+                <h2>🎭 Auditorio · Proyecciones y Graduaciones</h2>
+                <button class="btn" type="button" onclick="exitAuditoriumRoom()">↩ Volver al pasillo</button>
+            </header>
+            <section class="auditorium-stage" aria-label="Escenario del auditorio">
+                <div class="auditorium-projection-screen" id="auditorium-projection-screen"
+                    aria-label="Pantalla de proyección"></div>
+                <div class="auditorium-ceremony-stage" id="auditorium-ceremony-stage" hidden></div>
+                <section class="auditorium-certificate-panel" id="auditorium-certificate-panel" hidden></section>
+            </section>
+            <section class="auditorium-controls" aria-label="Proyector y videoteca">
+                <div class="auditorium-projector">
+                    <h3>📽️ Proyector de videos</h3>
+                    <label for="auditorium-video-url">URL de YouTube o enlace de video</label>
+                    <div class="auditorium-input-row">
+                        <input id="auditorium-video-url" type="url" placeholder="https://youtube.com/watch?v=..." autocomplete="url">
+                        <input id="auditorium-video-title" type="text" placeholder="Título del video" aria-label="Título del video">
+                        <button class="btn btn-cyan" type="button" onclick="projectAuditoriumInput()">▶ Proyectar</button>
+                        <button class="btn" type="button" onclick="clearAuditoriumProjection()">⏹ Quitar video</button>
+                    </div>
+                </div>
+                <div class="auditorium-library">
+                    <div class="auditorium-library-heading">
+                        <h3>🎞️ Videoteca</h3>
+                        <label>Materia
+                            <select id="auditorium-course-filter" class="std-select" onchange="renderAuditoriumVideos()">
+                                <option value="all">Todas las materias</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div id="auditorium-video-list" class="auditorium-video-list"></div>
+                    <button class="btn" type="button" onclick="copyAuditoriumRecommendationPrompt()">📋 Prompt para recomendar videos</button>
+                </div>
+                <section class="auditorium-graduation" id="auditorium-graduation" aria-live="polite"></section>
+            </section>
+        </section>
     </main>
 
     <!-- BARRA SUPERIOR -->
@@ -14845,6 +15229,8 @@ body:not(.study-plan-mode) > #study-plan-room {
                         IA</button>
                     <button class="btn" id="exam-new-attempt-button" type="button" onclick="handleExamNewAttempt()">↻
                         Nuevo intento</button>
+                    <button class="btn" id="exam-recourse-button" type="button"
+                        onclick="recourseCourse(getActiveCourse().id)" style="display:none;">🔁 Recursar materia</button>
                     <button class="btn" id="exam-return-button" type="button" onclick="returnToExamBuilder()">Volver a
                         exámenes</button>
                 </div>
@@ -16674,8 +17060,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         }
 
         function isEvaluationMilestoneActive(course, milestone) {
-            return milestone?.kind !== 'Final' || getConditionalFinalState(course) === 'active'
-                || getConditionalFinalState(course) === null;
+            return Boolean(course && milestone);
         }
 
         function normalizeCourseAcademicStatus(status, evaluationPlan = []) {
@@ -16704,7 +17089,13 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const allScheduled = requiredEvaluations.length > 0
                 && requiredEvaluations.every(item => item.score !== null);
             let finalGrade = null;
-            if (allScheduled) {
+            const passedFinal = finals
+                .filter(item => item.score !== null && item.score >= 6)
+                .sort((a, b) => String(a.completedAt || '').localeCompare(String(b.completedAt || '')))
+                .pop();
+            if (passedFinal) {
+                finalGrade = passedFinal.score;
+            } else if (allScheduled) {
                 if (conditionalFinal && !hasFailedPartial) finalGrade = average(requiredEvaluations);
                 else if (partials.length && finals.length) finalGrade = (average(partials) + average(finals)) / 2;
                 else finalGrade = average(completed);
@@ -16712,8 +17103,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             return {
                 evaluations,
                 finalGrade: finalGrade === null ? null : Math.round(finalGrade * 10) / 10,
-                completed: allScheduled,
-                passed: allScheduled && finalGrade >= 6
+                completed: Boolean(passedFinal) || allScheduled,
+                passed: Boolean(passedFinal) || (allScheduled && finalGrade >= 6)
             };
         }
 
@@ -16721,7 +17112,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (!course) return normalizeCourseAcademicStatus(null);
             const existing = normalizeCourseAcademicStatus(course.academicStatus);
             const scheduled = Array.isArray(course.evaluationPlan) ? course.evaluationPlan : [];
-            course.academicStatus = normalizeCourseAcademicStatus({
+            let status = normalizeCourseAcademicStatus({
                 evaluations: scheduled.map(milestone => {
                     const previous = existing.evaluations.find(item => item.milestoneId === milestone.id);
                     return previous ? { ...previous, title: milestone.title, kind: milestone.kind } : {
@@ -16732,6 +17123,31 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     };
                 })
             }, scheduled);
+            const finalMilestone = scheduled.find(milestone => milestone.kind === 'Final');
+            if (finalMilestone) {
+                const attempts = getMilestoneExamAttemptSummary(course, finalMilestone.id);
+                const latestScore = attempts.lastAttempt?.scorePercent;
+                if (Number.isFinite(latestScore) && latestScore < 60) {
+                    if (attempts.count >= 2) {
+                        status = {
+                            ...status,
+                            finalGrade: Math.round(latestScore) / 10,
+                            completed: true,
+                            passed: false,
+                            finalExamExhausted: true
+                        };
+                    } else {
+                        status = {
+                            ...status,
+                            finalGrade: null,
+                            completed: false,
+                            passed: false,
+                            finalExamExhausted: false
+                        };
+                    }
+                }
+            }
+            course.academicStatus = status;
             return course.academicStatus;
         }
 
@@ -16754,7 +17170,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const conditionalFinalState = getConditionalFinalState(course);
             detail.textContent = status.evaluations.map(item => item.score === null
                 && item.kind === 'Final' && conditionalFinalState === 'exempt'
-                ? `${item.title}: Exentado (Parciales aprobados)`
+                ? `${item.title}: Disponible (parciales aprobados; opción de acreditación directa)`
                 : `${item.title}: ${item.score.toFixed(1)} / 10`).join(' · ');
             const state = document.createElement('strong');
             state.textContent = status.passed ? 'ACREDITADA' : 'NO ACREDITADA';
@@ -16985,6 +17401,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 notes: [],
                 introducedTeacherKeys: [],
                 studyPlans: [],
+                certificates: [],
+                auditoriumVideos: [],
                 teacherVoices: {},
                 courses: []
             };
@@ -17064,6 +17482,29 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             };
             if (!data.studentProfile || typeof data.studentProfile !== 'object') data.studentProfile = {};
             data.studyPlans = Array.isArray(data.studyPlans) ? data.studyPlans : [];
+            data.certificates = (Array.isArray(data.certificates) ? data.certificates : [])
+                .filter(item => item && typeof item === 'object')
+                .map(item => ({
+                    id: typeof item.id === 'string' && item.id ? item.id : createUniqueId('certificate'),
+                    planId: String(item.planId || ''),
+                    planTitle: String(item.planTitle || 'Plan de Estudio'),
+                    studentName: String(item.studentName || ''),
+                    completedAt: String(item.completedAt || ''),
+                    createdAt: String(item.createdAt || new Date().toISOString())
+                }));
+            data.auditoriumVideos = (Array.isArray(data.auditoriumVideos) ? data.auditoriumVideos : [])
+                .filter(item => item && typeof item === 'object')
+                .map(item => ({
+                    id: typeof item.id === 'string' && item.id ? item.id : createUniqueId('auditorium_video'),
+                    title: String(item.title || 'Video recomendado'),
+                    url: String(item.url || ''),
+                    courseId: String(item.courseId || ''),
+                    courseName: String(item.courseName || ''),
+                    lessonId: String(item.lessonId || ''),
+                    lessonTitle: String(item.lessonTitle || ''),
+                    sourceText: String(item.sourceText || ''),
+                    createdAt: String(item.createdAt || new Date().toISOString())
+                }));
             data.studyPlans = data.studyPlans
                 .filter(plan => plan && typeof plan === 'object')
                 .map(plan => {
@@ -18092,6 +18533,15 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 milestone.unitIds.forEach(id => coveredPartialUnits.add(id));
                 if (milestone.unitIds.length) normalized.push(milestone);
             });
+            if (!normalized.some(milestone => milestone.kind === 'Final')) {
+                normalized.push({
+                    id: createUniqueId('evaluation'),
+                    title: 'Examen Final',
+                    kind: 'Final',
+                    unitIds: (course.units || []).map(unit => unit.id),
+                    lessonCutoffId: ''
+                });
+            }
             normalized.forEach((milestone, index) => {
                 const title = String(milestone.title || `Evaluación ${index + 1}`)
                     .replace(/^\s*Hito\s+\d+\s*:\s*/i, '').trim();
@@ -18117,33 +18567,36 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         function createEvaluationMilestoneCard(course, milestone) {
             const card = document.createElement('article');
             card.className = 'info-box';
-            card.style.cssText = 'border-color:rgba(251,191,36,.48); margin:10px 0; padding:10px;';
+            card.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:12px; border-color:rgba(251,191,36,.48); margin:10px 0; padding:10px;';
+            const content = document.createElement('div');
+            content.className = 'milestone-card-content';
             const index = getCourseEvaluationPlan(course).indexOf(milestone) + 1;
             const includedUnits = milestone.unitIds.map(id => course.units.find(unit => unit.id === id)).filter(Boolean);
-            const relatedLessons = course.lessons.filter(lesson => milestone.unitIds.includes(lesson.unitId));
-            const exam = (course.exams || []).slice().reverse().find(item => item.evaluationMilestoneId === milestone.id);
+            const relatedLessons = milestone.kind === 'Final'
+                ? course.lessons
+                : course.lessons.filter(lesson => milestone.unitIds.includes(lesson.unitId));
+            const exam = (course.exams || []).slice().reverse().find(item =>
+                item.evaluationMilestoneId === milestone.id || item.evaluationId === milestone.id);
             const title = document.createElement('strong');
             const descriptiveTitle = milestone.title.replace(/^\s*Hito\s+\d+\s*:\s*/i, '');
             title.textContent = `📝 Hito ${index}: ${descriptiveTitle}`;
-            card.appendChild(title);
+            content.appendChild(title);
             const description = document.createElement('div');
             description.textContent = `Cubre ${includedUnits.map(unit => `Unidad ${unit.code || unit.name}`).join(' y ') || 'unidades sin asignar'} · ${relatedLessons.length} clases`;
-            card.appendChild(description);
+            content.appendChild(description);
+            if (milestone.kind === 'Final') {
+                const finalNote = document.createElement('small');
+                finalNote.textContent = 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
+                content.appendChild(finalNote);
+            }
             const academicStatus = getCourseAcademicStatus(course);
             const evaluation = academicStatus.evaluations
                 .find(item => item.milestoneId === milestone.id);
             const attemptSummary = getMilestoneExamAttemptSummary(course, milestone.id);
-            const conditionalFinalState = milestone.kind === 'Final' ? getConditionalFinalState(course) : null;
             const gradeBadge = document.createElement('div');
             gradeBadge.className = 'mini-chip';
             gradeBadge.style.cssText = 'display:inline-flex; margin-top:6px; padding:4px 8px; font-weight:700;';
-            if (conditionalFinalState === 'pending') {
-                gradeBadge.textContent = '🛡️ Respaldo condicional (solo se activa si repruebas un parcial)';
-            } else if (conditionalFinalState === 'exempt') {
-                gradeBadge.textContent = '✅ Exentado (Parciales aprobados)';
-            } else if (conditionalFinalState === 'active' && (!evaluation || evaluation.score === null)) {
-                gradeBadge.textContent = '⚠️ Activo por parcial reprobado — Presentar evaluación final';
-            } else if (evaluation && evaluation.score !== null) {
+            if (evaluation && evaluation.score !== null) {
                 gradeBadge.textContent = evaluation.score >= 6
                     ? `✅ Aprobado · ${evaluation.score.toFixed(1)} / 10`
                     : `⚠️ No aprobado · ${evaluation.score.toFixed(1)} / 10`;
@@ -18154,49 +18607,56 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 gradeBadge.style.background = 'rgba(148,163,184,.16)';
                 gradeBadge.style.color = '#475569';
             }
-            card.appendChild(gradeBadge);
+            content.appendChild(gradeBadge);
             if (attemptSummary.count === 1 && attemptSummary.lastAttempt.scorePercent < 60) {
                 const opportunity = document.createElement('p');
                 opportunity.textContent = 'Te queda 1 segunda oportunidad (intento 2 de 2). Debes generar un examen nuevo.';
-                card.appendChild(opportunity);
+                content.appendChild(opportunity);
             } else if (attemptSummary.count >= 2 && attemptSummary.lastAttempt.scorePercent < 60) {
                 const exhausted = document.createElement('p');
-                exhausted.textContent = '0 intentos restantes. Deberás acreditar la materia en el Examen Final.';
-                card.appendChild(exhausted);
+                exhausted.textContent = milestone.kind === 'Final'
+                    ? '0 intentos restantes. Recursa la materia para volver a cursarla.'
+                    : '0 intentos restantes. Deberás acreditar la materia en el Examen Final.';
+                content.appendChild(exhausted);
             }
             const actions = document.createElement('div');
             actions.className = 'advisor-actions';
             actions.style.marginTop = '8px';
             const actionsForMilestone = [];
-            if (!conditionalFinalState || conditionalFinalState === 'active') {
-                const canPrepare = !attemptSummary.pendingCount && (attemptSummary.count === 0
-                    || (attemptSummary.count < 2 && attemptSummary.lastAttempt?.scorePercent < 60));
-                const prepareButton = [
-                    attemptSummary.count === 1 ? '🆕 Preparar intento 2 de 2' : '⚙️ Preparar / actualizar',
-                    () => openEvaluationMilestone(milestone.id)
-                ];
-                const openOrRenameButton = [exam ? '▶ Presentar' : '✏️ Renombrar', () => {
-                    if (exam) openSavedExam(exam.id);
-                    else {
-                        const nextTitle = prompt('Nombre del hito de evaluación:', milestone.title);
-                        if (nextTitle?.trim()) {
-                            milestone.title = nextTitle.trim();
-                            saveNotebookToBrowser(true);
-                            renderSyllabusModalList();
-                        }
-                    }
-                }];
-                if (canPrepare) actionsForMilestone.push(prepareButton);
-                actionsForMilestone.push(openOrRenameButton);
-            } else {
-                actionsForMilestone.push(['✏️ Renombrar', () => {
+            const isFailed = attemptSummary.lastAttempt?.scorePercent < 60;
+            const canPrepare = !attemptSummary.pendingCount
+                && (attemptSummary.count === 0 || (attemptSummary.count < 2 && isFailed))
+                && (!evaluation || evaluation.score === null || isFailed)
+                && !(exam && exam.attempts.length === 0 && attemptSummary.count === 0);
+            const canReplace = Boolean(exam && exam.attempts.length === 0
+                && attemptSummary.count === 0 && !attemptSummary.pendingCount
+                && (!evaluation || evaluation.score === null));
+            const openOrRenameButton = [exam ? '▶ Presentar' : '✏️ Renombrar', () => {
+                if (exam) openSavedExam(exam.id);
+                else {
                     const nextTitle = prompt('Nombre del hito de evaluación:', descriptiveTitle);
                     if (nextTitle?.trim()) {
                         milestone.title = nextTitle.trim();
                         saveNotebookToBrowser(true);
                         renderSyllabusModalList();
                     }
-                }]);
+                }
+            }];
+            if (canPrepare) {
+                actionsForMilestone.push([
+                    attemptSummary.count === 1 ? '🆕 Preparar intento 2 de 2' : '⚙️ Preparar / actualizar',
+                    () => openEvaluationMilestone(milestone.id)
+                ]);
+            }
+            actionsForMilestone.push(openOrRenameButton);
+            if (canReplace) {
+                actionsForMilestone.push([
+                    '🔄 Reemplazar examen',
+                    () => openEvaluationMilestone(milestone.id, { replaceExamId: exam.id })
+                ]);
+            }
+            if (milestone.kind === 'Final' && attemptSummary.count >= 2 && isFailed) {
+                actionsForMilestone.push(['🔁 Recursar materia', () => recourseCourse(course.id)]);
             }
             actionsForMilestone.push(
                 ['↑', () => moveEvaluationMilestone(milestone.id, -1)],
@@ -18211,8 +18671,104 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 button.addEventListener('click', action);
                 actions.appendChild(button);
             });
-            card.appendChild(actions);
+            content.appendChild(actions);
+            card.appendChild(content);
+            if (evaluation && evaluation.score !== null) {
+                const miniSheet = document.createElement('div');
+                miniSheet.className = 'milestone-mini-sheet';
+                miniSheet.setAttribute('aria-label', `Calificación del hito: ${evaluation.score.toFixed(1)} de 10`);
+                const miniGrade = document.createElement('strong');
+                miniGrade.textContent = evaluation.score.toFixed(1);
+                miniGrade.style.color = evaluation.score >= 6 ? '#15803d' : '#b91c1c';
+                miniSheet.appendChild(miniGrade);
+                card.appendChild(miniSheet);
+            }
             return card;
+        }
+
+        function recourseCourse(courseId) {
+            const course = notebook.courses.find(item => item.id === courseId);
+            const finalMilestone = getCourseEvaluationPlan(course).find(item => item.kind === 'Final');
+            const summary = finalMilestone
+                ? getMilestoneExamAttemptSummary(course, finalMilestone.id)
+                : null;
+            if (!course || !summary || summary.count < 2 || summary.lastAttempt?.scorePercent >= 60) {
+                alert('La opción de recursar estará disponible cuando repruebes los 2 intentos del Examen Final.');
+                return;
+            }
+            if (!confirm('Se desmarcarán las clases vistas y se reiniciarán los intentos de examen para que vuelvas a cursar la materia. El temario y tus apuntes no se borrarán.')) {
+                return;
+            }
+
+            const lessonStates = course.lessons.map(lesson => ({
+                lesson,
+                hadCompleted: Object.prototype.hasOwnProperty.call(lesson, 'completed'),
+                completed: lesson.completed
+            }));
+            const examStates = course.exams.map(exam => ({
+                exam,
+                attempts: exam.attempts,
+                hadLastScorePercent: Object.prototype.hasOwnProperty.call(exam, 'lastScorePercent'),
+                lastScorePercent: exam.lastScorePercent,
+                hadLastScoreAt: Object.prototype.hasOwnProperty.call(exam, 'lastScoreAt'),
+                lastScoreAt: exam.lastScoreAt
+            }));
+            const planStates = notebook.studyPlans.map(plan => ({
+                plan,
+                completedAt: plan.completedAt,
+                finalAverage: plan.finalAverage
+            }));
+            const previousAcademicStatus = JSON.stringify(course.academicStatus || {});
+
+            course.lessons.forEach(lesson => { lesson.completed = false; });
+            course.exams.forEach(exam => {
+                exam.attempts = [];
+                delete exam.lastScorePercent;
+                delete exam.lastScoreAt;
+            });
+            course.academicStatus = normalizeCourseAcademicStatus({
+                evaluations: getCourseEvaluationPlan(course).map(milestone => ({
+                    milestoneId: milestone.id,
+                    title: milestone.title,
+                    kind: milestone.kind,
+                    score: null
+                }))
+            }, course.evaluationPlan);
+
+            if (!saveNotebookToBrowser(true)) {
+                lessonStates.forEach(state => {
+                    if (state.hadCompleted) state.lesson.completed = state.completed;
+                    else delete state.lesson.completed;
+                });
+                examStates.forEach(state => {
+                    state.exam.attempts = state.attempts;
+                    if (state.hadLastScorePercent) state.exam.lastScorePercent = state.lastScorePercent;
+                    else delete state.exam.lastScorePercent;
+                    if (state.hadLastScoreAt) state.exam.lastScoreAt = state.lastScoreAt;
+                    else delete state.exam.lastScoreAt;
+                });
+                planStates.forEach(state => {
+                    state.plan.completedAt = state.completedAt;
+                    state.plan.finalAverage = state.finalAverage;
+                });
+                course.academicStatus = JSON.parse(previousAcademicStatus);
+                alert('No se pudo guardar el reinicio en el navegador. Revisa el espacio disponible e inténtalo otra vez.');
+                return;
+            }
+
+            if (course.id === notebook.activeCourseId) {
+                if (activeExamId) {
+                    activeExamId = null;
+                    activeExamAttemptId = null;
+                    closeExamModal();
+                }
+                renderSyllabusModalList();
+                renderExamMilestoneCalendar(course);
+                updateLessonChromeUI();
+            }
+            renderSubjectLobby();
+            refreshActiveStudyPlanRoom();
+            alert(`La materia "${course.name}" está lista para cursarse de nuevo. El temario y tus apuntes se conservaron.`);
         }
 
         function moveEvaluationMilestone(id, direction) {
@@ -18251,7 +18807,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         }
 
         function getMilestoneLessons(course, milestone) {
-            return (course.lessons || []).filter(lesson => milestone.unitIds.includes(lesson.unitId));
+            return milestone.kind === 'Final'
+                ? (course.lessons || [])
+                : (course.lessons || []).filter(lesson => milestone.unitIds.includes(lesson.unitId));
         }
 
         function areMilestoneLessonsPrepared(course, milestone) {
@@ -18281,8 +18839,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const milestone = getCourseEvaluationPlan(course).find(item => item.id === milestoneId);
             if (!milestone) return;
             const missing = areMilestoneLessonsPrepared(course, milestone);
-            const existing = (course.exams || []).slice().reverse().find(item => item.evaluationMilestoneId === milestoneId);
-            if (missing.length) {
+            const existing = (course.exams || []).slice().reverse().find(item =>
+                item.evaluationMilestoneId === milestoneId || item.evaluationId === milestoneId);
+            if (missing.length && milestone.kind !== 'Final') {
                 const first = missing[0];
                 alert(`Prepara estas clases antes de generar la evaluación: ${missing.map(lesson => lesson.title).join(', ')}`);
                 selectLessonFromSyllabus(first.id);
@@ -18332,21 +18891,25 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const cutoffIndex = Math.max(-1, ...coveredLessons.map(item => course.lessons.indexOf(item)));
             const closingLesson = course.lessons[cutoffIndex] || null;
             const currentIndex = course.lessons.findIndex(item => item.id === lesson.id);
-            indicator.textContent = `📅 Próximo examen: ${milestone.title} (al concluir la clase "${closingLesson?.title || 'sin clases asignadas'}")`;
-            if (cutoffIndex !== currentIndex) return;
+            indicator.textContent = milestone.kind === 'Final'
+                ? `📅 Examen Final disponible para acreditación directa`
+                : `📅 Próximo examen: ${milestone.title} (al concluir la clase "${closingLesson?.title || 'sin clases asignadas'}")`;
+            if (milestone.kind !== 'Final' && cutoffIndex !== currentIndex) return;
 
             access.style.display = 'block';
             const title = document.createElement('strong');
-            title.textContent = `📊 Llegó el momento: ${milestone.title}`;
+            title.textContent = milestone.kind === 'Final'
+                ? '📊 Examen Final disponible'
+                : `📊 Llegó el momento: ${milestone.title}`;
             access.appendChild(title);
-            if (!lesson.completed) {
+            if (milestone.kind !== 'Final' && !lesson.completed) {
                 const notice = document.createElement('p');
                 notice.textContent = `📌 Al marcar esta clase como vista se habilitará el acceso directo para presentar: ${milestone.title}`;
                 access.appendChild(notice);
                 return;
             }
             const exam = (course.exams || []).slice().reverse().find(item => item.evaluationMilestoneId === milestone.id);
-            if (exam && (!conditionalFinalState || conditionalFinalState === 'active')) {
+            if (exam) {
                 const start = document.createElement('button');
                 start.type = 'button';
                 start.className = 'btn btn-cyan';
@@ -18354,16 +18917,18 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 start.addEventListener('click', () => openSavedExam(exam.id));
                 access.appendChild(start);
             } else {
-                const missing = areMilestoneLessonsPrepared(course, milestone);
+                const missing = milestone.kind === 'Final' ? [] : areMilestoneLessonsPrepared(course, milestone);
                 const notice = document.createElement('p');
-                notice.textContent = missing.length
+                notice.textContent = milestone.kind === 'Final'
+                    ? 'Puedes generar el Examen Final en cualquier momento desde Exámenes.'
+                    : missing.length
                     ? `Faltan por preparar: ${missing.map(item => item.title).join(', ')}.`
                     : `Aún falta preparar este examen en Administración de Temarios.`;
                 access.appendChild(notice);
             }
         }
 
-        function openEvaluationMilestone(milestoneId) {
+        function openEvaluationMilestone(milestoneId, options = {}) {
             const course = getActiveCourse();
             const milestone = getCourseEvaluationPlan(course).find(item => item.id === milestoneId);
             if (!milestone) return;
@@ -18374,8 +18939,19 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             }
             if (summary.count >= 2 || summary.lastAttempt?.scorePercent >= 60) {
                 alert(summary.count >= 2
-                    ? 'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.'
+                    ? getMilestoneExhaustedMessage(course, milestoneId)
                     : 'Este hito ya está aprobado; no se pueden preparar más intentos.');
+                return;
+            }
+            const replacementExam = options.replaceExamId
+                ? (course.exams || []).find(item => item.id === options.replaceExamId) || null
+                : null;
+            if (options.replaceExamId && (!replacementExam
+            || (replacementExam.evaluationMilestoneId !== milestoneId
+                && replacementExam.evaluationId !== milestoneId)
+                || replacementExam.attempts?.length
+                || summary.count || summary.pendingCount)) {
+                alert('Solo puedes reemplazar un examen pendiente que todavía no se haya iniciado ni calificado.');
                 return;
             }
             openExamModal();
@@ -18383,6 +18959,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const name = document.getElementById('exam-milestone-name');
             if (name) name.value = milestone.title;
             window.pendingEvaluationMilestoneId = milestoneId;
+            window.pendingExamReplacementId = replacementExam?.id || '';
+            if (milestone.kind === 'Final') {
+                document.getElementById('exam-source-mode').value = 'syllabus';
+            }
             document.getElementById('exam-additional-builder').open = true;
             updateExamBuilderMode();
         }
@@ -18875,6 +19455,9 @@ ${objectiveHtml}
                 ).forEach(milestone => listEl.appendChild(createEvaluationMilestoneCard(activeCourse, milestone)));
             });
 
+            getCourseEvaluationPlan(activeCourse).filter(milestone => !milestone.unitIds.length)
+                .forEach(milestone => listEl.appendChild(createEvaluationMilestoneCard(activeCourse, milestone)));
+
             const unassignedLessons = activeCourse.lessons.filter(lesson => !assignedLessons.has(lesson.id));
             if (unassignedLessons.length) {
                 const unassignedGroup = document.createElement('section');
@@ -19125,7 +19708,7 @@ ${objectiveHtml}
             const plan = notebook.studyPlans.find(item => item.id === planId);
             if (!plan) return;
             activeStudyPlanRoomId = planId;
-            document.body.classList.remove('lobby-mode', 'director-mode', 'library-mode');
+            document.body.classList.remove('lobby-mode', 'director-mode', 'library-mode', 'auditorium-mode');
             document.body.classList.add('study-plan-mode');
             const room = document.getElementById('study-plan-room');
             room?.setAttribute('aria-hidden', 'false');
@@ -19313,11 +19896,32 @@ ${objectiveHtml}
             const createdCount = planCourses.filter(item => getStudyPlanItemCourse(plan, item)).length;
 
             document.getElementById('study-plan-room-title').textContent = plan.goalTopic || 'Plan de Estudio';
-            document.getElementById('study-plan-room-summary').textContent = [
+            const roomSummary = document.getElementById('study-plan-room-summary');
+            roomSummary.replaceChildren();
+            const summaryText = document.createElement('span');
+            summaryText.textContent = [
                 STUDY_PLAN_STRUCTURES[plan.structure]?.label || 'Estudio personal',
                 plan.durationLabel || '',
                 `${createdCount} de ${planCourses.length} materias creadas`,
             ].filter(Boolean).join(' · ');
+            roomSummary.appendChild(summaryText);
+            const gradedCourses = [];
+            const seenGradedCourseIds = new Set();
+            planCourses.forEach(item => {
+                const course = getStudyPlanItemCourse(plan, item);
+                if (!course || seenGradedCourseIds.has(course.id)) return;
+                const status = getCourseAcademicStatus(course);
+                if (!status.completed || status.finalGrade === null) return;
+                seenGradedCourseIds.add(course.id);
+                gradedCourses.push(status.finalGrade);
+            });
+            if (gradedCourses.length) {
+                const average = gradedCourses.reduce((sum, grade) => sum + grade, 0) / gradedCourses.length;
+                const averageBadge = document.createElement('span');
+                averageBadge.className = 'study-plan-grade-badge';
+                averageBadge.textContent = `🏆 Promedio general: ${average.toFixed(1)} · ${gradedCourses.length} de ${planCourses.length} materias calificadas`;
+                roomSummary.appendChild(averageBadge);
+            }
             renderStudyPlanRecognitionPanel(plan, completion);
 
             tabs.replaceChildren();
@@ -19360,6 +19964,23 @@ ${objectiveHtml}
                 const doorWindow = document.createElement('div');
                 doorWindow.className = 'door-window';
                 doorWindow.setAttribute('aria-hidden', 'true');
+                if (course) {
+                    const academicStatus = getCourseAcademicStatus(course);
+                    if (academicStatus.completed && academicStatus.finalGrade !== null) {
+                        const gradeCard = document.createElement('span');
+                        gradeCard.className = 'study-plan-door-grade';
+                        gradeCard.style.color = academicStatus.passed ? '#14532d' : '#991b1b';
+                        const grade = document.createElement('strong');
+                        grade.textContent = academicStatus.finalGrade.toFixed(1);
+                        const result = document.createElement('span');
+                        result.textContent = academicStatus.passed ? 'Aprobada' : 'Finalizada';
+                        gradeCard.append(grade, result);
+                        doorWindow.appendChild(gradeCard);
+                        doorWindow.setAttribute('aria-hidden', 'false');
+                        doorWindow.setAttribute('aria-label',
+                            `Calificación final ${academicStatus.finalGrade.toFixed(1)} · ${result.textContent}`);
+                    }
+                }
 
                 const subjectName = document.createElement('h3');
                 subjectName.className = 'door-subject-name';
@@ -19448,7 +20069,7 @@ ${objectiveHtml}
 
         function enterDirectorRoom() {
             if (classroomEntered) return;
-            document.body.classList.remove('lobby-mode');
+            document.body.classList.remove('lobby-mode', 'auditorium-mode');
             document.body.classList.add('director-mode');
             const room = document.getElementById('director-room');
             if (room) room.setAttribute('aria-hidden', 'false');
@@ -19464,7 +20085,7 @@ ${objectiveHtml}
 
         function enterLibraryRoom() {
             if (classroomEntered) return;
-            document.body.classList.remove('lobby-mode');
+            document.body.classList.remove('lobby-mode', 'auditorium-mode');
             document.body.classList.add('library-mode');
             document.getElementById('library-room').setAttribute('aria-hidden', 'false');
             populateLibraryCourseSelects();
@@ -19495,6 +20116,562 @@ ${objectiveHtml}
             if (info) info.style.display = '';
             updateLibraryPdfControls();
             renderSubjectLobby();
+        }
+
+        let auditoriumCeremonyToken = 0;
+
+        function enterAuditoriumRoom() {
+            if (classroomEntered) return;
+            document.body.classList.remove('lobby-mode', 'director-mode', 'library-mode', 'study-plan-mode');
+            document.body.classList.add('auditorium-mode');
+            document.getElementById('subject-lobby')?.setAttribute('aria-hidden', 'true');
+            document.getElementById('auditorium-room')?.setAttribute('aria-hidden', 'false');
+            populateAuditoriumCourseFilter();
+            renderAuditoriumVideos();
+            renderAuditoriumGraduationOptions();
+        }
+
+        function exitAuditoriumRoom() {
+            auditoriumCeremonyToken++;
+            clearAuditoriumProjection();
+            window.speechSynthesis?.cancel();
+            document.getElementById('auditorium-ceremony-stage').replaceChildren();
+            document.getElementById('auditorium-ceremony-stage').hidden = true;
+            document.getElementById('auditorium-certificate-panel').hidden = true;
+            document.body.classList.remove('auditorium-mode');
+            document.body.classList.add('lobby-mode');
+            document.getElementById('subject-lobby')?.setAttribute('aria-hidden', 'false');
+            document.getElementById('auditorium-room')?.setAttribute('aria-hidden', 'true');
+            renderSubjectLobby();
+        }
+
+        function normalizeAuditoriumVideoUrl(value) {
+            const raw = String(value || '').trim();
+            if (!raw) return '';
+            let parsed;
+            try {
+                parsed = new URL(raw);
+            } catch (error) {
+                return '';
+            }
+            if (!['https:', 'http:'].includes(parsed.protocol)) return '';
+            const host = parsed.hostname.toLowerCase().replace(/^www\./, '');
+            let videoId = '';
+            if (host === 'youtu.be') videoId = parsed.pathname.split('/').filter(Boolean)[0] || '';
+            else if (host === 'youtube.com' || host === 'm.youtube.com') {
+                videoId = parsed.searchParams.get('v') || parsed.pathname.match(/^\/(?:embed|shorts)\/([^/?]+)/)?.[1] || '';
+            }
+            if (videoId) return `https://www.youtube.com/embed/${encodeURIComponent(videoId)}`;
+            return parsed.href;
+        }
+
+        function populateAuditoriumCourseFilter() {
+            const select = document.getElementById('auditorium-course-filter');
+            if (!select) return;
+            const selected = select.value || 'all';
+            select.replaceChildren(new Option('Todas las materias', 'all'));
+            notebook.courses.forEach(course => select.add(new Option(course.name, course.id)));
+            select.value = notebook.courses.some(course => course.id === selected) ? selected : 'all';
+        }
+
+        function projectAuditoriumVideo(video) {
+            const embedUrl = normalizeAuditoriumVideoUrl(video?.url);
+            if (!embedUrl) {
+                alert('Pega una URL válida de YouTube o un enlace HTTP(S) para proyectar.');
+                return;
+            }
+            auditoriumCeremonyToken++;
+            window.speechSynthesis?.cancel();
+            const screen = document.getElementById('auditorium-projection-screen');
+            const frame = document.createElement('iframe');
+            frame.src = embedUrl;
+            frame.title = video.title || 'Video proyectado';
+            frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+            frame.allowFullscreen = true;
+            frame.referrerPolicy = 'strict-origin-when-cross-origin';
+            screen.replaceChildren(frame);
+            document.getElementById('auditorium-ceremony-stage').hidden = true;
+            document.getElementById('auditorium-certificate-panel').hidden = true;
+        }
+
+        function clearAuditoriumProjection() {
+            const screen = document.getElementById('auditorium-projection-screen');
+            if (screen) screen.replaceChildren();
+            const urlInput = document.getElementById('auditorium-video-url');
+            if (urlInput) urlInput.value = '';
+        }
+
+        function projectAuditoriumInput() {
+            const url = document.getElementById('auditorium-video-url').value.trim();
+            const title = document.getElementById('auditorium-video-title').value.trim() || 'Video recomendado';
+            const embedUrl = normalizeAuditoriumVideoUrl(url);
+            if (!embedUrl) {
+                alert('Pega una URL válida de YouTube o un enlace HTTP(S).');
+                return;
+            }
+            const courseId = document.getElementById('auditorium-course-filter').value;
+            const course = notebook.courses.find(item => item.id === courseId);
+            const existing = notebook.auditoriumVideos.find(item => item.url === url && item.courseId === (course?.id || ''));
+            if (!existing) {
+                notebook.auditoriumVideos.unshift({
+                    id: createUniqueId('auditorium_video'),
+                    title,
+                    url,
+                    courseId: course?.id || '',
+                    courseName: course?.name || '',
+                    lessonId: '',
+                    lessonTitle: '',
+                    sourceText: '',
+                    createdAt: new Date().toISOString()
+                });
+                if (!saveNotebookToBrowser(true)) {
+                    notebook.auditoriumVideos.shift();
+                    alert('No se pudo guardar el video en la Videoteca.');
+                    return;
+                }
+            }
+            projectAuditoriumVideo({ url, title });
+            renderAuditoriumVideos();
+        }
+
+        function getAuditoriumVideoSearchUrl(video) {
+            const search = video.url && normalizeAuditoriumVideoUrl(video.url)
+                ? video.url
+                : `https://www.youtube.com/results?search_query=${encodeURIComponent(video.title || video.sourceText || '')}`;
+            return search;
+        }
+
+        function renderAuditoriumVideos() {
+            const list = document.getElementById('auditorium-video-list');
+            if (!list) return;
+            populateAuditoriumCourseFilter();
+            const courseId = document.getElementById('auditorium-course-filter')?.value || 'all';
+            list.replaceChildren();
+            const videos = notebook.auditoriumVideos.filter(video =>
+                courseId === 'all' || video.courseId === courseId
+            );
+            if (!videos.length) {
+                const empty = document.createElement('p');
+                empty.textContent = 'Aún no hay videos guardados para esta materia.';
+                list.appendChild(empty);
+                return;
+            }
+            videos.forEach(video => {
+                const card = document.createElement('article');
+                card.className = 'auditorium-video-card';
+                const title = document.createElement('h4');
+                title.textContent = video.title;
+                const metadata = document.createElement('p');
+                metadata.textContent = [video.courseName, video.lessonTitle].filter(Boolean).join(' · ') || 'Video guardado';
+                const actions = document.createElement('div');
+                actions.className = 'auditorium-video-actions';
+                const project = document.createElement('button');
+                project.type = 'button';
+                project.className = 'btn btn-cyan';
+                project.textContent = '▶ Proyectar';
+                project.addEventListener('click', () => projectAuditoriumVideo(video));
+                const edit = document.createElement('button');
+                edit.type = 'button';
+                edit.className = 'btn';
+                edit.textContent = '✏️ Editar enlace';
+                edit.addEventListener('click', () => editAuditoriumVideo(video.id));
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.className = 'btn';
+                remove.textContent = '🗑 Eliminar';
+                remove.addEventListener('click', () => deleteAuditoriumVideo(video.id));
+                actions.append(project, edit, remove);
+                card.append(title, metadata);
+                if (video.url) {
+                    const link = document.createElement('a');
+                    link.href = getAuditoriumVideoSearchUrl(video);
+                    link.target = '_blank';
+                    link.rel = 'noopener noreferrer';
+                    link.textContent = 'Abrir enlace';
+                    card.appendChild(link);
+                }
+                card.appendChild(actions);
+                list.appendChild(card);
+            });
+        }
+
+        function editAuditoriumVideo(videoId) {
+            const video = notebook.auditoriumVideos.find(item => item.id === videoId);
+            if (!video) return;
+            const value = window.prompt('Corrige o pega la URL del video:', video.url || '');
+            if (value === null) return;
+            const url = String(value).trim();
+            if (!normalizeAuditoriumVideoUrl(url)) {
+                alert('La URL debe ser un enlace HTTP(S) válido.');
+                return;
+            }
+            const previousUrl = video.url;
+            video.url = url;
+            if (!saveNotebookToBrowser(true)) {
+                video.url = previousUrl;
+                alert('No se pudo guardar el enlace corregido.');
+                return;
+            }
+            renderAuditoriumVideos();
+        }
+
+        function removeVideoSourceLine(video) {
+            if (!video.courseId || !video.lessonId || !video.sourceText) return;
+            const course = notebook.courses.find(item => item.id === video.courseId);
+            const lesson = course?.lessons.find(item => item.id === video.lessonId);
+            if (!lesson?.phase1) return;
+            const source = String(lesson.phase1);
+            const updated = source.split(/\r?\n/).filter(line => line.trim() !== video.sourceText.trim()).join('\n');
+            if (updated !== source) lesson.phase1 = updated;
+        }
+
+        function deleteAuditoriumVideo(videoId) {
+            const index = notebook.auditoriumVideos.findIndex(item => item.id === videoId);
+            if (index < 0) return;
+            const [video] = notebook.auditoriumVideos.splice(index, 1);
+            const course = notebook.courses.find(item => item.id === video.courseId);
+            const lesson = course?.lessons.find(item => item.id === video.lessonId);
+            const originalPhase1 = lesson?.phase1;
+            removeVideoSourceLine(video);
+            if (!saveNotebookToBrowser(true)) {
+                notebook.auditoriumVideos.splice(index, 0, video);
+                if (lesson && typeof originalPhase1 === 'string') lesson.phase1 = originalPhase1;
+                alert('No se pudo eliminar el video; se conservaron el vínculo y la recomendación.');
+                return;
+            }
+            if (lesson && typeof originalPhase1 === 'string' && lesson.phase1 !== originalPhase1) {
+                refreshAllLessonViews();
+            }
+            renderAuditoriumVideos();
+        }
+
+        function parseVideoRecommendationLine(text) {
+            const line = String(text || '').trim();
+            const match = line.match(/^Video\s+recomendado\s*:\s*(.*?)\s*\|\s*(.+)$/i);
+            if (match) {
+                const candidate = match[2].trim();
+                return {
+                    title: match[1].trim() || candidate,
+                    suggestion: candidate,
+                    url: normalizeAuditoriumVideoUrl(candidate) ? candidate : '',
+                    sourceText: line
+                };
+            }
+            const urlMatch = line.match(/https?:\/\/(?:www\.)?(?:youtube\.com|youtu\.be)\/[^\s)<]+/i);
+            if (!urlMatch) return null;
+            return {
+                title: line.replace(urlMatch[0], '').replace(/[|—–: -]+$/, '').trim() || 'Video recomendado',
+                suggestion: urlMatch[0],
+                url: urlMatch[0],
+                sourceText: line
+            };
+        }
+
+        function createVideoRecommendationCard(recommendation, course, lesson) {
+            const card = document.createElement('aside');
+            card.className = 'auditorium-video-recommendation';
+            const title = document.createElement('strong');
+            title.textContent = `🎬 ${recommendation.title}`;
+            const detail = document.createElement('span');
+            detail.textContent = recommendation.suggestion;
+            const actions = document.createElement('div');
+            actions.className = 'auditorium-video-actions';
+            const open = document.createElement('a');
+            open.className = 'btn';
+            open.href = recommendation.url
+                ? getAuditoriumVideoSearchUrl(recommendation)
+                : `https://www.youtube.com/results?search_query=${encodeURIComponent(recommendation.suggestion || recommendation.title)}`;
+            open.target = '_blank';
+            open.rel = 'noopener noreferrer';
+            open.textContent = '🔎 Abrir / Verificar en YouTube';
+            const urlInput = document.createElement('input');
+            urlInput.type = 'url';
+            urlInput.placeholder = 'Pega o corrige la URL real de YouTube';
+            urlInput.value = recommendation.url;
+            urlInput.setAttribute('aria-label', `URL del video recomendado: ${recommendation.title}`);
+            const send = document.createElement('button');
+            send.className = 'btn btn-cyan';
+            send.type = 'button';
+            send.textContent = '🎬 Enviar al Auditorio';
+            send.addEventListener('click', () => {
+                const url = urlInput.value.trim();
+                const existing = notebook.auditoriumVideos.find(item =>
+                    item.courseId === course.id && item.lessonId === lesson.id &&
+                    item.sourceText === recommendation.sourceText
+                );
+                const video = existing || {
+                    id: createUniqueId('auditorium_video'),
+                    title: recommendation.title,
+                    url: '',
+                    courseId: course.id,
+                    courseName: course.name,
+                    lessonId: lesson.id,
+                    lessonTitle: lesson.title,
+                    sourceText: recommendation.sourceText,
+                    createdAt: new Date().toISOString()
+                };
+                if (url) {
+                    if (!normalizeAuditoriumVideoUrl(url)) {
+                        alert('Pega una URL HTTP(S) válida antes de enviar el video.');
+                        return;
+                    }
+                    video.url = url;
+                }
+                if (!existing) notebook.auditoriumVideos.unshift(video);
+                if (!saveNotebookToBrowser(true)) {
+                    if (!existing) notebook.auditoriumVideos.shift();
+                    alert('No se pudo guardar el video en la Videoteca.');
+                    return;
+                }
+                renderAuditoriumVideos();
+                alert('Video guardado en la Videoteca del Auditorio.');
+            });
+            const unlink = document.createElement('button');
+            unlink.className = 'btn';
+            unlink.type = 'button';
+            unlink.textContent = '🗑 Quitar / Desvincular';
+            unlink.addEventListener('click', () => removeVideoRecommendation(course, lesson, recommendation));
+            actions.append(open, send, unlink);
+            card.append(title, detail, urlInput, actions);
+            return card;
+        }
+
+        function removeVideoRecommendation(course, lesson, recommendation) {
+            const previousText = String(lesson.phase1 || '');
+            const updatedText = previousText.split(/\r?\n/)
+                .filter(line => line.trim() !== recommendation.sourceText.trim()).join('\n');
+            const matching = notebook.auditoriumVideos.filter(video =>
+                video.courseId === course.id && video.lessonId === lesson.id &&
+                video.sourceText === recommendation.sourceText
+            );
+            const removed = notebook.auditoriumVideos.filter(video => !matching.includes(video));
+            lesson.phase1 = updatedText;
+            notebook.auditoriumVideos = removed;
+            if (!saveNotebookToBrowser(true)) {
+                lesson.phase1 = previousText;
+                notebook.auditoriumVideos.push(...matching);
+                alert('No se pudo quitar la recomendación; se conservó el contenido.');
+                return;
+            }
+            refreshAllLessonViews();
+            renderAuditoriumVideos();
+        }
+
+        async function copyAuditoriumRecommendationPrompt() {
+            const courseId = document.getElementById('auditorium-course-filter').value;
+            const course = notebook.courses.find(item => item.id === courseId);
+            const subject = course?.name || 'la materia seleccionada';
+            const prompt = `Recomienda 3 videos educativos de YouTube para estudiar ${subject}. Prioriza documentales o clases fiables, apropiados para el nivel de la materia. Devuelve cada sugerencia como texto plano: Video recomendado: [Título descriptivo] | [URL de YouTube o frase de búsqueda recomendada]. No inventes enlaces.`;
+            try {
+                await navigator.clipboard.writeText(prompt);
+                alert('Prompt copiado. Pégalo en Gemini o en tu IA favorita.');
+            } catch (error) {
+                window.prompt('Copia este prompt para Gemini/IA:', prompt);
+            }
+        }
+
+        function renderAuditoriumGraduationOptions() {
+            const panel = document.getElementById('auditorium-graduation');
+            if (!panel) return;
+            panel.replaceChildren();
+            const heading = document.createElement('h3');
+            heading.textContent = '🎓 Graduación y constancias';
+            panel.appendChild(heading);
+            const completedPlans = notebook.studyPlans.filter(plan => getStudyPlanCompletionData(plan).completed);
+            completedPlans.forEach(plan => {
+                const button = document.createElement('button');
+                button.className = 'btn btn-cyan';
+                button.type = 'button';
+                button.textContent = `🎓 Recoger Título / Ceremonia de Graduación · ${plan.goalTopic || 'Plan de Estudio'}`;
+                button.addEventListener('click', () => beginAuditoriumGraduation(plan.id, false));
+                panel.appendChild(button);
+            });
+            const incompletePlan = notebook.studyPlans.find(plan => !getStudyPlanCompletionData(plan).completed);
+            const preview = document.createElement('button');
+            preview.className = 'btn';
+            preview.type = 'button';
+            preview.textContent = 'Vista previa de ceremonia';
+            preview.addEventListener('click', () => beginAuditoriumGraduation(incompletePlan?.id || '', true));
+            panel.appendChild(preview);
+            if (!completedPlans.length) {
+                const note = document.createElement('p');
+                note.textContent = 'Completa un Plan de Estudio al 100% para recoger tu título.';
+                panel.appendChild(note);
+            }
+        }
+
+        function playGraduationMelody() {
+            const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextConstructor) return;
+            const context = new AudioContextConstructor();
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((frequency, index) => {
+                const oscillator = context.createOscillator();
+                const gain = context.createGain();
+                const start = context.currentTime + index * 0.22;
+                oscillator.frequency.value = frequency;
+                oscillator.type = 'sine';
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(0.12, start + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+                oscillator.connect(gain);
+                gain.connect(context.destination);
+                oscillator.start(start);
+                oscillator.stop(start + 0.44);
+            });
+            window.setTimeout(() => context.close(), 1500);
+        }
+
+        function showAuditoriumCeremonyCharacters() {
+            const stage = document.getElementById('auditorium-ceremony-stage');
+            stage.replaceChildren();
+            ['director-svg', 'clara-svg', 'bruno-svg'].forEach(id => {
+                const original = document.getElementById(id);
+                if (!original) return;
+                const clone = original.cloneNode(true);
+                clone.removeAttribute('id');
+                clone.setAttribute('aria-hidden', 'true');
+                stage.appendChild(clone);
+            });
+            stage.hidden = false;
+        }
+
+        function beginAuditoriumGraduation(planId, preview) {
+            const plan = notebook.studyPlans.find(item => item.id === planId);
+            const completion = plan ? getStudyPlanCompletionData(plan) : { completed: false };
+            if (!preview && (!plan || !completion.completed)) {
+                alert('La ceremonia oficial se habilita al completar al 100% y acreditar el Plan de Estudio.');
+                return;
+            }
+            const ceremonyToken = ++auditoriumCeremonyToken;
+            clearAuditoriumProjection();
+            window.speechSynthesis?.cancel();
+            document.getElementById('auditorium-certificate-panel').hidden = true;
+            showAuditoriumCeremonyCharacters();
+            playGraduationMelody();
+            const firstName = notebook.studentProfile?.firstName?.trim() || 'estudiante';
+            const studentName = getStudyPlanRecognitionStudentName() || firstName;
+            const planTitle = plan?.goalTopic || 'Plan de Estudio';
+            const speech = preview
+                ? `¡Bienvenid@ a esta vista previa de la ceremonia, ${firstName}! Sigue avanzando en tu plan de estudio; te esperamos pronto para celebrar tu logro.`
+                : `En nombre de la escuela, felicito a ${studentName} por concluir el Plan de Estudio ${planTitle}. Este logro refleja constancia, curiosidad y compromiso con el aprendizaje. ¡Que este conocimiento te acompañe en tus nuevos proyectos!`;
+            let finished = false;
+            const finish = () => {
+                if (finished || ceremonyToken !== auditoriumCeremonyToken) return;
+                finished = true;
+                if (!preview) saveAuditoriumCertificate(plan, studentName);
+                renderAuditoriumCertificate(plan, studentName, preview);
+            };
+            if (!window.speechSynthesis || typeof SpeechSynthesisUtterance === 'undefined') {
+                finish();
+                return;
+            }
+            const utterance = new SpeechSynthesisUtterance(speech);
+            utterance.lang = 'es-MX';
+            utterance.rate = 0.94;
+            utterance.onend = finish;
+            utterance.onerror = finish;
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function saveAuditoriumCertificate(plan, studentName) {
+            const existing = notebook.certificates.find(item => item.planId === plan.id);
+            if (existing) return existing;
+            const certificate = {
+                id: createUniqueId('certificate'),
+                planId: plan.id,
+                planTitle: plan.goalTopic || 'Plan de Estudio',
+                studentName,
+                completedAt: plan.completedAt || new Date().toISOString(),
+                createdAt: new Date().toISOString()
+            };
+            notebook.certificates.unshift(certificate);
+            if (!saveNotebookToBrowser(true)) {
+                notebook.certificates.shift();
+                alert('La ceremonia terminó, pero no se pudo guardar la constancia. Revisa el espacio disponible y vuelve a intentarlo.');
+                return null;
+            }
+            renderStudentCertificates();
+            return certificate;
+        }
+
+        function renderAuditoriumCertificate(plan, studentName, preview) {
+            const panel = document.getElementById('auditorium-certificate-panel');
+            const date = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date());
+            panel.replaceChildren();
+            const title = document.createElement('h3');
+            title.textContent = preview ? 'Vista previa de ceremonia' : '🏅 Constancia de finalización';
+            const text = document.createElement('p');
+            text.textContent = `${studentName} · ${plan?.goalTopic || 'Plan de Estudio'} · ${date}`;
+            panel.append(title, text);
+            if (!preview) {
+                const button = document.createElement('button');
+                button.className = 'btn btn-cyan';
+                button.type = 'button';
+                button.textContent = '🖨️ Imprimir / Descargar';
+                button.addEventListener('click', () => printAuditoriumCertificate(plan, studentName));
+                panel.appendChild(button);
+            }
+            panel.hidden = false;
+        }
+
+        function printAuditoriumCertificate(plan, studentName) {
+            const container = document.getElementById('study-plan-recognition-print');
+            container.replaceChildren();
+            const sheet = document.createElement('article');
+            sheet.className = 'study-plan-recognition-sheet';
+            const kicker = document.createElement('p');
+            kicker.className = 'study-plan-recognition-kicker';
+            kicker.textContent = 'Aula Virtual Interactiva';
+            const title = document.createElement('h1');
+            title.textContent = 'Constancia de finalización';
+            const intro = document.createElement('p');
+            intro.textContent = 'Se reconoce que';
+            const name = document.createElement('div');
+            name.className = 'study-plan-recognition-student';
+            name.textContent = studentName;
+            const description = document.createElement('p');
+            description.textContent = 'completó satisfactoriamente el Plan de Estudio:';
+            const planName = document.createElement('div');
+            planName.className = 'study-plan-recognition-plan';
+            planName.textContent = plan?.goalTopic || 'Plan de Estudio';
+            const date = document.createElement('p');
+            date.textContent = new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(new Date());
+            const disclaimer = document.createElement('p');
+            disclaimer.className = 'study-plan-recognition-disclaimer';
+            disclaimer.textContent = 'Constancia personal de finalización. No es un título oficial ni acredita un grado académico reconocido por una institución educativa.';
+            sheet.append(kicker, title, intro, name, description, planName, date, disclaimer);
+            container.appendChild(sheet);
+            const cleanup = () => document.body.classList.remove('printing-study-plan-recognition');
+            window.addEventListener('afterprint', cleanup, { once: true });
+            document.body.classList.add('printing-study-plan-recognition');
+            window.print();
+        }
+
+        function renderStudentCertificates() {
+            const list = document.getElementById('student-certificates-list');
+            if (!list) return;
+            list.replaceChildren();
+            if (!notebook.certificates.length) {
+                list.textContent = 'Aún no hay constancias guardadas.';
+                return;
+            }
+            notebook.certificates.forEach(certificate => {
+                const row = document.createElement('div');
+                row.className = 'advisor-actions';
+                const label = document.createElement('span');
+                label.textContent = `${certificate.planTitle} · ${certificate.studentName}`;
+                const print = document.createElement('button');
+                print.className = 'btn';
+                print.type = 'button';
+                print.textContent = '🖨️ Imprimir';
+                print.addEventListener('click', () => {
+                    const plan = notebook.studyPlans.find(item => item.id === certificate.planId);
+                    printAuditoriumCertificate(plan, certificate.studentName);
+                });
+                row.append(label, print);
+                list.appendChild(row);
+            });
         }
 
         function enterCourseClass(courseId) {
@@ -27598,6 +28775,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     );
                     section.appendChild(block);
                     if (index === 0) firstResearchBlock = block;
+                    const recommendation = parseVideoRecommendationLine(text);
+                    const course = getActiveCourse();
+                    const lesson = getActiveLesson();
+                    if (recommendation && course && lesson) {
+                        section.appendChild(createVideoRecommendationCard(recommendation, course, lesson));
+                    }
                 });
                 board.appendChild(section);
                 renderMathSmart(section);
@@ -33011,6 +34194,7 @@ Reglas estrictas:
 
         function openExamModal() {
             window.pendingEvaluationMilestoneId = '';
+            window.pendingExamReplacementId = '';
             if (classPlaying) {
                 classPlaying = false;
                 classIsPaused = true;
@@ -33048,12 +34232,17 @@ Reglas estrictas:
             const heading = document.createElement('strong');
             heading.textContent = '📅 Exámenes y Hitos Programados de la Materia';
             panel.appendChild(heading);
-            const milestones = getCourseEvaluationPlan(course);
+            const milestones = normalizeCourseEvaluationPlan(course);
             if (!milestones.length) {
                 const empty = document.createElement('p');
                 empty.textContent = 'No hay hitos programados. Consulta Administración de Temarios para planear evaluaciones.';
                 panel.appendChild(empty);
                 return;
+            }
+            if (milestones.some(milestone => milestone.kind === 'Final')) {
+                const finalNote = document.createElement('p');
+                finalNote.textContent = 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
+                panel.appendChild(finalNote);
             }
             const status = getCourseAcademicStatus(course);
             const lesson = getActiveLesson();
@@ -33075,9 +34264,9 @@ Reglas estrictas:
                 description.textContent = `Cubre: ${unitsLabel}`;
                 row.appendChild(description);
                 const evaluation = status.evaluations.find(item => item.milestoneId === milestone.id);
-                const conditionalFinalState = milestone.kind === 'Final' ? getConditionalFinalState(course) : null;
+                const isFinal = milestone.kind === 'Final';
                 const exam = (course.exams || []).slice().reverse()
-                    .find(item => item.evaluationMilestoneId === milestone.id);
+                    .find(item => item.evaluationMilestoneId === milestone.id || item.evaluationId === milestone.id);
                 const attemptSummary = getMilestoneExamAttemptSummary(course, milestone.id);
                 const coveredLessons = getMilestoneLessons(course, milestone);
                 const cutoffIndex = Math.max(-1, ...coveredLessons.map(item => course.lessons.indexOf(item)));
@@ -33085,19 +34274,13 @@ Reglas estrictas:
                 const currentIsClosingLesson = cutoffIndex >= 0
                     && currentIndex === cutoffIndex
                     && lesson?.completed === true;
-                const missing = areMilestoneLessonsPrepared(course, milestone);
+                const missing = isFinal ? [] : areMilestoneLessonsPrepared(course, milestone);
                 const state = document.createElement('div');
-                if (conditionalFinalState === 'pending') {
-                    state.textContent = '🛡️ Respaldo condicional (solo se activa si repruebas un parcial)';
-                } else if (conditionalFinalState === 'exempt') {
-                    state.textContent = '✅ Exentado (Parciales aprobados)';
-                } else if (conditionalFinalState === 'active' && (!evaluation || evaluation.score === null)) {
-                    state.textContent = '⚠️ Activo por parcial reprobado — Presentar evaluación final';
-                } else if (evaluation && evaluation.score !== null) {
+                if (evaluation && evaluation.score !== null) {
                     state.textContent = evaluation.score >= 6
                         ? `✅ Aprobado · ${evaluation.score.toFixed(1)} / 10`
                         : `⚠️ No aprobado · ${evaluation.score.toFixed(1)} / 10`;
-                } else if (currentIsClosingLesson && exam && !missing.length) {
+                } else if ((isFinal || currentIsClosingLesson) && exam && !missing.length) {
                     state.textContent = '🎯 Listo para presentar';
                 } else if (exam) {
                     state.textContent = `📋 Examen preparado${closingLesson ? ` · al concluir "${closingLesson.title}"` : ''}`;
@@ -33111,20 +34294,57 @@ Reglas estrictas:
                     row.appendChild(opportunity);
                 } else if (attemptSummary.count >= 2 && attemptSummary.lastAttempt.scorePercent < 60) {
                     const exhausted = document.createElement('small');
-                    exhausted.textContent = '0 intentos restantes. Deberás acreditar la materia en el Examen Final.';
+                    exhausted.textContent = isFinal
+                        ? '0 intentos restantes. Debes recursar la materia para volver a cursarla.'
+                        : '0 intentos restantes. Deberás acreditar la materia en el Examen Final.';
                     row.appendChild(exhausted);
                 }
-                if (exam && (!conditionalFinalState || conditionalFinalState === 'active')) {
+                if (attemptSummary.count === 1 && attemptSummary.lastAttempt?.scorePercent < 60
+                    && !attemptSummary.pendingCount) {
+                    const prepareSecond = document.createElement('button');
+                    prepareSecond.type = 'button';
+                    prepareSecond.className = 'btn';
+                    prepareSecond.textContent = '🆕 Preparar intento 2 de 2';
+                    prepareSecond.addEventListener('click', () => openEvaluationMilestone(milestone.id));
+                    row.appendChild(prepareSecond);
+                }
+                if (exam) {
                     const present = document.createElement('button');
                     present.type = 'button';
                     present.className = 'btn btn-cyan';
                     present.textContent = '▶ Presentar examen';
                     present.addEventListener('click', () => openSavedExam(exam.id));
                     row.appendChild(present);
-                } else if (!conditionalFinalState || conditionalFinalState === 'active') {
+                    if (exam.attempts.length === 0 && !attemptSummary.count && !attemptSummary.pendingCount
+                        && (!evaluation || evaluation.score === null)) {
+                        const replace = document.createElement('button');
+                        replace.type = 'button';
+                        replace.className = 'btn';
+                        replace.textContent = '🔄 Reemplazar examen';
+                        replace.addEventListener('click', () =>
+                            openEvaluationMilestone(milestone.id, { replaceExamId: exam.id }));
+                        row.appendChild(replace);
+                    }
+                } else if (isFinal) {
+                    const prepare = document.createElement('button');
+                    prepare.type = 'button';
+                    prepare.className = 'btn';
+                    prepare.textContent = '⚙️ Preparar Examen Final';
+                    prepare.addEventListener('click', () => openEvaluationMilestone(milestone.id));
+                    row.appendChild(prepare);
+                } else {
                     const note = document.createElement('small');
                     note.textContent = 'Aún falta prepararlo en Administración de Temarios.';
                     row.appendChild(note);
+                }
+                if (isFinal && attemptSummary.count >= 2
+                    && attemptSummary.lastAttempt?.scorePercent < 60) {
+                    const recourse = document.createElement('button');
+                    recourse.type = 'button';
+                    recourse.className = 'btn';
+                    recourse.textContent = '🔁 Recursar materia';
+                    recourse.addEventListener('click', () => recourseCourse(course.id));
+                    row.appendChild(recourse);
                 }
                 panel.appendChild(row);
             });
@@ -33204,6 +34424,13 @@ Reglas estrictas:
             };
         }
 
+        function getMilestoneExhaustedMessage(course, milestoneId) {
+            const milestone = getCourseEvaluationPlan(course).find(item => item.id === milestoneId);
+            return milestone?.kind === 'Final'
+                ? 'El Examen Final ya agotó los 2 intentos. Puedes recursar la materia.'
+                : 'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.';
+        }
+
         function getExamQuestionFingerprint(exam) {
             return JSON.stringify((exam?.questions || []).map(question => ({
                 type: question.type,
@@ -33218,6 +34445,9 @@ Reglas estrictas:
             const controls = ['exam-question-count', 'exam-difficulty', 'exam-time-limit']
                 .map(id => document.getElementById(id));
             const locked = Boolean(milestone);
+            document.querySelectorAll('#exam-scope-list input').forEach(input => {
+                input.disabled = locked;
+            });
             controls.forEach(control => {
                 control.disabled = locked;
                 control.setAttribute('aria-readonly', String(locked));
@@ -33345,19 +34575,24 @@ Reglas estrictas:
 
         function selectMilestoneExamScope(milestone) {
             const selectedUnits = new Set(milestone.unitIds || []);
+            const includeGeneralLessons = milestone.kind === 'Final'
+                && (getActiveCourse()?.lessons || []).some(lesson => !lesson.unitId);
             document.querySelectorAll('#exam-scope-list input').forEach(input => {
                 if (input.dataset.scopeType === 'unit') {
                     input.checked = selectedUnits.has(input.dataset.scopeId);
-                    input.disabled = false;
                 } else if (input.dataset.scopeType === 'subunit') {
                     const selectedParent = selectedUnits.has(input.dataset.parentUnitId);
                     input.checked = selectedParent;
-                    input.disabled = selectedParent;
                 } else {
-                    input.checked = false;
-                    input.disabled = false;
+                    input.checked = input.dataset.scopeType === 'general' && includeGeneralLessons;
                 }
+                input.disabled = true;
             });
+            const list = document.getElementById('exam-scope-list');
+            const notice = document.createElement('small');
+            notice.className = 'exam-fixed-scope-note';
+            notice.textContent = 'Alcance fijo asignado automáticamente a este hito.';
+            list.appendChild(notice);
         }
 
         function collectExamContext(sourceMode = 'taught') {
@@ -33667,37 +34902,56 @@ ${selection.material}`;
             const syllabusModal = document.getElementById('modal-syllabus');
             const savedInAdministration = !classroomEntered || Boolean(syllabusModal?.classList.contains('open'));
             const milestoneId = window.pendingEvaluationMilestoneId || '';
+            const replacementId = window.pendingExamReplacementId || '';
+            let replacedExam = null;
+            let replacedExamIndex = -1;
             if (milestoneId) {
                 const milestone = getCourseEvaluationPlan(course).find(item => item.id === milestoneId);
-                if (milestone) {
-                    const summary = getMilestoneExamAttemptSummary(course, milestoneId);
-                    if (summary.count >= 2) {
-                        throw new Error('Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.');
-                    }
-                    if (summary.pendingCount) {
-                        throw new Error('Ya hay un intento de este hito listo o en curso. Termínalo antes de preparar otro examen.');
-                    }
-                    if (summary.lastAttempt?.scorePercent >= 60) {
-                        throw new Error('Este hito ya está aprobado; no se pueden generar más intentos.');
-                    }
-                    const fingerprint = getExamQuestionFingerprint(exam);
-                    const duplicate = (course.exams || []).some(item =>
-                        (item.evaluationMilestoneId === milestoneId || item.evaluationId === milestoneId)
-                        && getExamQuestionFingerprint(item) === fingerprint);
-                    if (duplicate) {
-                        throw new Error('El examen generado repite exactamente uno anterior. Genera uno nuevo con preguntas distintas.');
-                    }
-                    exam.evaluationMilestoneId = milestoneId;
-                    exam.title = document.getElementById('exam-milestone-name').value.trim() || milestone.title;
-                    exam.evaluationSnapshot = getEvaluationSnapshot(course, milestone);
+                if (!milestone) throw new Error('El hito asociado a este examen ya no existe.');
+                const summary = getMilestoneExamAttemptSummary(course, milestoneId);
+                if (summary.count >= 2) {
+                    throw new Error(getMilestoneExhaustedMessage(course, milestoneId));
                 }
-                window.pendingEvaluationMilestoneId = '';
+                if (summary.pendingCount) {
+                    throw new Error('Ya hay un intento de este hito listo o en curso. Termínalo antes de preparar otro examen.');
+                }
+                if (summary.lastAttempt?.scorePercent >= 60) {
+                    throw new Error('Este hito ya está aprobado; no se pueden generar más intentos.');
+                }
+                if (replacementId) {
+                    replacedExamIndex = course.exams.findIndex(item =>
+                        item.id === replacementId
+                        && (item.evaluationMilestoneId === milestoneId || item.evaluationId === milestoneId));
+                    replacedExam = replacedExamIndex >= 0 ? course.exams[replacedExamIndex] : null;
+                    if (!replacedExam || replacedExam.attempts?.length || summary.count) {
+                        throw new Error('Solo puedes reemplazar un examen pendiente que todavía no se haya iniciado ni calificado.');
+                    }
+                }
+                const fingerprint = getExamQuestionFingerprint(exam);
+                const duplicate = (course.exams || []).some(item =>
+                    item.id !== replacementId
+                    && (item.evaluationMilestoneId === milestoneId || item.evaluationId === milestoneId)
+                    && getExamQuestionFingerprint(item) === fingerprint);
+                if (duplicate) {
+                    throw new Error('El examen generado repite exactamente uno anterior. Genera uno nuevo con preguntas distintas.');
+                }
+                exam.evaluationMilestoneId = milestoneId;
+                exam.title = document.getElementById('exam-milestone-name').value.trim() || milestone.title;
+                exam.evaluationSnapshot = getEvaluationSnapshot(course, milestone);
+            } else if (replacementId) {
+                throw new Error('No se pudo encontrar el hito del examen que quieres reemplazar.');
             }
+            if (replacedExam) course.exams.splice(replacedExamIndex, 1);
             course.exams.push(exam);
             if (!saveNotebookToBrowser(true)) {
                 course.exams.pop();
+                if (replacedExam) course.exams.splice(replacedExamIndex, 0, replacedExam);
                 throw new Error('El examen se creó, pero no se pudo guardar en el navegador. Revisa el espacio disponible.');
             }
+            window.pendingEvaluationMilestoneId = '';
+            window.pendingExamReplacementId = '';
+            renderExamScopeList();
+            updateExamBuilderMode();
             renderSavedExamList();
             if (savedInAdministration) {
                 renderSyllabusModalList();
@@ -33807,6 +35061,17 @@ ${selection.material}`;
             if (syllabusModal.classList.contains('open')) closeModal('modal-syllabus');
             if (!classroomEntered) enterCourseClass(course.id);
             if (!document.getElementById('modal-exam').classList.contains('open')) openExamModal();
+            const linkedMilestone = getCourseEvaluationPlan(course).find(item =>
+                item.id === exam.evaluationMilestoneId || item.id === exam.evaluationId);
+            if (linkedMilestone) {
+                window.pendingEvaluationMilestoneId = linkedMilestone.id;
+                window.pendingExamReplacementId = '';
+                selectMilestoneExamScope(linkedMilestone);
+                updateExamBuilderMode();
+                if (linkedMilestone.kind === 'Final') {
+                    document.getElementById('exam-source-mode').value = 'syllabus';
+                }
+            }
             activeExamId = examId;
             let activeAttempt = exam.attempts.slice().reverse().find(attempt =>
                 attempt.status === 'in-progress' || attempt.status === 'ready');
@@ -33819,7 +35084,7 @@ ${selection.material}`;
                 const summary = getMilestoneExamAttemptSummary(course, exam.evaluationMilestoneId);
                 if (summary.count >= 2 || summary.lastAttempt?.scorePercent >= 60) {
                     document.getElementById('exam-status').textContent = summary.count >= 2
-                        ? 'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.'
+                        ? getMilestoneExhaustedMessage(course, exam.evaluationMilestoneId)
                         : 'Este hito ya está aprobado; no se permiten más intentos.';
                     return;
                 }
@@ -33861,7 +35126,7 @@ ${selection.material}`;
                         : summary.pendingCount > 0
                             ? 'Ya hay un intento de este hito listo o en curso; termínalo antes de iniciar otro examen.'
                         : summary.count >= 2
-                            ? 'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.'
+                            ? getMilestoneExhaustedMessage(getActiveCourse(), exam.evaluationMilestoneId)
                             : 'Este hito ya está aprobado; no se permiten más intentos.';
                     return;
                 }
@@ -33900,7 +35165,7 @@ ${selection.material}`;
             if (summary.count >= 2 || summary.lastAttempt?.scorePercent >= 60) {
                 document.getElementById('exam-attempt-status').textContent =
                     summary.count >= 2
-                        ? 'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.'
+                        ? getMilestoneExhaustedMessage(course, milestoneId)
                         : 'Este hito ya está aprobado; no se pueden generar más intentos.';
                 return;
             }
@@ -33913,6 +35178,9 @@ ${selection.material}`;
             window.pendingEvaluationMilestoneId = milestoneId;
             selectMilestoneExamScope(milestone);
             document.getElementById('exam-milestone-name').value = milestone.title;
+            if (milestone.kind === 'Final') {
+                document.getElementById('exam-source-mode').value = 'syllabus';
+            }
             document.getElementById('exam-status').textContent =
                 'Segunda oportunidad: genera un examen nuevo; las preguntas del examen ya calificado no se repetirán.';
             updateExamBuilderMode();
@@ -33929,7 +35197,7 @@ ${selection.material}`;
                 }
                 document.getElementById('exam-attempt-status').textContent =
                     summary.count >= 2
-                        ? 'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.'
+                        ? getMilestoneExhaustedMessage(getActiveCourse(), exam.evaluationMilestoneId)
                         : 'Este hito ya está aprobado; no se permiten más intentos.';
                 return;
             }
@@ -34142,17 +35410,24 @@ ${selection.material}`;
             timerBar.style.display = inProgress ? 'flex' : 'none';
             document.getElementById('exam-submit-button').style.display = inProgress ? 'inline-flex' : 'none';
             const newAttemptButton = document.getElementById('exam-new-attempt-button');
+            const recourseButton = document.getElementById('exam-recourse-button');
             let canOfferAnotherExam = submitted;
+            let canRecourse = false;
             if (exam.evaluationMilestoneId) {
                 const summary = getMilestoneExamAttemptSummary(getActiveCourse(), exam.evaluationMilestoneId);
                 canOfferAnotherExam = submitted && summary.count < 2
                     && !summary.pendingCount
                     && summary.lastAttempt?.scorePercent < 60;
                 newAttemptButton.textContent = `Generar examen nuevo (intento ${summary.count + 1} de 2)`;
+                const milestone = getCourseEvaluationPlan(getActiveCourse())
+                    .find(item => item.id === exam.evaluationMilestoneId);
+                canRecourse = submitted && milestone?.kind === 'Final'
+                    && summary.count >= 2 && summary.lastAttempt?.scorePercent < 60;
             } else {
                 newAttemptButton.textContent = 'Generar examen nuevo';
             }
             newAttemptButton.style.display = canOfferAnotherExam ? 'inline-flex' : 'none';
+            recourseButton.style.display = canRecourse ? 'inline-flex' : 'none';
             const hasPendingOpen = submitted && exam.questions.some((question, index) =>
                 !isObjectiveExamQuestion(question)
                 && String(attempt.answers[index]?.value || '').trim()
@@ -34170,11 +35445,18 @@ ${selection.material}`;
                         || Math.max(1, summary.attempts.findIndex(item => item.id === attempt.id) + 1);
                     const grade = attempt.scorePercent / 10;
                     if (grade >= 6) {
-                        resultGuidance = ` Hito aprobado con ${grade.toFixed(1)} / 10.`;
+                        resultGuidance = exam.evaluationMilestoneId
+                            && getCourseEvaluationPlan(getActiveCourse())
+                                .find(item => item.id === exam.evaluationMilestoneId)?.kind === 'Final'
+                            ? ` Materia acreditada con ${grade.toFixed(1)} / 10.`
+                            : ` Hito aprobado con ${grade.toFixed(1)} / 10.`;
                     } else if (summary.pendingCount) {
                         resultGuidance = ' Ya hay un intento de este hito listo o en curso; termínalo antes de preparar otro examen.';
                     } else if (attemptNumber === 1 && summary.count < 2) {
                         resultGuidance = ' Reprobaste el intento 1 de 2. Te queda 1 segunda oportunidad (intento 2 de 2); genera un examen nuevo.';
+                    } else if (getCourseEvaluationPlan(getActiveCourse())
+                        .find(item => item.id === exam.evaluationMilestoneId)?.kind === 'Final') {
+                        resultGuidance = ' Reprobaste el Examen Final y agotaste los 2 intentos. Puedes recursar la materia.';
                     } else {
                         resultGuidance = ' Reprobaste el intento 2 de 2 y tienes 0 intentos restantes. Deberás acreditar la materia en el Examen Final.';
                     }
@@ -34267,17 +35549,12 @@ ${selection.material}`;
             if (!Number.isFinite(scorePercent)) return;
             const status = getCourseAcademicStatus(course);
             const linkedMilestone = (course.evaluationPlan || []).find(item => item.id === exam.evaluationMilestoneId) ||
-                (course.evaluationPlan || []).find(item => item.id === exam.evaluationId) ||
-                (course.evaluationPlan || []).find(item =>
-                    isEvaluationMilestoneActive(course, item)
-                    && !status.evaluations.some(result => result.milestoneId === item.id && result.score !== null));
-            const milestone = linkedMilestone && isEvaluationMilestoneActive(course, linkedMilestone)
-                ? linkedMilestone
-                : null;
+                (course.evaluationPlan || []).find(item => item.id === exam.evaluationId);
+            const milestone = linkedMilestone || null;
             if (!milestone) return;
             const score = Math.round(Math.max(0, Math.min(10, scorePercent / 10)) * 10) / 10;
             const previous = status.evaluations.find(item => item.milestoneId === milestone.id);
-            if (!previous || previous.score === null || score > previous.score) {
+            if (milestone.kind === 'Final' || !previous || previous.score === null || score > previous.score) {
                 status.evaluations = status.evaluations.filter(item => item.milestoneId !== milestone.id);
                 status.evaluations.push({
                     milestoneId: milestone.id, title: milestone.title, kind: milestone.kind,
@@ -34296,7 +35573,7 @@ ${selection.material}`;
             if (exam.evaluationMilestoneId
                 && getMilestoneExamAttemptSummary(getActiveCourse(), exam.evaluationMilestoneId).count >= 2) {
                 document.getElementById('exam-attempt-status').textContent =
-                    'Este hito ya alcanzó el límite de 2 intentos. Deberás acreditar la materia en el Examen Final.';
+                    getMilestoneExhaustedMessage(getActiveCourse(), exam.evaluationMilestoneId);
                 return;
             }
             const previousMilestoneAttemptNumber = attempt.milestoneAttemptNumber;
@@ -35360,6 +36637,7 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             if (notice) notice.hidden = !requiredProfile;
             selectAdvisorTab(firstEntry ? 'profile' : initialTab);
             updateBrunoAiAvailability();
+            renderStudentCertificates();
             openModal('modal-advisor');
             if (firstEntry) speakWithBruno(`¡Hola! Soy Bruno, tu asesor de la escuela. Completa tu perfil para que las clases se adapten a ti, y cuando quieras pregúntame cómo usar cualquier función.`);
         }
@@ -37990,8 +39268,8 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
             const common = `\n${context}\n${phase === 1 ? DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS : ''}`;
             if (phase === 1) {
                 const deepDiveInstruction = bibliography.length
-                    ? 'Al terminar la explicación agrega una sección breve titulada exactamente "## Para profundizar y seguir investigando", antes del bloque oculto, con 1 a 3 recomendaciones concretas de libros, capítulos generales o temas de la bibliografía guardada que el estudiante pueda buscar en la Biblioteca. No inventes páginas exactas ni enlaces.'
-                    : 'Al terminar la explicación agrega una sección breve titulada exactamente "## Para profundizar y seguir investigando", antes del bloque oculto, con 1 o 2 conceptos o tipos de lectura que el estudiante pueda investigar en la Biblioteca. No inventes páginas ni enlaces.';
+                    ? 'Al terminar la explicación agrega una sección breve titulada exactamente "## Para profundizar y seguir investigando", antes del bloque oculto, con 1 a 3 recomendaciones concretas de libros, capítulos generales o temas de la bibliografía guardada que el estudiante pueda buscar en la Biblioteca. No inventes páginas exactas ni enlaces. Agrega también 1 o 2 videos educativos de YouTube que refuercen el tema, en líneas de texto plano con este formato: Video recomendado: [Título descriptivo] | [URL de YouTube o frase de búsqueda recomendada].'
+                    : 'Al terminar la explicación agrega una sección breve titulada exactamente "## Para profundizar y seguir investigando", antes del bloque oculto, con 1 o 2 conceptos o tipos de lectura que el estudiante pueda investigar en la Biblioteca. No inventes páginas ni enlaces. Agrega también 1 o 2 videos educativos de YouTube que refuercen el tema, en líneas de texto plano con este formato: Video recomendado: [Título descriptivo] | [URL de YouTube o frase de búsqueda recomendada].';
                 const previousDigest = getPreviousLessonDigest();
                 const continuityBlock = previousDigest
                     ? `\nCLASE ANTERIOR (para dar continuidad sin repetirla): ${previous.title} -> ${previousDigest}\n`
@@ -38940,10 +40218,28 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 createButton.textContent = '➕ Crear en Registro';
                 createButton.addEventListener('click', () =>
                     openLibraryRegisterFromPending(course.id, entry.id));
-                actions.append(searchButton, createButton);
+                const discardButton = document.createElement('button');
+                discardButton.type = 'button';
+                discardButton.className = 'btn';
+                discardButton.textContent = '🗑 Descartar';
+                discardButton.addEventListener('click', () =>
+                    discardPendingLibraryReference(course.id, entry.id));
+                actions.append(searchButton, createButton, discardButton);
                 row.appendChild(actions);
                 list.appendChild(row);
             });
+        }
+
+        function discardPendingLibraryReference(courseId, entryId) {
+            const pending = getPendingLibraryReference(courseId, entryId);
+            if (!pending) return;
+            pending.entry.libraryPending = false;
+            if (!saveNotebookToBrowser(true)) {
+                pending.entry.libraryPending = true;
+                setLibraryStatus('No se pudo descartar la referencia pendiente; se conservó en la cola.', true);
+                return;
+            }
+            renderLibraryPendingQueue();
         }
 
         function openLibraryShelfForPendingReference(courseId, entryId) {
@@ -41370,6 +42666,10 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <label>Cómo te gusta aprender (opcional)<textarea id="stu-learning-preferences" rows="2" placeholder="Ej. Prefiero teoría clara con 1 solo ejemplo breve, sin demasiadas analogías; me gusta la música y la física"></textarea></label>
                                     <label>Dinamismo de las clases<select id="stu-dynamism-level" class="std-select"><option value="off">Apagado · sin pausas sorpresa</option><option value="low">Bajo · pausas ocasionales</option><option value="normal">Normal · ritmo equilibrado</option><option value="high">Alto · pausas frecuentes</option></select></label>
                                 </div><div id="advisor-profile-status" class="exam-status" aria-live="polite"></div>
+                                <section class="advisor-profile-card">
+                                    <h4>🏅 Constancias terminadas</h4>
+                                    <div id="student-certificates-list" aria-live="polite"></div>
+                                </section>
                             </section>
                             <section class="advisor-panel" data-advisor-panel="tour" role="tabpanel" hidden>
                                 <div class="advisor-step-grid">
