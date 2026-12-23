@@ -12646,7 +12646,7 @@ body:not(.study-plan-mode) > #study-plan-room {
 .auditorium-ceremony-stage {
   position: absolute;
   z-index: 4;
-  inset: 43% 16% 7%;
+  inset: 43% 8% 7%;
   display: flex;
   justify-content: center;
   align-items: end;
@@ -12691,22 +12691,8 @@ body:not(.study-plan-mode) > #study-plan-room {
   box-shadow: none;
 }
 
-.graduation-person-name + .graduation-person-course {
-  margin-top: -2px;
-}
-
-.graduation-person-course {
-  max-width: 118px;
-  color: #f8fafc;
-  font-size: clamp(.48rem, .65vw, .66rem);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-shadow: 0 2px 3px #000;
-}
-
 .graduation-person-name {
-  max-width: 118px;
+  max-width: 150px;
   padding: 3px 7px;
   border: 1px solid #d6b66f;
   border-radius: 999px;
@@ -16598,6 +16584,7 @@ body.auditorium-mode>.auditorium-room {
                 <button class="btn" type="button" onclick="closeModal('modal-lobby-plans')">Cerrar</button>
             </div>
         </div>
+    </div>
 
         <div class="modal-backdrop" id="modal-certificate-viewer">
             <section class="modal-card certificate-viewer-modal" role="dialog" aria-modal="true"
@@ -16639,7 +16626,6 @@ body.auditorium-mode>.auditorium-room {
                 </div>
             </section>
         </div>
-    </div>
 
     <!-- MODAL C: ARMAR CLASE CON IA -->
     <div class="modal-backdrop" id="modal-ai-class">
@@ -21926,27 +21912,23 @@ ${objectiveHtml}
                         course && courses.findIndex(candidate => candidate.id === course.id) === index)
                 : [];
             const planFaculty = planCourses.map(course => ({
-                key: TEACHERS[course.teacherKey] ? course.teacherKey : 'mateo',
-                courseName: course.name || 'Materia'
+                key: TEACHERS[course.teacherKey] ? course.teacherKey : 'mateo'
             }));
             const uniquePlanFaculty = planFaculty.filter((person, index, people) =>
                 people.findIndex(candidate => candidate.key === person.key) === index
             );
-            const selectedPlanFaculty = shuffleCeremonyItems(uniquePlanFaculty).slice(0, 3);
-
-            const facultySources = selectedPlanFaculty.length ? selectedPlanFaculty : [];
-            if (!facultySources.length) {
-                shuffleCeremonyItems(Object.keys(TEACHERS)).slice(0, 3).forEach(key => {
-                    facultySources.push({ key, courseName: 'Profesor invitado' });
-                });
-            }
+            const facultySources = shuffleCeremonyItems(uniquePlanFaculty).slice(0, 4);
+            const selectedKeys = facultySources.map(person => person.key);
+            shuffleCeremonyItems(Object.keys(TEACHERS))
+                .filter(key => !selectedKeys.includes(key))
+                .slice(0, 4 - facultySources.length)
+                .forEach(key => facultySources.push({ key }));
 
             const faculty = [
-                { key: 'director', name: 'Director', avatar: document.getElementById('director-svg')?.cloneNode(true) },
+                { key: 'director', name: 'Dr. Emilio Salazar', avatar: document.getElementById('director-svg')?.cloneNode(true) },
                 ...facultySources.map(person => ({
                     key: person.key,
                     name: TEACHERS[person.key]?.name || 'Profesor',
-                    courseName: person.courseName,
                     avatar: createTeacherVoiceAvatar(person.key, TEACHERS[person.key])
                 }))
             ];
@@ -21963,14 +21945,7 @@ ${objectiveHtml}
                 const name = document.createElement('span');
                 name.className = 'graduation-person-name';
                 name.textContent = person.name;
-                wrapper.append(person.avatar, name);
-                if (person.courseName) {
-                    const courseName = document.createElement('span');
-                    courseName.className = 'graduation-person-course';
-                    courseName.textContent = person.courseName;
-                    courseName.title = person.courseName;
-                    wrapper.appendChild(courseName);
-                }
+                wrapper.append(name, person.avatar);
                 stage.appendChild(wrapper);
             });
 
