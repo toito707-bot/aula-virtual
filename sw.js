@@ -1,14 +1,16 @@
-const CACHE_NAME = 'aula-virtual-v141';
+const CACHE_NAME = 'aula-virtual-v142';
 const ASSETS = [
+  './',
   './index.html',
   './manifest.json'
 ];
 
 self.addEventListener('install', event => {
+  self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.addAll(ASSETS))
-      .then(() => self.skipWaiting())
+      .catch(() => {})
   );
 });
 
@@ -26,34 +28,30 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
+  const isNavigate = request.mode === 'navigate' || request.url.endsWith('/index.html');
+
   event.respondWith((async () => {
-    let response;
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 3000);
+
     try {
-      response = await fetch(
-        request.mode === 'navigate'
-          ? new Request(request, { cache: 'no-store', signal: controller.signal })
-          : new Request(request, { signal: controller.signal })
-      );
+      const response = isNavigate
+        ? await fetch('./index.html', { cache: 'no-cache', signal: controller.signal })
+        : await fetch(request, { signal: controller.signal });
+
+      if (response && response.ok) {
+        const cache = await caches.open(CACHE_NAME);
+        cache.put(isNavigate ? './index.html' : request, response.clone()).catch(() => {});
+      }
+      return response;
     } catch (networkError) {
-      const cachedResponse = request.mode === 'navigate'
-        ? await caches.match('./index.html')
+      const cached = isNavigate
+        ? (await caches.match('./index.html')) || (await caches.match(request))
         : await caches.match(request);
-      if (cachedResponse) return cachedResponse;
+      if (cached) return cached;
       throw networkError;
     } finally {
       clearTimeout(timeoutId);
     }
-
-    if (response.ok) {
-      try {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(request, response.clone());
-      } catch (cacheError) {
-        console.warn('No se pudo actualizar la caché del Aula Virtual:', cacheError);
-      }
-    }
-    return response;
   })());
 });
