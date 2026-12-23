@@ -20766,11 +20766,13 @@ ${objectiveHtml}
             graduationAudioObjectUrl = record.url || URL.createObjectURL(record.blob);
             graduationAudioFileName = record.name || 'Canción de graduación';
             player.src = graduationAudioObjectUrl;
+            player.preload = 'metadata';
             player.hidden = false;
             removeButton.hidden = false;
             driveUrlInput.value = record.shareUrl || '';
             nameInput.value = record.shareUrl ? record.name : '';
             status.textContent = `Canción lista: ${graduationAudioFileName}`;
+            player.load();
         }
 
         async function loadGraduationAudio() {
