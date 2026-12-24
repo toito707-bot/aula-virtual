@@ -37985,7 +37985,7 @@ ${selection.material}`;
                 card.className = 'exam-question';
                 const title = document.createElement('div');
                 title.className = 'exam-question-title';
-                title.textContent = `${index + 1}. ${question.prompt}`;
+                title.textContent = `${index + 1}. ${normalizeExternalMathMarkup(question.prompt)}`;
                 card.appendChild(title);
                 const typeLabel = document.createElement('div');
                 typeLabel.className = 'syllabus-paper-note';
@@ -38006,7 +38006,7 @@ ${selection.material}`;
                         input.disabled = attempt.status !== 'in-progress';
                         input.addEventListener('change', scheduleSaveExamDraft);
                         const text = document.createElement('span');
-                        text.textContent = option;
+                        text.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(option));
                         label.append(input, text);
                         options.appendChild(label);
                     });
@@ -46463,7 +46463,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 table{width:100%;border-collapse:collapse;margin:12px 0;break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}th{background:#edf3f8;color:#17324d;font-weight:700}
                 .offline-math{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-style:italic;padding:1px 4px}.offline-math-block{display:block;text-align:center;font-size:1.15em;margin:8px 0}.frac-off{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.88em;padding:0 3px}.frac-off>span:first-child{border-bottom:1px solid currentColor;padding:0 2px}
                 .image-unavailable{font-style:italic;color:#64748b}
-                @media print{@page{size:letter;margin:14mm 16mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}.cover,.toc{break-after:page;page-break-after:always}img{max-width:100%;height:auto;break-inside:avoid;page-break-inside:avoid}}
+                @media print{@page{size:letter;margin:14mm 16mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:counter(page);font:9pt Arial,sans-serif;color:#64748b}}.cover,.toc{break-after:page;page-break-after:always}img{max-width:100%;height:auto;break-inside:avoid;page-break-inside:avoid}}
                 </style></head><body>${documentSections}</body></html>`;
             const iframe = document.createElement('iframe');
             iframe.setAttribute('aria-hidden', 'true');
