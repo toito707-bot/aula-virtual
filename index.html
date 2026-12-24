@@ -41987,7 +41987,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             if (status) status.style.color = copied ? '#6ee7b7' : '#fda4af';
         }
 
-        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema. Cada ANCLA debe ser exactamente un concepto destacado en negritas en el párrafo que explica la respuesta, no una mención previa. La introducción, los objetivos, los títulos, los avances y las menciones de temas que se explicarán después no son contenido enseñado y no deben servir de ancla ni llevar negritas para preguntas. Ubica cada pregunta después del párrafo que explica su respuesta; el sistema puede preguntarla al terminar de explicar ese párrafo. Cada pregunta debe poder responderse con la información ya presentada hasta ese punto; no anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por concepto y subtema para que el sistema pueda aprovechar el banco sin repetir.';
+        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema. Cada ANCLA debe ser exactamente un concepto destacado en negritas en el párrafo que explica la respuesta, no una mención previa. La introducción, los objetivos, los títulos, los avances y las menciones de temas que se explicarán después no son contenido enseñado y no deben servir de ancla ni llevar negritas para preguntas. Ubica cada pregunta después del párrafo que explica su respuesta; el sistema puede preguntarla al terminar de explicar ese párrafo. Cada pregunta debe poder responderse con la información ya presentada hasta ese punto; usa en CORRECTA el vocabulario de la explicación, de modo que aparezca ahí la respuesta o al menos dos palabras clave distintivas de ella (una si es una respuesta de un solo concepto). No anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por concepto y subtema para que el sistema pueda aprovechar el banco sin repetir.';
 
         function buildStrictPhasePrompt(phase) {
             const course = getActiveCourse();
@@ -42293,6 +42293,50 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             );
         }
 
+        function dynamicQuestionAnswerWasExplained(question, paragraphs) {
+            const answerEvidence = dynamicQuestionAnswerEvidence(question);
+            if (!answerEvidence) return false;
+
+            const stopWords = new Set([
+                'a', 'al', 'algo', 'como', 'con', 'cual', 'cuando', 'de', 'del', 'desde',
+                'donde', 'el', 'ella', 'ellas', 'ellos', 'en', 'entre', 'era', 'es', 'esa',
+                'esas', 'ese', 'eso', 'esta', 'estas', 'este', 'esto', 'estos', 'fue',
+                'ha', 'han', 'hasta', 'hay', 'la', 'las', 'le', 'les', 'lo', 'los', 'mas',
+                'muy', 'ni', 'no', 'o', 'para', 'pero', 'por', 'que', 'se', 'ser', 'si',
+                'sin', 'sobre', 'son', 'su', 'sus', 'tambien', 'un', 'una', 'unas', 'uno',
+                'unos', 'y', 'busca', 'buscan', 'buscar', 'puede', 'pueden'
+            ]);
+            const anchorWords = new Set(dynamicNormalizePlain(question.anchor).split(' '));
+            const contentWords = value => dynamicNormalizePlain(value)
+                .split(' ')
+                .filter(word => word.length > 2 && !stopWords.has(word) && !anchorWords.has(word));
+            const answerWords = [...new Set(contentWords(answerEvidence))];
+            const questionKeywords = Array.isArray(question.keywords)
+                ? question.keywords
+                : (typeof question.keywords === 'string' ? question.keywords.split(/[;,]/) : []);
+            const keywordWords = [...new Set(questionKeywords.flatMap(contentWords))];
+            const evidenceGroups = [answerWords, keywordWords].filter(group => group.length);
+
+            if (!evidenceGroups.length) return false;
+            return paragraphs.some(paragraph => {
+                if (dynamicContainsWholePhrase(paragraph, answerEvidence)) return true;
+                const paragraphWords = new Set(dynamicNormalizePlain(paragraph).split(' '));
+                return evidenceGroups.some(words => {
+                    const requiredMatches = words.length === 1
+                        ? 1
+                        : Math.max(2, Math.ceil(words.length * 0.5));
+                    const matchedCount = new Set(words.filter(word =>
+                        [...paragraphWords].some(paragraphWord =>
+                            paragraphWord === word ||
+                            (Math.min(paragraphWord.length, word.length) >= 6 &&
+                                paragraphWord.slice(0, 6) === word.slice(0, 6))
+                        )
+                    )).size;
+                    return matchedCount >= requiredMatches;
+                });
+            });
+        }
+
         function maybeTriggerDynamicQuestionAfterBlock() {
             const lesson = getActiveLesson();
             if (!lesson) return false;
@@ -42304,7 +42348,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 dynamicSectionLastEvaluationParagraphCount = 0;
             }
             const level = notebook.studentProfile.dynamismLevel || 'normal';
-            const chance = { low: .4, normal: .65, high: 1 }[level] || .5;
+            const chance = { low: .35, normal: .55, high: .95 }[level] || .5;
             if ((lesson.activePhase || 1) !== 1 || level === 'off') return false;
             let sectionStart = classIndex - 1;
             while (sectionStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[sectionStart] || '').trim())) {
@@ -42335,17 +42379,24 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 : ((lesson.id === 'l_espacios') ? DYNAMIC_DEMO_BANK : []);
             const eligible = bank.filter(question => {
                 const questionKey = dynamicNormalizePlain(question.question);
-                const answerEvidence = dynamicQuestionAnswerEvidence(question);
-                const anchorHighlighted = dynamicQuestionHasBoldAnchor(question, evaluationParagraphs);
-                const answerWasExplained = Boolean(answerEvidence && dynamicContainsWholePhrase(taught, answerEvidence));
+                const answerWasExplained = dynamicQuestionAnswerWasExplained(question, taughtParagraphs);
                 return dynamicContainsWholePhrase(taught, question.anchor) &&
-                    (anchorHighlighted || answerWasExplained) &&
+                    answerWasExplained &&
                     !dynamicAskedIds.has(question.id) &&
                     !dynamicAskedQuestionKeys.has(questionKey);
             });
-            const question = eligible.length
-                ? eligible[Math.floor(Math.random() * eligible.length)]
-                : ((!bank.length || level === 'high')
+            const highlightedEligible = eligible.filter(question =>
+                dynamicQuestionHasBoldAnchor(question, taughtParagraphs)
+            );
+            const candidates = highlightedEligible.length ? highlightedEligible : eligible;
+            const hasPendingAnchoredQuestion = bank.some(question =>
+                dynamicContainsWholePhrase(taught, question.anchor) &&
+                !dynamicAskedIds.has(question.id) &&
+                !dynamicAskedQuestionKeys.has(dynamicNormalizePlain(question.question))
+            );
+            const question = candidates.length
+                ? candidates[Math.floor(Math.random() * candidates.length)]
+                : ((!bank.length || (level === 'high' && !hasPendingAnchoredQuestion))
                     ? findFallbackDynamicQuestion(evaluationParagraphs.join('\n'))
                     : null);
             if (!question) return false;
