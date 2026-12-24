@@ -41972,7 +41972,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             if (status) status.style.color = copied ? '#6ee7b7' : '#fda4af';
         }
 
-        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema; no basta con que una palabra aparezca como ancla. Durante la clase, se considera una pregunta al terminar cada pareja de párrafos explicativos del subtema y, si queda un párrafo impar, al cierre del subtema. Cada pregunta debe poder responderse con el contenido ya presentado hasta ese punto; no anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por subtema para que el sistema elija sin repetir.';
+        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema; no basta con que una palabra aparezca como ancla. La introducción, los objetivos, los títulos, los avances y las menciones de temas que se explicarán después son anticipaciones, no contenido enseñado. Ubica cada pregunta después del párrafo que explica su respuesta y usa como ANCLA el término literal de esa explicación, no una mención previa. Durante la clase, se considera una pregunta al terminar cada pareja de párrafos explicativos del subtema y, si queda un párrafo impar, al cierre del subtema. Cada pregunta debe poder responderse con la información ya presentada hasta ese punto; no anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por subtema para que el sistema elija sin repetir.';
 
         function buildStrictPhasePrompt(phase) {
             const course = getActiveCourse();
@@ -42248,6 +42248,26 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             };
         }
 
+        function dynamicQuestionAnswerEvidence(question) {
+            const answer = String(question?.correct || '').trim();
+            const options = Array.isArray(question?.options) ? question.options : [];
+            if (question?.type === 'opcion_multiple' && options.length >= 2) {
+                const correctLetter = answer.match(/^([A-E])(?:\b|[\).:\-])/i)?.[1]?.toUpperCase();
+                if (correctLetter) {
+                    const correctOption = options.find((option, index) => {
+                        const rawOption = String(option || '');
+                        const optionLetter = rawOption.match(/^([A-E])\s*[\)\.\:\-]/i)?.[1]?.toUpperCase()
+                            || ['A', 'B', 'C', 'D', 'E'][index];
+                        return optionLetter === correctLetter;
+                    });
+                    if (correctOption) {
+                        return String(correctOption).replace(/^[A-E]\s*[\)\.\:\-]\s*/i, '').trim();
+                    }
+                }
+            }
+            return answer.replace(/^[A-E]\s*[\)\.\:\-]\s*/i, '').trim();
+        }
+
         function maybeTriggerDynamicQuestionAfterBlock() {
             const lesson = getActiveLesson();
             if (!lesson) return false;
@@ -42294,20 +42314,21 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             if (!hasTwoNewParagraphs && !hasFinalUnpairedParagraph) return false;
             const evaluationParagraphs = taughtParagraphs.slice(dynamicSectionLastEvaluationParagraphCount, paragraphCount);
             dynamicSectionLastEvaluationParagraphCount = paragraphCount;
-            const taught = evaluationParagraphs.join('\n');
-            const normalizedTaught = dynamicNormalizePlain(taught);
+            const taught = taughtParagraphs.slice(0, paragraphCount).join('\n');
             const bank = Array.isArray(lesson.dynamicBank) && lesson.dynamicBank.length
                 ? lesson.dynamicBank
                 : ((lesson.id === 'l_espacios') ? DYNAMIC_DEMO_BANK : []);
             const eligible = bank.filter(question => {
                 const questionKey = dynamicNormalizePlain(question.question);
-                return dynamicContainsWholePhrase(normalizedTaught, question.anchor) &&
+                const answerEvidence = dynamicQuestionAnswerEvidence(question);
+                return dynamicContainsWholePhrase(taught, question.anchor) &&
+                    Boolean(answerEvidence && dynamicContainsWholePhrase(taught, answerEvidence)) &&
                     !dynamicAskedIds.has(question.id) &&
                     !dynamicAskedQuestionKeys.has(questionKey);
             });
             const question = eligible.length
                 ? eligible[Math.floor(Math.random() * eligible.length)]
-                : (bank.length ? null : findFallbackDynamicQuestion(taught));
+                : (bank.length ? null : findFallbackDynamicQuestion(evaluationParagraphs.join('\n')));
             if (!question) return false;
             if (Math.random() >= chance) return false;
             dynamicAskedIds.add(question.id);
