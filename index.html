@@ -16315,6 +16315,7 @@ body.auditorium-mode>.auditorium-room {
                             <option value="hard">Difícil</option>
                             <option value="extreme">Extrema</option>
                             <option value="easy-medium" hidden>Fácil/Media</option>
+                            <option value="easy-very-easy" hidden>Fácil/Súper fácil</option>
                             <option value="medium-hard" hidden>Media/Alta</option>
                         </select>
                     </label>
@@ -36964,6 +36965,7 @@ Reglas estrictas:
                 hard: 'Difícil',
                 extreme: 'Extrema',
                 'easy-medium': 'Fácil/Media',
+                'easy-very-easy': 'Fácil/Súper fácil',
                 'medium-hard': 'Media/Alta'
             })[difficulty] || 'Media';
         }
@@ -36971,7 +36973,7 @@ Reglas estrictas:
         function getRecommendedExamMinutes(count, difficulty) {
             const secondsPerQuestion = {
                 easy: 45, medium: 75, hard: 120, extreme: 180,
-                'easy-medium': 60, 'medium-hard': 150
+                'easy-medium': 60, 'easy-very-easy': 40, 'medium-hard': 150
             };
             const seconds = secondsPerQuestion[difficulty] || secondsPerQuestion.medium;
             return Math.max(5, Math.ceil(count * seconds / 60));
@@ -36980,7 +36982,14 @@ Reglas estrictas:
         function getMilestoneExamSettings(course, milestone) {
             const level = String(course?.level || '').toLocaleLowerCase();
             const finalExam = milestone?.kind === 'Final';
-            if (/(primaria|secundaria)/i.test(level)) {
+            if (/primaria/i.test(level)) {
+                return {
+                    count: finalExam ? 20 : 12,
+                    difficulty: 'easy-very-easy',
+                    durationMinutes: finalExam ? 24 : 15
+                };
+            }
+            if (/secundaria/i.test(level)) {
                 return {
                     count: finalExam ? 20 : 12,
                     difficulty: 'easy-medium',
@@ -37390,13 +37399,14 @@ ${buildExamCoursePromptContext(selection.course)}
 Alcance elegido: ${selection.scopeLabels.join(' | ')}
 Cantidad exacta de preguntas: ${count}
 Dificultad: ${getExamDifficultyLabel(difficulty)}
+${difficulty === 'easy-very-easy' ? 'Combina reactivos fáciles y súper fáciles: evalúa una idea por pregunta, con enunciados breves, vocabulario cotidiano y aplicación directa; evita cálculos largos, pasos encadenados y distractores engañosos.' : ''}
 Tiempo límite exacto: ${durationMinutes} minutos
 
 ${materialLabel}
 ${selection.material}
 ${buildExamUniquenessInstruction(selection)}
 
-Crea un examen didáctico ${sourceInstruction}. Ajusta la complejidad de cada reactivo al nivel educativo indicado: fácil/Media combina conceptos directos y aplicación; Media/Alta combina aplicación y razonamiento avanzado; Media usa aplicación adecuada al nivel. No inventes contenidos ajenos ni copies literalmente ejercicios resueltos.
+Crea un examen didáctico ${sourceInstruction}. Ajusta la complejidad de cada reactivo al nivel educativo indicado: fácil/Media combina conceptos directos y aplicación; Fácil/Súper fácil combina reactivos muy básicos y fáciles de una idea por pregunta; Media/Alta combina aplicación y razonamiento avanzado; Media usa aplicación adecuada al nivel. No inventes contenidos ajenos ni copies literalmente ejercicios resueltos.
 
 Devuelve únicamente JSON válido con esta estructura:
 {"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"...","points":1}]}
@@ -37423,6 +37433,7 @@ Materia/cuaderno: ${selection.course.name}
 ${buildExamCoursePromptContext(selection.course)}
 Alcance elegido: ${selection.scopeLabels.join(' | ')}
 Dificultad: ${getExamDifficultyLabel(difficulty)}
+${difficulty === 'easy-very-easy' ? 'Combina reactivos fáciles y súper fáciles: evalúa una idea por pregunta, con enunciados breves, vocabulario cotidiano y aplicación directa; evita cálculos largos, pasos encadenados y distractores engañosos.' : ''}
 Cantidad exacta: ${count} preguntas
 Tiempo límite exacto: ${durationMinutes} minutos
 
