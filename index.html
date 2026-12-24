@@ -42345,29 +42345,18 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 .split(' ')
                 .filter(word => word.length > 2 && !stopWords.has(word) && !anchorWords.has(word));
             const answerWords = [...new Set(contentWords(answerEvidence))];
-            const questionKeywords = Array.isArray(question.keywords)
-                ? question.keywords
-                : (typeof question.keywords === 'string' ? question.keywords.split(/[;,]/) : []);
-            const keywordWords = [...new Set(questionKeywords.flatMap(contentWords))];
-            const evidenceGroups = [answerWords, keywordWords].filter(group => group.length);
-
-            if (!evidenceGroups.length) return false;
+            if (!answerWords.length) return false;
             return paragraphs.some(paragraph => {
                 if (dynamicContainsWholePhrase(paragraph, answerEvidence)) return true;
                 const paragraphWords = new Set(dynamicNormalizePlain(paragraph).split(' '));
-                return evidenceGroups.some(words => {
-                    const requiredMatches = words.length === 1
-                        ? 1
-                        : Math.max(2, Math.ceil(words.length * 0.5));
-                    const matchedCount = new Set(words.filter(word =>
-                        [...paragraphWords].some(paragraphWord =>
-                            paragraphWord === word ||
-                            (Math.min(paragraphWord.length, word.length) >= 6 &&
-                                paragraphWord.slice(0, 6) === word.slice(0, 6))
-                        )
-                    )).size;
-                    return matchedCount >= requiredMatches;
-                });
+                const matchedCount = new Set(answerWords.filter(word =>
+                    [...paragraphWords].some(paragraphWord =>
+                        paragraphWord === word ||
+                        (Math.min(paragraphWord.length, word.length) >= 6 &&
+                            paragraphWord.slice(0, 6) === word.slice(0, 6))
+                    )
+                )).size;
+                return matchedCount === answerWords.length;
             });
         }
 
