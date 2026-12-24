@@ -9390,6 +9390,20 @@
             width: min(530px, calc(100% - 32px));
         }
 
+        @media (max-width: 768px) {
+            .dynamic-drawer {
+                position: fixed;
+                top: auto;
+                right: auto;
+                bottom: 12px;
+                left: 50%;
+                width: min(530px, calc(100vw - 24px));
+                max-height: min(70dvh, calc(100dvh - 24px));
+                transform: translateX(-50%);
+                z-index: 12001;
+            }
+        }
+
         .dynamic-options {
             display: flex;
             flex-direction: column;
