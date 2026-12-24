@@ -42294,7 +42294,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 dynamicSectionLastEvaluationParagraphCount = 0;
             }
             const level = notebook.studentProfile.dynamismLevel || 'normal';
-            const chance = { low: .3, normal: .5, high: .82 }[level] || .5;
+            const chance = { low: .4, normal: .65, high: 1 }[level] || .5;
             if ((lesson.activePhase || 1) !== 1 || level === 'off') return false;
             let sectionStart = classIndex - 1;
             while (sectionStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[sectionStart] || '').trim())) {
