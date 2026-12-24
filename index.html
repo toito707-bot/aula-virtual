@@ -46296,6 +46296,11 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             const courseName = course.name || 'Materia sin nombre';
             const lessons = Array.isArray(course.lessons) ? course.lessons : [];
             const units = Array.isArray(course.units) ? course.units : [];
+            const linkedPlan = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
+                .find(plan => plan.id === course.studyPlanId);
+            const courseContext = linkedPlan
+                ? `${STUDY_PLAN_STRUCTURES[linkedPlan.structure]?.label || 'Plan de Estudio'} · Plan: ${linkedPlan.goalTopic || 'Plan de Estudio'}`
+                : String(course.programType || '').trim();
             const stripExcludedSections = value => {
                 let text = extractDynamicQuestionBank(String(value || '')).cleanText
                     .replace(/\[PREGUNTA(?:\s+[^\]]*)?\][\s\S]*?\[\/PREGUNTA\]/gi, '')
@@ -46361,7 +46366,8 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 const raw = classContent(lesson);
                 const blocks = parseClassBlocks(normalizeExternalMathMarkup(raw));
                 const resources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
-                    .filter(resource => resource && resource.type === 'image');
+                    .filter(resource => resource && resource.type === 'image' &&
+                        resource.sourceMode !== 'drawing' && !resource.drawingDraft);
                 const inlineIds = new Set();
                 const content = [];
                 for (let index = 0; index < blocks.length; index++) {
@@ -46428,7 +46434,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                     lessonSections.push(`<section class="lesson"><h2>${escape(lesson.title || 'Clase sin título')}</h2>${await renderLessonBody(lesson)}</section>`);
                 }
                 const unassignedToc = unassigned.map(lesson => `<li>${escape(lesson.title || 'Tema sin título')}</li>`).join('');
-                documentSections = `<section class="cover"><p class="eyebrow">Cuaderno de estudio</p><h1>${escape(courseName)}</h1><p>${escape(course.level || 'Libro de la materia')}</p>${course.profile?.scope ? `<p class="cover-subtitle">${escape(course.profile.scope)}</p>` : ''}</section><section class="toc"><h1>Índice</h1><ul>${toc}${unassignedToc ? `<li><strong>Temas sin unidad asignada</strong><ul>${unassignedToc}</ul></li>` : ''}</ul></section><main><header class="book-content-header"><h1>${escape(courseName)}</h1></header>${lessonSections.join('') || '<p>No hay clases cursadas con contenido para incluir todavía.</p>'}</main>`;
+                documentSections = `<section class="cover"><p class="eyebrow">Cuaderno de estudio</p><h1>${escape(courseName)}</h1>${courseContext ? `<p class="cover-subtitle">${escape(courseContext)}</p>` : ''}${course.profile?.scope ? `<p class="cover-subtitle">${escape(course.profile.scope)}</p>` : ''}</section><section class="toc"><h1>Índice</h1><ul>${toc}${unassignedToc ? `<li><strong>Temas sin unidad asignada</strong><ul>${unassignedToc}</ul></li>` : ''}</ul></section><main><header class="book-content-header"><h1>${escape(courseName)}</h1></header>${lessonSections.join('') || '<p>No hay clases cursadas con contenido para incluir todavía.</p>'}</main>`;
             } else if (mode === 'summaries') {
                 const summaries = lessons.filter(lesson => String(lesson.phase3 || '').trim());
                 documentSections = `<main><h1>Resúmenes · ${escape(courseName)}</h1>${summaries.map(lesson => `<section class="lesson"><h2>${escape(lesson.title || 'Clase sin título')}</h2>${safeLibraryHtml(lesson.phase3)}</section>`).join('') || '<p>No hay resúmenes guardados para esta materia.</p>'}</main>`;
@@ -46453,11 +46459,11 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 p,li{text-align:justify;hyphens:auto}.cover{text-align:center}.cover p,.cover h1{text-align:center}.toc li{text-align:left}.book-content-header{margin-bottom:20px}
                 .cover{min-height:245mm;display:flex;flex-direction:column;justify-content:center;text-align:center;page-break-after:always;break-after:page}
                 .cover h1{font-size:38pt;margin:14px 0}.cover p{font-size:15pt}.cover .eyebrow{letter-spacing:.18em;text-transform:uppercase;font:700 10pt Arial,sans-serif;color:#54728d}.cover-subtitle{max-width:145mm;margin:16px auto;color:#52657a}
-                .toc{page-break-after:always;break-after:page}.toc ul{padding-left:22px}.toc li{margin:5px 0}.lesson{margin:0 0 24px}.lesson h2{break-after:avoid;page-break-after:avoid}.lesson p{margin:6px 0}.lesson figure{margin:12px auto;text-align:center;break-inside:avoid;page-break-inside:avoid}.lesson img{display:block;max-width:100%;height:auto;margin:auto;break-inside:avoid;page-break-inside:avoid}.lesson figcaption{font-size:9pt;color:#617286}
+                .toc{page-break-after:always;break-after:page}.toc ul{padding-left:22px}.toc li{margin:5px 0}.lesson{margin:0 0 24px;text-align:justify;hyphens:auto}.lesson h2{break-after:avoid;page-break-after:avoid}.lesson p{margin:6px 0}.lesson figure{margin:12px auto;text-align:center;break-inside:avoid;page-break-inside:avoid}.lesson img{display:block;max-width:100%;height:auto;margin:auto;break-inside:avoid;page-break-inside:avoid}.lesson figcaption{font-size:9pt;color:#617286}
                 table{width:100%;border-collapse:collapse;margin:12px 0;break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left;vertical-align:top}th{background:#edf3f8;color:#17324d;font-weight:700}
                 .offline-math{font-family:"Cambria Math","Times New Roman",Georgia,serif;font-style:italic;padding:1px 4px}.offline-math-block{display:block;text-align:center;font-size:1.15em;margin:8px 0}.frac-off{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.88em;padding:0 3px}.frac-off>span:first-child{border-bottom:1px solid currentColor;padding:0 2px}
                 .image-unavailable{font-style:italic;color:#64748b}
-                @media print{@page{size:letter;margin:14mm 16mm}.cover,.toc{break-after:page;page-break-after:always}img{max-width:100%;height:auto;break-inside:avoid;page-break-inside:avoid}}
+                @media print{@page{size:letter;margin:14mm 16mm;@top-left{content:""}@top-center{content:""}@top-right{content:""}@bottom-left{content:""}@bottom-center{content:""}@bottom-right{content:""}}.cover,.toc{break-after:page;page-break-after:always}img{max-width:100%;height:auto;break-inside:avoid;page-break-inside:avoid}}
                 </style></head><body>${documentSections}</body></html>`;
             const iframe = document.createElement('iframe');
             iframe.setAttribute('aria-hidden', 'true');
