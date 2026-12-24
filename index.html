@@ -16145,7 +16145,7 @@ body.auditorium-mode>.auditorium-room {
                         <label>Estilo de enseñanza para esta materia
                             <select id="course-profile-learning-style" class="std-select">
                                 <option value="">Usar mi estilo personal del perfil (predeterminado)</option>
-                                <option>Paso a paso desde cero (claro y con pocos ejemplos puntuales)</option>
+                                <option>Paso a paso desde cero</option>
                                 <option>Práctico, directo al grano y enfocado en resolver problemas</option>
                                 <option>Equilibrado entre teoría clara y aplicaciones reales</option>
                                 <option>Académico, profundo y con rigor formal</option>
@@ -18653,7 +18653,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     lastName: '',
                     gender: 'neutral',
                     educationLevel: 'Universidad / Licenciatura',
-                    learningStyle: 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)',
+                    learningStyle: 'Paso a paso desde cero',
                     interests: '',
                     learningPreferences: '',
                     dynamismLevel: 'normal',
@@ -18818,7 +18818,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 lastName: '',
                 gender: 'neutral',
                 educationLevel: 'Universidad / Licenciatura',
-                learningStyle: 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)',
+                learningStyle: 'Paso a paso desde cero',
                 interests: '',
                 learningPreferences: '',
                 dynamismLevel: 'normal',
@@ -18951,8 +18951,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             ['firstName', 'lastName', 'educationLevel', 'learningStyle', 'interests', 'learningPreferences'].forEach(key => {
                 if (typeof data.studentProfile[key] !== 'string') data.studentProfile[key] = profileDefaults[key];
             });
-            if (data.studentProfile.learningStyle === 'Paso a paso desde cero con analogías cotidianas') {
-                data.studentProfile.learningStyle = 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)';
+            if (['Paso a paso desde cero con analogías cotidianas', 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)'].includes(data.studentProfile.learningStyle)) {
+                data.studentProfile.learningStyle = 'Paso a paso desde cero';
             }
             if (!['male', 'female', 'neutral'].includes(data.studentProfile.gender)) data.studentProfile.gender = 'neutral';
             if (!['off', 'low', 'normal', 'high'].includes(data.studentProfile.dynamismLevel)) data.studentProfile.dynamismLevel = 'normal';
@@ -19089,8 +19089,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     course.programType = 'Curso completo de aprendizaje (10 a 16 clases)';
                 }
                 if (typeof course.learningStyle !== 'string') course.learningStyle = '';
-                if (course.learningStyle === 'Paso a paso desde cero con analogías cotidianas') {
-                    course.learningStyle = 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)';
+                if (['Paso a paso desde cero con analogías cotidianas', 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)'].includes(course.learningStyle)) {
+                    course.learningStyle = 'Paso a paso desde cero';
                 }
                 if (!Array.isArray(course.lessons)) course.lessons = [];
                 if (!Array.isArray(course.exams)) course.exams = [];
@@ -29913,6 +29913,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 startTalkingAnimation(options.pointToBoard !== false);
                 if (options.onStart) options.onStart();
             };
+            utter.onboundary = event => {
+                if (speechGeneration === teacherSpeechGeneration && options.onBoundary) {
+                    options.onBoundary(event, utter);
+                }
+            };
             const finishSpeech = () => {
                 if (speechGeneration !== teacherSpeechGeneration) return;
                 teacherSpeechGeneration++;
@@ -30907,7 +30912,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const visibleTop = boardRect.top + board.clientTop;
             const visibleBottom = visibleTop + board.clientHeight;
             let targetTop = board.scrollTop;
-            if (activeRect.top < visibleTop) {
+            if (window.innerWidth <= 620 && activeRect.height > board.clientHeight) {
+                targetTop += activeRect.top - visibleTop;
+            } else if (activeRect.top < visibleTop) {
                 targetTop += activeRect.top - visibleTop;
             } else if (activeRect.bottom > visibleBottom) {
                 targetTop += activeRect.bottom - visibleBottom;
@@ -30926,6 +30933,22 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
                 keepMobileTeacherInView();
             }, 360);
+        }
+
+        function scrollBoardWithSpeechProgress(board, activeElement, progress) {
+            if (window.innerWidth > 620 || !board || !activeElement?.isConnected) return;
+            const boardRect = board.getBoundingClientRect();
+            const activeRect = activeElement.getBoundingClientRect();
+            const scrollableBlockHeight = activeRect.height - board.clientHeight;
+            if (scrollableBlockHeight <= 0) return;
+
+            const blockTop = board.scrollTop + activeRect.top - (boardRect.top + board.clientTop);
+            const maxScrollTop = Math.max(0, board.scrollHeight - board.clientHeight);
+            const boundedProgress = Math.max(0, Math.min(1, progress));
+            board.scrollTo({
+                top: Math.max(0, Math.min(maxScrollTop, blockTop + scrollableBlockHeight * boundedProgress)),
+                behavior: 'instant'
+            });
         }
 
         function keepMobileTeacherInView() {
@@ -39276,7 +39299,7 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             document.getElementById('stu-last-name').value = profile.lastName || '';
             document.getElementById('stu-gender').value = profile.gender || 'neutral';
             document.getElementById('stu-education').value = profile.educationLevel || 'Universidad / Licenciatura';
-            document.getElementById('stu-learning-style').value = profile.learningStyle || 'Paso a paso desde cero (claro y con pocos ejemplos puntuales)';
+            document.getElementById('stu-learning-style').value = profile.learningStyle || 'Paso a paso desde cero';
             document.getElementById('stu-interests').value = profile.interests || '';
             document.getElementById('stu-learning-preferences').value = profile.learningPreferences || '';
             document.getElementById('stu-dynamism-level').value = profile.dynamismLevel || 'normal';
@@ -42500,14 +42523,23 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 const expectedWords = [...new Set(expectedTerms
                     .flatMap(term => term.split(' '))
                     .filter(word => word && !stopwords.has(word)))];
+                const expectedAnswerWords = [...new Set(dynamicNormalizePlain(question.correct)
+                    .split(' ')
+                    .filter(word => word && !stopwords.has(word)))];
                 const exactMatch = Boolean(normalizedAnswer)
                     && normalizedAnswer === dynamicNormalizePlain(question.correct);
-                const matchedCount = expectedWords.filter(expectedWord => answerWords.some(answerWord =>
-                    expectedWord.slice(0, 5) === answerWord.slice(0, 5)
-                    || ((expectedWord.length >= 4 || answerWord.length >= 4)
-                        && (expectedWord.includes(answerWord) || answerWord.includes(expectedWord)))
-                )).length;
-                const matchPercentage = expectedWords.length ? matchedCount / expectedWords.length : 0;
+                const getMatchPercentage = words => {
+                    const matchedCount = words.filter(expectedWord => answerWords.some(answerWord =>
+                        expectedWord.slice(0, 5) === answerWord.slice(0, 5)
+                        || ((expectedWord.length >= 4 || answerWord.length >= 4)
+                            && (expectedWord.includes(answerWord) || answerWord.includes(expectedWord)))
+                    )).length;
+                    return words.length ? matchedCount / words.length : 0;
+                };
+                const matchPercentage = Math.max(
+                    getMatchPercentage(expectedWords),
+                    getMatchPercentage(expectedAnswerWords)
+                );
                 correct = exactMatch || (answerWords.length >= 2 && matchPercentage >= 0.70);
                 almostCorrect = !correct && answerWords.length >= 2 && matchPercentage >= 0.40;
                 document.getElementById('dyn-short-wrap').style.display = 'none';
@@ -42653,8 +42685,23 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 }, 300);
                 return;
             }
-            speakWithTeacher(textToClassSpeech(classBlocks[classIndex]), {
+            const speakingBlockIndex = classIndex;
+            speakWithTeacher(textToClassSpeech(classBlocks[speakingBlockIndex]), {
                 pointToBoard: true,
+                onStart: () => {
+                    if (window.innerWidth > 620) return;
+                    const board = document.getElementById('board-content');
+                    const activeBlock = board?.querySelector('.chalk-block.active-idea');
+                    scrollBoardWithSpeechProgress(board, activeBlock, 0);
+                },
+                onBoundary: (event, utterance) => {
+                    if (window.innerWidth > 620 || classIndex !== speakingBlockIndex ||
+                        !Number.isFinite(event.charIndex)) return;
+                    const progress = event.charIndex / Math.max(utterance.text.length, 1);
+                    const board = document.getElementById('board-content');
+                    const activeBlock = board?.querySelector('.chalk-block.active-idea');
+                    scrollBoardWithSpeechProgress(board, activeBlock, progress);
+                },
                 onEnd: () => {
                     if (!classPlaying) return;
                     classIndex++;
@@ -45893,7 +45940,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                                     <label>Apellidos *<input id="stu-last-name" autocomplete="family-name"></label>
                                     <label>Género para conjugar<select id="stu-gender" class="std-select"><option value="male">Masculino</option><option value="female">Femenino</option><option value="neutral">Neutro / Prefiero no indicar</option></select></label>
                                     <label>Nivel educativo<select id="stu-education" class="std-select"><option>Primaria</option><option>Secundaria</option><option>Bachillerato / Preparatoria</option><option>Universidad / Licenciatura</option><option>Ingeniería</option><option>Técnico / Formación profesional</option><option>Especialización</option><option>Posgrado / Maestría / Doctorado</option><option>Autodidacta / Educación continua</option></select></label>
-                                    <label>Estilo de aprendizaje<select id="stu-learning-style" class="std-select"><option>Paso a paso desde cero (claro y con pocos ejemplos puntuales)</option><option>Práctico y directo</option><option>Equilibrado entre teoría y práctica</option><option>Académico y riguroso</option><option>Teórico extensivo y profundo</option></select></label>
+                                    <label>Estilo de aprendizaje<select id="stu-learning-style" class="std-select"><option>Paso a paso desde cero</option><option>Práctico y directo</option><option>Equilibrado entre teoría y práctica</option><option>Académico y riguroso</option><option>Teórico extensivo y profundo</option></select></label>
                                     <label>Intereses (opcional)<input id="stu-interests" placeholder="Profesión, aficiones, temas de interés"></label>
                                     <label>Cómo te gusta aprender (opcional)<textarea id="stu-learning-preferences" rows="2" placeholder="Ej. Prefiero teoría clara con 1 solo ejemplo breve, sin demasiadas analogías; me gusta la música y la física"></textarea></label>
                                     <label>Dinamismo de las clases<select id="stu-dynamism-level" class="std-select"><option value="off">Apagado · sin pausas sorpresa</option><option value="low">Bajo · pausas ocasionales</option><option value="normal">Normal · ritmo equilibrado</option><option value="high">Alto · pausas frecuentes</option></select></label>
@@ -45957,7 +46004,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 tools.className = 'v5-prompt-tools';
                 tools.innerHTML = `<div class="v5-course-selectors">
                         <label style="font-size:.83rem;font-weight:700">Tipo y extensión del programa *<select id="new-course-program-type" class="std-select"><option value="">Selecciona extensión</option><option>Curso corto / Taller práctico (4 a 8 clases)</option><option>Curso completo de aprendizaje (10 a 16 clases)</option><option>Diplomado / Especialización profesional (18 a 28 clases)</option><option>Materia Universitaria Semestral (30 a 45 clases)</option><option>Programa Anual / Dominio profundo (45+ clases)</option></select></label>
-                        <label style="font-size:.83rem;font-weight:700">Estilo de enseñanza para esta materia<select id="new-course-learning-style" class="std-select"><option value="">Usar mi estilo personal del perfil (predeterminado)</option><option>Paso a paso desde cero (claro y con pocos ejemplos puntuales)</option><option>Práctico, directo al grano y enfocado en resolver problemas</option><option>Equilibrado entre teoría clara y aplicaciones reales</option><option>Académico, profundo y con rigor formal</option><option>Basado en casos reales, análisis crítico y proyectos</option><option>Teórico extensivo y profundo</option></select></label>
+                        <label style="font-size:.83rem;font-weight:700">Estilo de enseñanza para esta materia<select id="new-course-learning-style" class="std-select"><option value="">Usar mi estilo personal del perfil (predeterminado)</option><option>Paso a paso desde cero</option><option>Práctico, directo al grano y enfocado en resolver problemas</option><option>Equilibrado entre teoría clara y aplicaciones reales</option><option>Académico, profundo y con rigor formal</option><option>Basado en casos reales, análisis crítico y proyectos</option><option>Teórico extensivo y profundo</option></select></label>
                     </div>
                     <div class="v5-course-actions"><div class="advisor-actions"><button class="btn btn-amber-outline" id="btn-new-course-prompt" type="button" onclick="createCourseWithExternalPrompt()">📋 Generar y Copiar Prompt Estricto</button><button class="btn btn-ai" id="btn-new-course-internal" type="button" onclick="createCourseWithInternalAI()">✨ Crear Materia con IA Interna</button></div><div class="ai-quick-links" id="new-course-ai-shortcuts"></div></div>
                     <textarea id="new-course-v5-prompt" rows="6" readonly style="display:none" aria-label="Prompt estricto para crear materia"></textarea>
