@@ -16265,6 +16265,7 @@ body.auditorium-mode>.auditorium-room {
             </div>
             <div class="modal-footer">
                 <button class="btn" type="button" onclick="printActiveCourseSyllabus()">🖨️ Imprimir Temario</button>
+                <button class="btn btn-cyan" type="button" onclick="openCourseBookExportModal()">📘 Descargar materia</button>
                 <button class="btn btn-cyan" onclick="closeModal('modal-syllabus')">Listo, volver al Pizarrón</button>
             </div>
         </div>
@@ -46265,6 +46266,218 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             });
             navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
                 .catch(error => console.error('No se pudo actualizar el service worker del Aula Virtual:', error));
+        }
+    </script>
+    <script>
+        function openCourseBookExportModal() {
+            const choice = prompt('Elige el formato para descargar:\n1. Libro de la materia\n2. Resúmenes\n3. Apuntes', '1');
+            if (choice === null) return;
+            const mode = ({ '1': 'book', '2': 'summaries', '3': 'notes' })[choice.trim()];
+            if (!mode) {
+                alert('Elige 1, 2 o 3 para seleccionar un formato.');
+                return;
+            }
+            return exportCourseBookPDF(mode);
+        }
+
+        async function exportCourseBookPDF(mode) {
+            const course = getActiveCourse();
+            if (!course) {
+                alert('No hay una materia activa para exportar.');
+                return;
+            }
+            if (!['book', 'summaries', 'notes'].includes(mode)) {
+                alert('El formato de exportación no es válido.');
+                return;
+            }
+            if (selectedBackpackNoteId) saveSelectedBackpackNote();
+
+            const escape = value => escapeHtml(String(value || ''));
+            const courseName = course.name || 'Materia sin nombre';
+            const lessons = Array.isArray(course.lessons) ? course.lessons : [];
+            const units = Array.isArray(course.units) ? course.units : [];
+            const stripExcludedSections = value => {
+                let text = extractDynamicQuestionBank(String(value || '')).cleanText
+                    .replace(/\[PREGUNTA(?:\s+[^\]]*)?\][\s\S]*?\[\/PREGUNTA\]/gi, '')
+                    .replace(/\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/gi, '');
+                const output = [];
+                let skippedHeadingLevel = 0;
+                text.split(/\r?\n/).forEach(line => {
+                    const heading = line.match(/^\s*(#{1,6})\s*(.*?)\s*#*\s*$/);
+                    if (skippedHeadingLevel && heading && heading[1].length <= skippedHeadingLevel) {
+                        skippedHeadingLevel = 0;
+                    }
+                    if (skippedHeadingLevel) return;
+                    if (heading && /\b(preguntas?|cuestionarios?|retos?|ejercicios?|pr[aá]cticas?|caso nuevo|evaluaci[oó]n)\b/i.test(heading[2])) {
+                        skippedHeadingLevel = heading[1].length;
+                        return;
+                    }
+                    output.push(line);
+                });
+                return output.join('\n').trim();
+            };
+            const classContent = lesson => stripExcludedSections(lesson.phase1);
+            const hasClassContent = lesson => {
+                const content = classContent(lesson);
+                return Boolean(content.replace(/<[^>]*>|\[\[IMAGEN:[^\]]+\]\]|\s/g, '').trim());
+            };
+            const printableLessons = lessons.filter(hasClassContent);
+            const sourceForImage = async (mediaId, resource) => {
+                if (resource && typeof resource.dataUrl === 'string' && resource.dataUrl) return resource.dataUrl;
+                if (mediaId) {
+                    try {
+                        const record = await classMediaRequest('readonly', store => store.get(mediaId));
+                        if (record && record.blob instanceof Blob) {
+                            return await new Promise((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve(String(reader.result || ''));
+                                reader.onerror = () => reject(reader.error || new Error('No se pudo leer una imagen de clase.'));
+                                reader.readAsDataURL(record.blob);
+                            });
+                        }
+                    } catch (error) {
+                        console.warn(`No se pudo cargar la imagen ${mediaId} para el PDF:`, error);
+                    }
+                }
+                if (resource && typeof resource.remoteUrl === 'string' && resource.remoteUrl) return resource.remoteUrl;
+                return resource && resource.driveFileId
+                    ? `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200`
+                    : '';
+            };
+            const mediaPromises = new Map();
+            const imageTag = (mediaId, title, resources) => {
+                const resource = resources.find(item => (item.mediaId || item.imageId) === mediaId);
+                if (!mediaPromises.has(mediaId)) {
+                    mediaPromises.set(mediaId, sourceForImage(mediaId, resource));
+                }
+                return mediaPromises.get(mediaId).then(source => source
+                    ? `<figure><img src="${escape(source)}" alt="${escape(title || resource?.title || 'Imagen de clase')}"><figcaption>${escape(title || resource?.title || '')}</figcaption></figure>`
+                    : `<p class="image-unavailable">${escape(title || 'Imagen de clase')}</p>`);
+            };
+            const renderLessonBody = async lesson => {
+                const raw = classContent(lesson);
+                const blocks = parseClassBlocks(raw);
+                const resources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
+                    .filter(resource => resource && resource.type === 'image');
+                const inlineIds = new Set();
+                const content = [];
+                for (let index = 0; index < blocks.length; index++) {
+                    content.push(formatMarkdownLine(blocks[index]));
+                    const inlineImages = blocks.inlineImagesByIndex?.get(index) || [];
+                    for (const image of inlineImages) {
+                        inlineIds.add(image.mediaId);
+                        content.push(await imageTag(image.mediaId, image.title, resources));
+                    }
+                    const anchored = resources.filter(resource =>
+                        resource.anchorBlockIndex === index &&
+                        !inlineIds.has(resource.mediaId || resource.imageId)
+                    );
+                    for (const resource of anchored) {
+                        const mediaId = resource.mediaId || resource.imageId || '';
+                        const source = await sourceForImage(mediaId, resource);
+                        if (source) content.push(`<figure><img src="${escape(source)}" alt="${escape(resource.title || 'Imagen de clase')}"><figcaption>${escape(resource.title || '')}</figcaption></figure>`);
+                    }
+                }
+                const remaining = resources.filter(resource =>
+                    !inlineIds.has(resource.mediaId || resource.imageId) &&
+                    (!Number.isInteger(resource.anchorBlockIndex) ||
+                        resource.anchorBlockIndex < 0 ||
+                        resource.anchorBlockIndex >= blocks.length)
+                );
+                for (const resource of remaining) {
+                    const source = await sourceForImage(resource.mediaId || resource.imageId || '', resource);
+                    if (source) content.push(`<figure><img src="${escape(source)}" alt="${escape(resource.title || 'Imagen de clase')}"><figcaption>${escape(resource.title || '')}</figcaption></figure>`);
+                }
+                return content.join('\n');
+            };
+
+            let documentSections = '';
+            if (mode === 'book') {
+                const visibleUnits = units.map((unit, unitIndex) => {
+                    const unitLessons = printableLessons.filter(lesson => lesson.unitId === unit.id);
+                    const subunits = (Array.isArray(unit.subunits) ? unit.subunits : []).map((subunit, subunitIndex) => ({
+                        item: subunit,
+                        code: subunit.code || `${unit.code || `U${unitIndex + 1}`}.${subunitIndex + 1}`,
+                        lessons: unitLessons.filter(lesson => lesson.subunitId === subunit.id)
+                    })).filter(group => group.lessons.length);
+                    const ungrouped = unitLessons.filter(lesson => !lesson.subunitId);
+                    return { unit, code: unit.code || `U${unitIndex + 1}`, subunits, ungrouped };
+                }).filter(group => group.subunits.length || group.ungrouped.length);
+                const toc = visibleUnits.map(group => `<li><strong>Unidad ${escape(group.code)}${group.unit.name ? ` · ${escape(group.unit.name)}` : ''}</strong><ul>${group.subunits.map(subunit => `<li>${escape(subunit.code)} · ${escape(subunit.item.name || 'Subunidad')}<ul>${subunit.lessons.map(lesson => `<li>${escape(lesson.title || 'Tema sin título')}</li>`).join('')}</ul></li>`).join('')}${group.ungrouped.map(lesson => `<li>${escape(lesson.title || 'Tema sin título')}</li>`).join('')}</ul></li>`).join('');
+                const lessonSections = [];
+                for (const group of visibleUnits) {
+                    const subunitGroups = [
+                        ...group.subunits,
+                        ...(group.ungrouped.length ? [{ item: { name: 'Temas sin subunidad' }, code: group.code, lessons: group.ungrouped }] : [])
+                    ];
+                    for (const subunit of subunitGroups) {
+                        for (const lesson of subunit.lessons) {
+                            lessonSections.push(`<section class="lesson"><h2>${escape(lesson.title || 'Clase sin título')}</h2>${await renderLessonBody(lesson)}</section>`);
+                        }
+                    }
+                }
+                const assignedIds = new Set(visibleUnits.flatMap(group => [
+                    ...group.subunits.flatMap(subunit => subunit.lessons),
+                    ...group.ungrouped
+                ]).map(lesson => lesson.id));
+                const unassigned = printableLessons.filter(lesson => !assignedIds.has(lesson.id));
+                for (const lesson of unassigned) {
+                    lessonSections.push(`<section class="lesson"><h2>${escape(lesson.title || 'Clase sin título')}</h2>${await renderLessonBody(lesson)}</section>`);
+                }
+                const unassignedToc = unassigned.map(lesson => `<li>${escape(lesson.title || 'Tema sin título')}</li>`).join('');
+                documentSections = `<section class="cover"><p class="eyebrow">Cuaderno de estudio</p><h1>${escape(courseName)}</h1><p>${escape(course.level || 'Libro de la materia')}</p>${course.profile?.scope ? `<p class="cover-subtitle">${escape(course.profile.scope)}</p>` : ''}</section><section class="toc"><h1>Índice</h1><ul>${toc}${unassignedToc ? `<li><strong>Temas sin unidad asignada</strong><ul>${unassignedToc}</ul></li>` : ''}</ul></section><main>${lessonSections.join('') || '<p>No hay clases cursadas con contenido para incluir todavía.</p>'}</main>`;
+            } else if (mode === 'summaries') {
+                const summaries = lessons.filter(lesson => String(lesson.phase3 || '').trim());
+                documentSections = `<main><h1>Resúmenes · ${escape(courseName)}</h1>${summaries.map(lesson => `<section class="lesson"><h2>${escape(lesson.title || 'Clase sin título')}</h2>${safeLibraryHtml(lesson.phase3)}</section>`).join('') || '<p>No hay resúmenes guardados para esta materia.</p>'}</main>`;
+            } else {
+                const notes = (Array.isArray(notebook.notes) ? notebook.notes : []).filter(note =>
+                    String(note.text || '').trim() &&
+                    Array.isArray(note.relatedLessons) &&
+                    note.relatedLessons.some(reference => reference.courseId === course.id)
+                );
+                documentSections = `<main><h1>Apuntes · ${escape(courseName)}</h1>${notes.map(note => `<section class="lesson"><h2>${escape(note.title || 'Apunte sin título')}</h2>${safeLibraryHtml(note.text)}</section>`).join('') || '<p>No hay apuntes guardados para esta materia.</p>'}</main>`;
+            }
+
+            const title = mode === 'book' ? courseName : mode === 'summaries' ? `Resúmenes · ${courseName}` : `Apuntes · ${courseName}`;
+            const printHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escape(title)}</title><style>
+                @page{size:letter portrait;margin:20mm}*{box-sizing:border-box}html,body{margin:0;color:#243247;background:#fff;font:11pt/1.65 Georgia,"Times New Roman",serif}
+                h1,h2,h3{font-family:"Palatino Linotype",Georgia,serif;color:#17324d;line-height:1.2}h1{font-size:28pt}h2{font-size:18pt;border-bottom:1px solid #d5dee8;padding-bottom:5px}
+                .cover{min-height:245mm;display:flex;flex-direction:column;justify-content:center;text-align:center;page-break-after:always;break-after:page}
+                .cover h1{font-size:38pt;margin:14px 0}.cover p{font-size:15pt}.cover .eyebrow{letter-spacing:.18em;text-transform:uppercase;font:700 10pt Arial,sans-serif;color:#54728d}.cover-subtitle{max-width:145mm;margin:16px auto;color:#52657a}
+                .toc{page-break-after:always;break-after:page}.toc ul{padding-left:22px}.toc li{margin:5px 0}.lesson{margin:0 0 24px}.lesson h2{break-after:avoid;page-break-after:avoid}.lesson p{margin:6px 0}.lesson figure{margin:12px auto;text-align:center;break-inside:avoid;page-break-inside:avoid}.lesson img{display:block;max-width:100%;height:auto;margin:auto;break-inside:avoid;page-break-inside:avoid}.lesson figcaption{font-size:9pt;color:#617286}
+                .lesson table{width:100%;border-collapse:collapse}.lesson td,.lesson th{border:1px solid #aebdca;padding:4px}.image-unavailable{font-style:italic;color:#64748b}
+                @media print{.cover,.toc{break-after:page;page-break-after:always}img{max-width:100%;height:auto;break-inside:avoid;page-break-inside:avoid}}
+                </style></head><body>${documentSections}</body></html>`;
+            const iframe = document.createElement('iframe');
+            iframe.setAttribute('aria-hidden', 'true');
+            iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+            document.body.appendChild(iframe);
+            const printWindow = iframe.contentWindow;
+            const printDocument = iframe.contentDocument;
+            if (!printWindow || !printDocument) {
+                iframe.remove();
+                alert('No se pudo preparar el documento para imprimir.');
+                return;
+            }
+            printDocument.open();
+            printDocument.write(printHtml);
+            printDocument.close();
+            let cleanupTimer;
+            const cleanup = () => {
+                clearTimeout(cleanupTimer);
+                if (iframe.isConnected) iframe.remove();
+            };
+            printWindow.addEventListener('afterprint', cleanup, { once: true });
+            cleanupTimer = setTimeout(cleanup, 60000);
+            setTimeout(() => {
+                try {
+                    printWindow.focus();
+                    printWindow.print();
+                } catch (error) {
+                    cleanup();
+                    alert(`No se pudo exportar la materia: ${error.message}`);
+                }
+            }, 150);
         }
     </script>
 </body>
