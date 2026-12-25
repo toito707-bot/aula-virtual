@@ -37395,7 +37395,7 @@ Reglas estrictas:
 - Cada pregunta debe contener "type", "prompt", "options", "correctIndex", "explanation" y "points". El enunciado "prompt" no puede estar vacío; "explanation" justifica brevemente la respuesta y "points" es un número positivo.
 - Para "multiple_choice", usa entre 3 y 5 opciones distintas entre sí. Para "true_false", usa exactamente 2 opciones: ["Verdadero","Falso"].
 - "correctIndex" debe ser un entero entre "0" y "options.length - 1", inclusive. "type" debe ser exactamente "multiple_choice" o "true_false", según las opciones. No incluyas "correctAnswer" ni "answer".
-- REGLA DE ESCAPE JSON PARA FÓRMULAS: Si incluyes fórmulas LaTeX dentro del JSON, TODA barra invertida debe escribirse doble (\\\\), por ejemplo: "$\\\\Delta\\\\chi$", "$\\\\text{g/mol}$", "$AB \\\\rightarrow A + B$". Nunca uses una sola barra invertida \\ dentro de un string JSON.
+- REGLA DE FÓRMULAS EN JSON: NO uses comandos LaTeX con barra invertida (\\) dentro del JSON (no uses \\Delta, \\chi, \\text, \\rightarrow, \\le, \\%, \\times, \\frac). Usa únicamente símbolos Unicode normales (Δ, χ, →, ≤, ≥, ×, ÷, °, %, g/mol, n = m/M) para que el JSON sea siempre 100% válido.
 - No reveles la respuesta en el enunciado. Escribe las fórmulas entre $...$ o $$...$$ y escapa las barras inversas dentro de cadenas JSON. No uses comillas dobles dentro de los textos; usa comillas simples.
 - Revisa una por una TODAS las preguntas, incluida la última: cuenta sus opciones, comprueba que no estén vacías ni repetidas, verifica que el tipo coincida con las opciones y que el índice señale la respuesta correcta. Corrige cualquier incumplimiento antes de entregar el JSON.
 Ejemplo de formato (sustituye el ejemplo por preguntas del examen):
