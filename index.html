@@ -18116,6 +18116,7 @@ EXPLICACION: 1) Es la B (vale 0) porque a 90 grados ningún vector proyecta somb
         const CURRENT_USER_KEY = 'aula_virtual_current_user';
         const USERS_INDEX_FILE = 'usuarios_index.json';
         let gistUploadTimeout = null;
+        let cloudLoaded = false;
         let currentUser = localStorage.getItem(CURRENT_USER_KEY) || '';
         let currentUserRecord = null;
         let usersIndex = { users: {} };
@@ -19402,6 +19403,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 gistUploadTimeout = setTimeout(() => {
                     syncCurrentNotebook().catch(error => setCloudSyncStatus(`⚠️ Error: ${error.message}`));
                 }, 3000);
+            } else if (currentUser && !navigator.onLine) {
+                setCloudSyncStatus('Sin red: trabajando en local');
             }
             return true;
         }
@@ -19530,6 +19533,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     currentUserRecord = existing;
                 }
                 currentUser = username;
+                cloudLoaded = false;
                 localStorage.setItem(CURRENT_USER_KEY, username);
                 document.getElementById('auth-overlay').hidden = true;
                 updateRoleControls();
@@ -19552,11 +19556,14 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         async function verifyAndLoadCurrentUser() {
             if (!currentUser) return;
             if (!navigator.onLine) {
+                cloudLoaded = false;
+                setCloudSyncStatus('Sin red: trabajando en local');
                 document.getElementById('auth-overlay').hidden = true;
                 enforceRequiredStudentProfile();
                 return;
             }
             try {
+                cloudLoaded = false;
                 const files = await readGistFiles();
                 await loadUsersIndex(files);
                 currentUserRecord = usersIndex.users[currentUser];
@@ -19567,6 +19574,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 updateRoleControls();
                 await loadUserNotebook(currentUser, false, files);
             } catch (error) {
+                cloudLoaded = false;
+                setCloudSyncStatus('Sin red: trabajando en local');
                 document.getElementById('auth-overlay').hidden = false;
                 document.getElementById('auth-message').textContent = `No se pudo validar la sesión: ${error.message}`;
             }
@@ -19584,7 +19593,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 banner.innerHTML = `Viendo cuaderno de ${escapeHtml(username)} — <button class="btn" type="button" onclick="returnToOwnNotebook()">Volver a mi cuaderno</button>`;
             }
             notebook = content ? normalizeNotebookData(JSON.parse(content)) : createDefaultNotebook();
-            if (!inspecting) localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
+            if (!inspecting) {
+                localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
+                cloudLoaded = true;
+            }
            
             refreshAllLessonViews();
             renderSyllabusModalList();
@@ -19606,8 +19618,37 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             return JSON.stringify(gistNotebook, null, 2);
         }
 
+        function countProtectedNotebookRecords(data) {
+            const courses = Array.isArray(data?.courses) ? data.courses : [];
+            let count = 0;
+            courses.forEach(course => {
+                (Array.isArray(course.lessons) ? course.lessons : []).forEach(lesson => {
+                    const hasContent = [
+                        lesson.phase1, lesson.phase2, lesson.phase3, lesson.keyIdeas,
+                        lesson.answerKey, lesson.sourceMaterial,
+                        ...(Object.values(lesson.phases || {}))
+                    ].some(value => typeof value === 'string' && value.trim());
+                    if (hasContent) count++;
+                });
+                (Array.isArray(course.exams) ? course.exams : []).forEach(exam => {
+                    const attempts = Array.isArray(exam.attempts) ? exam.attempts : [];
+                    if (attempts.some(attempt => Number.isFinite(attempt.scorePercent) && attempt.scorePercent >= 60)) count++;
+                });
+            });
+            return count;
+        }
+
         async function syncCurrentNotebook() {
-            if (!currentUser || isAdminInspecting || !navigator.onLine) return false;
+            if (!currentUser || isAdminInspecting || !navigator.onLine) {
+                if (currentUser && !navigator.onLine) {
+                    setCloudSyncStatus('Sin red: trabajando en local');
+                }
+                return false;
+            }
+            if (!cloudLoaded) {
+                setCloudSyncStatus('Sin red: trabajando en local');
+                return false;
+            }
             setCloudSyncStatus('⏳ Guardando...');
             const files = await readGistFiles();
             await loadUsersIndex(files);
@@ -19615,6 +19656,15 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (!account || account.status !== 'approved') {
                 logoutUser('Tu cuenta ya no está autorizada.');
                 throw new Error('La cuenta no existe o no está aprobada.');
+            }
+            const cloudContent = await readGistFileContent(files[`cuaderno_${currentUser}.json`]);
+            const cloudNotebook = cloudContent ? normalizeNotebookData(JSON.parse(cloudContent)) : createDefaultNotebook();
+            if (countProtectedNotebookRecords(notebook) < countProtectedNotebookRecords(cloudNotebook)) {
+                const keepLocal = confirm('El cuaderno local tiene menos clases con contenido y exámenes aprobados que la nube. ¿Confirmas que borraste contenido a propósito y quieres subir la versión local? Elige «Cancelar» para descargar la versión de la nube.');
+                if (!keepLocal) {
+                    await loadUserNotebook(currentUser, false, files);
+                    return false;
+                }
             }
             await patchGistFiles({
                 [`cuaderno_${currentUser}.json`]: { content: serializeNotebookForGist() }
@@ -19627,6 +19677,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             clearTimeout(gistUploadTimeout);
             localStorage.removeItem(CURRENT_USER_KEY);
             currentUser = '';
+            cloudLoaded = false;
             currentUserRecord = null;
             isAdminInspecting = false;
             inspectedUser = '';
