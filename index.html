@@ -37387,6 +37387,20 @@ Reglas estrictas:
             status.appendChild(details);
         }
 
+        function buildExamFormatInstructions(count, durationMinutes) {
+            return `FORMATO OBLIGATORIO Y VALIDACIÓN ANTES DE RESPONDER:
+- Devuelve ÚNICAMENTE un objeto JSON válido (sin texto adicional antes ni después, sin bloques markdown \`\`\`json), con "title", "instructions" y un arreglo "questions" de exactamente ${count} preguntas, diseñado para ${durationMinutes} minutos.
+- Estructura exacta:
+{"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["opción A","opción B","opción C"],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"...","points":1}]}
+- Cada pregunta debe contener "type", "prompt", "options", "correctIndex", "explanation" y "points". El enunciado "prompt" no puede estar vacío; "explanation" justifica brevemente la respuesta y "points" es un número positivo.
+- Para "multiple_choice", usa entre 3 y 5 opciones distintas entre sí. Para "true_false", usa exactamente 2 opciones: ["Verdadero","Falso"].
+- "correctIndex" debe ser un entero entre "0" y "options.length - 1", inclusive. "type" debe ser exactamente "multiple_choice" o "true_false", según las opciones. No incluyas "correctAnswer" ni "answer".
+- No reveles la respuesta en el enunciado. Escribe las fórmulas entre $...$ o $$...$$ y escapa las barras inversas dentro de cadenas JSON. No uses comillas dobles dentro de los textos; usa comillas simples.
+- Revisa una por una TODAS las preguntas, incluida la última: cuenta sus opciones, comprueba que no estén vacías ni repetidas, verifica que el tipo coincida con las opciones y que el índice señale la respuesta correcta. Corrige cualquier incumplimiento antes de entregar el JSON.
+Ejemplo de formato (sustituye el ejemplo por preguntas del examen):
+{"title":"Examen","instructions":"Elige una respuesta.","questions":[{"type":"multiple_choice","prompt":"¿Cuánto es dos más dos?","options":["Tres","Cuatro","Cinco"],"correctIndex":1,"explanation":"Dos más dos es cuatro.","points":1},{"type":"true_false","prompt":"Dos más dos es cuatro.","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"Dos más dos es cuatro.","points":1}]}`;
+        }
+
         function buildInAppExamPrompt(selection, count, difficulty, durationMinutes) {
             const sourceInstruction = selection.sourceMode === 'syllabus'
                 ? 'basándote en los temas y objetivos del temario indicado'
@@ -37408,9 +37422,7 @@ ${buildExamUniquenessInstruction(selection)}
 
 Crea un examen didáctico ${sourceInstruction}. Ajusta la complejidad de cada reactivo al nivel educativo indicado: fácil/Media combina conceptos directos y aplicación; Fácil/Súper fácil combina reactivos muy básicos y fáciles de una idea por pregunta; Media/Alta combina aplicación y razonamiento avanzado; Media usa aplicación adecuada al nivel. No inventes contenidos ajenos ni copies literalmente ejercicios resueltos.
 
-Devuelve únicamente JSON válido con esta estructura:
-{"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"...","points":1}]}
-Incluye exactamente ${count} preguntas y diseña el examen para resolverse en ${durationMinutes} minutos. Usa únicamente los tipos multiple_choice y true_false, sin preguntas abiertas, problemas de respuesta escrita ni ensayos. Cada opción múltiple debe tener de 3 a 5 opciones distintas y una sola respuesta correcta. Para true_false usa exactamente las opciones Verdadero y Falso. correctIndex es el índice numérico de la respuesta correcta (empieza en 0). No incluyas la respuesta correcta en el enunciado; proporciona una explicación breve que se mostrará después de responder. No uses comillas dobles (") dentro de los textos de las preguntas, opciones ni explicaciones; usa comillas simples (' ') en su lugar y verifica todas las comas.`;
+${buildExamFormatInstructions(count, durationMinutes)}`;
         }
 
         function buildExamCoursePromptContext(course) {
@@ -37437,16 +37449,13 @@ ${difficulty === 'easy-very-easy' ? 'Combina reactivos fáciles y súper fácile
 Cantidad exacta: ${count} preguntas
 Tiempo límite exacto: ${durationMinutes} minutos
 
-${sourceInstruction}, sin inventar contenidos ni copiar literalmente ejercicios resueltos. Ajusta la complejidad al nivel educativo y la dificultad indicados. Todas las preguntas deben poder autocorregirse con opciones: usa solo opción múltiple (3 a 5 opciones distintas, una correcta) o verdadero/falso. No incluyas preguntas abiertas, problemas de respuesta escrita, ensayos, explicaciones para el estudiante fuera del JSON ni markdown.
-
-Devuelve únicamente JSON válido, sin bloques de código ni texto adicional, con esta estructura exacta:
-{"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["...","...","...","..."],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":1,"explanation":"...","points":1}]}
-
-Incluye exactamente ${count} reactivos y diseña el examen para resolverse en ${durationMinutes} minutos. En cada pregunta, correctIndex debe ser el índice numérico de la respuesta correcta, empezando en 0. En true_false, usa exactamente las opciones Verdadero y Falso. La explicación debe justificar brevemente la respuesta y no debe aparecer en el enunciado. No uses comillas dobles (") dentro de los textos de las preguntas, opciones ni explicaciones; usa comillas simples (' ') en su lugar y verifica todas las comas.
+${sourceInstruction}, sin inventar contenidos ni copiar literalmente ejercicios resueltos. Ajusta la complejidad al nivel educativo y la dificultad indicados. Usa "multiple_choice" con entre 3 y 5 opciones distintas, o "true_false" con exactamente ["Verdadero","Falso"]. No incluyas preguntas abiertas, problemas de respuesta escrita, ensayos, explicaciones para el estudiante fuera del JSON ni markdown.
 
 ${buildExamUniquenessInstruction(selection)}
 ${materialLabel}
-${selection.material}`;
+${selection.material}
+
+${buildExamFormatInstructions(count, durationMinutes)}`;
         }
 
         function parseJsonFromModel(text) {
@@ -37494,7 +37503,7 @@ ${selection.material}`;
                     options.splice(0, options.length, 'Verdadero', 'Falso');
                 } else {
                     if (options.length < 3 || options.length > 5 || options.some(option => !option)
-                        || new Set(options.map(option => option.toLocaleLowerCase())).size !== options.length) {
+                        || new Set(options.map(option => option.trim().replace(/\s+/g, ' '))).size !== options.length) {
                         throw new Error(`La pregunta ${index + 1} debe tener entre 3 y 5 opciones distintas.`);
                     }
                     if (correctAnswer) {
