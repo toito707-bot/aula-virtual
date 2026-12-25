@@ -13637,6 +13637,149 @@ body.auditorium-mode>.auditorium-room {
     grid-template-columns: 84px minmax(0, 1fr);
   }
 }
+
+        .mobile-board-menu-toggle,
+        .mobile-board-menu {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            body:not(.expanded-cinema) .board-header {
+                flex-wrap: nowrap;
+                gap: 3px;
+                padding: 3px 4px;
+            }
+
+            body:not(.expanded-cinema) .bh-left {
+                flex: 1 1 0;
+                min-width: 0;
+            }
+
+            body:not(.expanded-cinema) .bh-left > :not(#board-lesson-btn),
+            body:not(.expanded-cinema) .room-action-buttons > :not(#ptab-1):not(#ptab-2):not(#ptab-3),
+            body:not(.expanded-cinema) .bh-right {
+                display: none;
+            }
+
+            body:not(.expanded-cinema) #board-lesson-btn {
+                min-width: 0;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                white-space: nowrap !important;
+                padding: 3px 4px;
+                font-size: .68rem;
+            }
+
+            body:not(.expanded-cinema) .room-action-buttons {
+                flex: 0 0 auto;
+                flex-wrap: nowrap;
+                gap: 2px;
+            }
+
+            body:not(.expanded-cinema) .room-action-buttons .phase-tab {
+                min-height: 25px;
+                padding: 2px 4px;
+                font-size: .65rem;
+            }
+
+            body:not(.expanded-cinema) .mobile-board-menu-toggle {
+                display: block;
+                flex: 0 0 auto;
+                padding: 3px 5px;
+            }
+
+            .mobile-board-menu:not([hidden]) {
+                position: fixed;
+                right: 8px;
+                z-index: 80;
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 4px;
+                width: min(320px, calc(100vw - 16px));
+                overflow-y: auto;
+                padding: 7px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                background: var(--bg-panel);
+                box-shadow: 0 8px 24px rgba(0, 0, 0, .5);
+            }
+
+            .mobile-board-menu > * {
+                min-width: 0;
+                max-width: 100%;
+            }
+
+            .mobile-board-menu > [hidden] {
+                display: none;
+            }
+
+            .bottom-bar {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto;
+                gap: 2px 5px;
+                padding: 3px 5px;
+            }
+
+            #controls-class {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 2px;
+            }
+
+            .bottom-bar .transport-group {
+                grid-column: 1 / -1;
+            }
+
+            .bottom-bar .transport-group .btn {
+                min-width: 0;
+                padding: 2px 3px;
+                font-size: .62rem;
+                line-height: 1.15;
+            }
+
+            .bottom-bar #controls-class > .btn {
+                flex: 1 1 calc((100% - 4px) / 3);
+            }
+
+            .bottom-bar .progress-track-wrap {
+                min-width: 0;
+                gap: 1px;
+            }
+
+            .bottom-bar .progress-meta {
+                font-size: .62rem;
+            }
+
+            .bottom-bar .progress-meta > span {
+                display: none;
+            }
+
+            .bottom-bar .progress-bar-bg {
+                height: 5px;
+            }
+
+            .bottom-right-group {
+                display: contents;
+            }
+
+            .bottom-bar .speed-box {
+                gap: 3px;
+                font-size: .62rem;
+            }
+
+            .bottom-bar .speed-box input[type="range"] {
+                width: 55px;
+                margin: 0;
+            }
+
+            .bottom-bar .teacher-presence-pill {
+                grid-column: 1 / -1;
+                padding: 1px 4px;
+                font-size: .62rem;
+                line-height: 1.2;
+            }
+        }
     </style>
 </head>
 
@@ -15210,7 +15353,68 @@ body.auditorium-mode>.auditorium-room {
                             ✋ Levantar la Mano
                         </button>
                     </div>
+                    <button class="b-btn mobile-board-menu-toggle" id="mobile-board-menu-toggle" type="button"
+                        aria-label="Menú" aria-expanded="false" aria-controls="mobile-board-menu">☰</button>
+                    <div class="mobile-board-menu" id="mobile-board-menu" hidden></div>
                 </div>
+
+                <script>
+                    (() => {
+                        const toggle = document.getElementById('mobile-board-menu-toggle');
+                        const menu = document.getElementById('mobile-board-menu');
+                        const header = toggle.closest('.board-header');
+                        const mobile = window.matchMedia('(max-width: 768px)');
+                        let moved = [];
+
+                        function closeMenu() {
+                            moved.forEach(({ element, marker }) => marker.replaceWith(element));
+                            moved = [];
+                            menu.hidden = true;
+                            toggle.setAttribute('aria-expanded', 'false');
+                        }
+
+                        toggle.addEventListener('click', () => {
+                            if (!menu.hidden) {
+                                closeMenu();
+                                return;
+                            }
+                            const controls = header.querySelectorAll(
+                                '.bh-left > :not(#board-lesson-btn):not(.expanded-class-controls), ' +
+                                '.room-action-buttons > :not(#ptab-1):not(#ptab-2):not(#ptab-3), .bh-right > *'
+                            );
+                            controls.forEach(element => {
+                                const marker = document.createComment('mobile menu');
+                                element.before(marker);
+                                moved.push({ element, marker });
+                                menu.appendChild(element);
+                            });
+                            const top = header.getBoundingClientRect().bottom;
+                            menu.style.top = `${top}px`;
+                            menu.style.maxHeight = `max(0px, calc(100dvh - ${top + 8}px))`;
+                            menu.hidden = false;
+                            toggle.setAttribute('aria-expanded', 'true');
+                        });
+
+                        menu.addEventListener('click', event => {
+                            if (event.target.closest('button')) closeMenu();
+                        });
+                        menu.addEventListener('change', event => {
+                            if (event.target.matches('select')) closeMenu();
+                        });
+                        document.addEventListener('click', event => {
+                            if (!menu.hidden && !menu.contains(event.target) && event.target !== toggle) closeMenu();
+                        });
+                        document.addEventListener('keydown', event => {
+                            if (event.key === 'Escape' && !menu.hidden) {
+                                closeMenu();
+                                toggle.focus();
+                            }
+                        });
+                        mobile.addEventListener('change', () => {
+                            if (!mobile.matches && !menu.hidden) closeMenu();
+                        });
+                    })();
+                </script>
 
                 <details class="lesson-context" id="lesson-context" open>
                     <summary class="lesson-context-summary">
