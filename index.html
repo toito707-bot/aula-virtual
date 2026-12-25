@@ -19863,6 +19863,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 console.error(err);
             } finally {
                 openModal('modal-syllabus');
+                requestAnimationFrame(() => {
+                    document.querySelector('#syllabus-list .lesson-row.current-lesson')
+                        ?.scrollIntoView({ block: 'center' });
+                });
             }
         }
 
@@ -37393,7 +37397,7 @@ Reglas estrictas:
 - Estructura exacta:
 {"title":"...","instructions":"...","questions":[{"type":"multiple_choice","prompt":"...","options":["opción A","opción B","opción C"],"correctIndex":0,"explanation":"...","points":1},{"type":"true_false","prompt":"...","options":["Verdadero","Falso"],"correctIndex":0,"explanation":"...","points":1}]}
 - Cada pregunta debe contener "type", "prompt", "options", "correctIndex", "explanation" y "points". El enunciado "prompt" no puede estar vacío; "explanation" justifica brevemente la respuesta y "points" es un número positivo.
-- Para "multiple_choice", usa entre 3 y 5 opciones distintas entre sí. Para "true_false", usa exactamente 2 opciones: ["Verdadero","Falso"].
+- Alterna entre 3, 4 y 5 opciones distintas en las preguntas "multiple_choice" (no uses siempre solo 3). Para "true_false", usa exactamente 2 opciones: ["Verdadero","Falso"].
 - "correctIndex" debe ser un entero entre "0" y "options.length - 1", inclusive. "type" debe ser exactamente "multiple_choice" o "true_false", según las opciones. No incluyas "correctAnswer" ni "answer".
 - REGLA DE FÓRMULAS EN JSON: NO uses comandos LaTeX con barra invertida (\\) dentro del JSON (no uses \\Delta, \\chi, \\text, \\rightarrow, \\le, \\%, \\times, \\frac). Usa únicamente símbolos Unicode normales (Δ, χ, →, ≤, ≥, ×, ÷, °, %, g/mol, n = m/M) para que el JSON sea siempre 100% válido.
 - No reveles la respuesta en el enunciado. Escribe las fórmulas entre $...$ o $$...$$ y escapa las barras inversas dentro de cadenas JSON. No uses comillas dobles dentro de los textos; usa comillas simples.
@@ -37450,7 +37454,7 @@ ${difficulty === 'easy-very-easy' ? 'Combina reactivos fáciles y súper fácile
 Cantidad exacta: ${count} preguntas
 Tiempo límite exacto: ${durationMinutes} minutos
 
-${sourceInstruction}, sin inventar contenidos ni copiar literalmente ejercicios resueltos. Ajusta la complejidad al nivel educativo y la dificultad indicados. Usa "multiple_choice" con entre 3 y 5 opciones distintas, o "true_false" con exactamente ["Verdadero","Falso"]. No incluyas preguntas abiertas, problemas de respuesta escrita, ensayos, explicaciones para el estudiante fuera del JSON ni markdown.
+${sourceInstruction}, sin inventar contenidos ni copiar literalmente ejercicios resueltos. Ajusta la complejidad al nivel educativo y la dificultad indicados. Alterna entre 3, 4 y 5 opciones distintas en las preguntas "multiple_choice" (no uses siempre solo 3); usa "true_false" con exactamente ["Verdadero","Falso"]. No incluyas preguntas abiertas, problemas de respuesta escrita, ensayos, explicaciones para el estudiante fuera del JSON ni markdown.
 
 ${buildExamUniquenessInstruction(selection)}
 ${materialLabel}
