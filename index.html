@@ -19998,6 +19998,34 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             updateSaveButtonState();
         }
 
+        async function importJsonNotebook(text) {
+            if (isAdminInspecting) {
+                throw new Error('Vuelve a tu propio cuaderno antes de importar un respaldo.');
+            }
+            const importedNotebook = parseNotebookFromTxt(text);
+            const previousNotebook = notebook;
+            notebook = importedNotebook;
+            try {
+                if (!saveNotebookToBrowser(false)) {
+                    throw new Error('No se pudo guardar el cuaderno en el almacenamiento local.');
+                }
+            } catch (error) {
+                notebook = previousNotebook;
+                throw error;
+            }
+
+            clearTimeout(gistUploadTimeout);
+            try {
+                if (!await syncCurrentNotebook()) {
+                    throw new Error('Inicia sesión y comprueba tu conexión.');
+                }
+                return '';
+            } catch (error) {
+                setCloudSyncStatus(`⚠️ No se pudo guardar: ${error.message}`);
+                return error.message;
+            }
+        }
+
         async function openLocalTxtFile() {
             if (window.showOpenFilePicker) {
                 try {
@@ -20009,14 +20037,22 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     });
                     const file = await handle.getFile();
                     const text = await file.text();
-                    notebook = parseNotebookFromTxt(text);
-                    fileHandle = handle;
+                    const isJson = /\.json$/i.test(file.name);
+                    let syncError = '';
+                    if (isJson) {
+                        syncError = await importJsonNotebook(text);
+                    } else {
+                        notebook = parseNotebookFromTxt(text);
+                        saveNotebookToBrowser(false);
+                    }
+                    fileHandle = isJson ? null : handle;
                     unsavedFileChanges = false;
-                    saveNotebookToBrowser(false);
                     updateSaveButtonState();
                     refreshAllLessonViews();
                     renderSyllabusModalList();
-                    alert(`¡Cuaderno "${file.name}" cargado con todas tus clases, fases y dudas!`);
+                    alert(syncError
+                        ? `El cuaderno "${file.name}" se guardó localmente, pero no se sincronizó con el Gist: ${syncError} Sincronízalo antes de recargar.`
+                        : `¡Cuaderno "${file.name}" cargado con todas tus clases, fases y dudas!`);
                     return;
                 } catch (err) {
                     if (err.name === 'AbortError') return;
@@ -20031,18 +20067,29 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const file = e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = () => {
+            reader.onload = async () => {
                 try {
-                    notebook = parseNotebookFromTxt(reader.result);
+                    const isJson = /\.json$/i.test(file.name);
+                    let syncError = '';
+                    if (isJson) {
+                        syncError = await importJsonNotebook(reader.result);
+                        fileHandle = null;
+                    } else {
+                        notebook = parseNotebookFromTxt(reader.result);
+                        saveNotebookToBrowser(false);
+                    }
                     unsavedFileChanges = false;
-                    saveNotebookToBrowser(false);
+                    if (isJson) updateSaveButtonState();
                     refreshAllLessonViews();
                     renderSyllabusModalList();
-                    alert(`¡Cuaderno "${file.name}" cargado correctamente!`);
+                    alert(syncError
+                        ? `El cuaderno "${file.name}" se guardó localmente, pero no se sincronizó con el Gist: ${syncError} Sincronízalo antes de recargar.`
+                        : `¡Cuaderno "${file.name}" cargado correctamente!`);
                 } catch (err) {
                     alert('Error al leer archivo: ' + err.message);
                 }
             };
+            reader.onerror = () => alert('Error al leer archivo: ' + reader.error.message);
             reader.readAsText(file);
         }
 
