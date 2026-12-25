@@ -39283,13 +39283,62 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
         }
 
         function dynamicNormalizePlain(text) {
-            return String(text || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+            let normalized = String(text || '').toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '');
+            normalized = normalized
+                .replace(/\$\$/g, ' ')
+                .replace(/\$/g, ' ')
+                .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\*?\{([^{}]*)\}/g, '$1')
+                .replace(/\\(?:d|t)?frac\{([^{}]*)\}\{([^{}]*)\}/g, '$1 sobre $2')
+                .replace(/\\sqrt(?:\[(?:[^\]])*\])?\{([^{}]*)\}/g, '$1')
+                .replace(/\\times\b/g, ' por ')
+                .replace(/\\cdot\b/g, ' por ')
+                .replace(/\\(?:degree|degrees)\b/g, ' grados ')
+                .replace(/\\[a-z]+\b/g, ' ')
+                .replace(/[{}]/g, ' ')
+                .replace(/([0-9]),([0-9])/g, '$1.$2')
+                .replace(/[^a-z0-9.\s]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            return normalized;
         }
 
         function dynamicContainsWholePhrase(text, phrase) {
             const normalizedText = dynamicNormalizePlain(text);
             const normalizedPhrase = dynamicNormalizePlain(phrase);
             return Boolean(normalizedPhrase && (` ${normalizedText} `).includes(` ${normalizedPhrase} `));
+        }
+
+        function dynamicExtractNumbers(text) {
+            const source = String(text || '');
+            const numbers = new Set();
+            const canonical = value => {
+                const normalized = String(value).trim().replace(/,/g, '.');
+                if (!normalized) return '';
+                const numeric = Number(normalized);
+                if (!Number.isFinite(numeric)) return '';
+                if (Number.isInteger(numeric)) return String(numeric);
+                return String(numeric).replace(/\.?0+$/, '');
+            };
+            [...source.matchAll(/\\(?:d|t)?frac\{([^{}]+)\}\{([^{}]+)\}/gi)].forEach(match => {
+                match[1].match(/[-+]?\d+(?:[.,]\d+)?/g)?.forEach(value => numbers.add(canonical(value)));
+                match[2].match(/[-+]?\d+(?:[.,]\d+)?/g)?.forEach(value => numbers.add(canonical(value)));
+                const numerator = canonical(match[1].replace(/,/g, '.'));
+                const denominator = canonical(match[2].replace(/,/g, '.'));
+                if (numerator && denominator) {
+                    const quotient = Number(numerator) / Number(denominator);
+                    if (Number.isFinite(quotient)) {
+                        const quotientText = canonical(String(quotient));
+                        if (quotientText) numbers.add(quotientText);
+                    }
+                }
+            });
+            [...source.matchAll(/[-+]?(?:\d+(?:[.,]\d+)?|\.[0-9]+)(?:[eE][-+]?\d+)?/g)].forEach(match => {
+                const value = canonical(match[0]);
+                if (value) numbers.add(value);
+            });
+            return [...numbers].filter(Boolean);
         }
 
         function dynamicAnswerMatches(answer, expectedTerms) {
@@ -42690,6 +42739,14 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
         function dynamicQuestionAnswerWasExplained(question, paragraphs) {
             const answerEvidence = dynamicQuestionAnswerEvidence(question);
             if (!answerEvidence) return false;
+            const requiredNumbers = [
+                ...dynamicExtractNumbers(question?.question || ''),
+                ...dynamicExtractNumbers(answerEvidence)
+            ].filter((value, index, values) => values.indexOf(value) === index);
+            if (requiredNumbers.length) {
+                const taughtNumbers = new Set(dynamicExtractNumbers(paragraphs.join('\n')));
+                if (!requiredNumbers.every(value => taughtNumbers.has(value))) return false;
+            }
 
             const stopWords = new Set([
                 'a', 'al', 'algo', 'como', 'con', 'cual', 'cuando', 'de', 'del', 'desde',
