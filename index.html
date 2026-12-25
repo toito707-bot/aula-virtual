@@ -39298,6 +39298,8 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
                 .replace(/\\[a-z]+\b/g, ' ')
                 .replace(/[{}]/g, ' ')
                 .replace(/([0-9]),([0-9])/g, '$1.$2')
+                .replace(/\./g, (dot, index, value) =>
+                    /\d/.test(value[index - 1] || '') && /\d/.test(value[index + 1] || '') ? dot : ' ')
                 .replace(/[^a-z0-9.\s]/g, ' ')
                 .replace(/\s+/g, ' ')
                 .trim();
@@ -42762,9 +42764,9 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 .split(' ')
                 .filter(word => word.length > 2 && !stopWords.has(word) && !anchorWords.has(word));
             const answerWords = [...new Set(contentWords(answerEvidence))];
-            if (!answerWords.length) return false;
             return paragraphs.some(paragraph => {
                 if (dynamicContainsWholePhrase(paragraph, answerEvidence)) return true;
+                if (!answerWords.length) return false;
                 const paragraphWords = new Set(dynamicNormalizePlain(paragraph).split(' '));
                 const matchedCount = new Set(answerWords.filter(word =>
                     [...paragraphWords].some(paragraphWord =>
@@ -42773,7 +42775,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                             paragraphWord.slice(0, 6) === word.slice(0, 6))
                     )
                 )).size;
-                return matchedCount === answerWords.length;
+                return matchedCount >= Math.min(2, answerWords.length);
             });
         }
 
@@ -42829,16 +42831,11 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 dynamicQuestionHasBoldAnchor(question, taughtParagraphs)
             );
             const candidates = highlightedEligible.length ? highlightedEligible : eligible;
-            const hasPendingAnchoredQuestion = bank.some(question =>
-                dynamicContainsWholePhrase(taught, question.anchor) &&
-                !dynamicAskedIds.has(question.id) &&
-                !dynamicAskedQuestionKeys.has(dynamicNormalizePlain(question.question))
-            );
+            const fallback = candidates.length ? null : findFallbackDynamicQuestion(evaluationParagraphs.join('\n'));
             const question = candidates.length
                 ? candidates[Math.floor(Math.random() * candidates.length)]
-                : ((!bank.length || (level === 'high' && !hasPendingAnchoredQuestion))
-                    ? findFallbackDynamicQuestion(evaluationParagraphs.join('\n'))
-                    : null);
+                : (fallback && !dynamicAskedIds.has(fallback.id) &&
+                    !dynamicAskedQuestionKeys.has(dynamicNormalizePlain(fallback.question)) ? fallback : null);
             if (!question) return false;
             if (Math.random() >= chance) return false;
             dynamicAskedIds.add(question.id);
