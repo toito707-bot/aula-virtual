@@ -37775,6 +37775,8 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
             if (activeAttempt?.status === 'in-progress' && !activeAttempt.deadlineAt) {
                 activeAttempt.status = 'ready';
                 activeAttempt.durationMinutes = exam.durationMinutes || getRecommendedExamMinutes(exam.questions.length, exam.difficulty || 'medium');
+                delete activeAttempt.introPending;
+                delete activeAttempt.startedAt;
                 saveNotebookToBrowser(true);
             }
             if (!activeAttempt && exam.attempts.length === 0 && exam.evaluationMilestoneId) {
@@ -37975,6 +37977,25 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
             }
         }
 
+        function startExamCountdownAfterIntroduction(attemptId, durationMinutes) {
+            const attempt = getActiveExamAttempt();
+            if (!attempt || attempt.id !== attemptId || !attempt.introPending
+                || !document.getElementById('modal-exam').classList.contains('open')) return;
+            attempt.deadlineAt = new Date(Date.now() + durationMinutes * 60 * 1000).toISOString();
+            delete attempt.introPending;
+            if (!saveNotebookToBrowser(true)) {
+                delete attempt.deadlineAt;
+                attempt.status = 'ready';
+                delete attempt.startedAt;
+                document.getElementById('exam-attempt-status').textContent =
+                    'No se pudo guardar el inicio del cronómetro. Libera espacio en el navegador e inténtalo otra vez.';
+                renderExamPlayer();
+                return;
+            }
+            renderExamPlayer();
+            startExamCountdown();
+        }
+
         function startExamAttempt() {
             const exam = findActiveExam();
             const attempt = getActiveExamAttempt();
@@ -37987,18 +38008,24 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
             const now = Date.now();
             attempt.status = 'in-progress';
             attempt.startedAt = new Date(now).toISOString();
-            attempt.deadlineAt = new Date(now + durationMinutes * 60 * 1000).toISOString();
+            attempt.introPending = true;
             if (!saveNotebookToBrowser(true)) {
                 attempt.status = 'ready';
                 delete attempt.startedAt;
-                delete attempt.deadlineAt;
+                delete attempt.introPending;
                 document.getElementById('exam-attempt-status').textContent = 'No se pudo guardar el inicio del examen. Libera espacio en el navegador e inténtalo otra vez.';
                 return;
             }
             renderExamPlayer();
+            const beginCountdown = () => startExamCountdownAfterIntroduction(attempt.id, durationMinutes);
+            if (!window.speechSynthesis || typeof window.speechSynthesis.speak !== 'function'
+                || typeof SpeechSynthesisUtterance !== 'function' || !voices.length) {
+                beginCountdown();
+                return;
+            }
             speakWithTeacher(
-                `Es tiempo de la evaluación. Tienes ${durationMinutes} minutos para contestar ${exam.questions.length} preguntas. Lee con atención y mucho éxito.`,
-                { pointToBoard: false }
+                `${exam.instructions} Es tiempo de la evaluación. Tienes ${durationMinutes} minutos para contestar ${exam.questions.length} preguntas. Lee con atención y mucho éxito.`,
+                { pointToBoard: false, onEnd: beginCountdown, onError: beginCountdown }
             );
         }
 
@@ -38061,7 +38088,7 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
                         input.name = `exam-${exam.id}-${attempt.id}-${index}`;
                         input.value = String(optionIndex);
                         input.checked = String(answer.value ?? '') === String(optionIndex);
-                        input.disabled = attempt.status !== 'in-progress';
+                        input.disabled = attempt.status !== 'in-progress' || attempt.introPending === true;
                         input.addEventListener('change', scheduleSaveExamDraft);
                         const text = document.createElement('span');
                         text.innerHTML = formatMarkdownLine(normalizeExternalMathMarkup(option));
@@ -38074,7 +38101,7 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
                     input.rows = 3;
                     input.placeholder = 'Escribe tu razonamiento o procedimiento…';
                     input.value = String(answer.value || '');
-                    input.disabled = attempt.status !== 'in-progress';
+                    input.disabled = attempt.status !== 'in-progress' || attempt.introPending === true;
                     input.addEventListener('input', scheduleSaveExamDraft);
                     card.appendChild(input);
                 }
@@ -38104,8 +38131,10 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
             document.getElementById('exam-question-sheet').style.display = showQuestions ? 'flex' : 'none';
             questionList.style.display = showQuestions ? 'flex' : 'none';
             const timerBar = document.getElementById('exam-timer-bar');
-            timerBar.style.display = inProgress ? 'flex' : 'none';
-            document.getElementById('exam-submit-button').style.display = inProgress ? 'inline-flex' : 'none';
+            timerBar.style.display = inProgress && !attempt.introPending ? 'flex' : 'none';
+            const submitButton = document.getElementById('exam-submit-button');
+            submitButton.style.display = inProgress ? 'inline-flex' : 'none';
+            submitButton.disabled = attempt.introPending === true;
             const newAttemptButton = document.getElementById('exam-new-attempt-button');
             const recourseButton = document.getElementById('exam-recourse-button');
             let canOfferAnotherExam = submitted;
@@ -38209,8 +38238,23 @@ ${buildExamFormatInstructions(count, durationMinutes)}`;
                 document.getElementById('exam-attempt-status').textContent = 'No se pudo guardar el intento; libera espacio en el navegador antes de cerrar.';
                 return;
             }
+            const course = getActiveCourse();
+            const attempt = getActiveExamAttempt();
+            const academicStatus = getCourseAcademicStatus(course);
+            const finalGrade = academicStatus.finalGrade;
+            const announceCompletion = attempt?.status === 'submitted'
+                && Number.isFinite(attempt.scorePercent) && attempt.scorePercent >= 60
+                && academicStatus.completed && academicStatus.passed
+                && Number.isFinite(finalGrade);
             stopExamCountdown();
             closeModal('modal-exam');
+            if (announceCompletion) {
+                const grade = Number.isInteger(finalGrade) ? String(finalGrade) : finalGrade.toFixed(1);
+                speakWithTeacher(
+                    `¡Felicidades! Completaste la materia. Tu calificación final fue ${grade} de 10.`,
+                    { pointToBoard: false }
+                );
+            }
         }
 
         function calculateExamObjectiveScore(exam, attempt) {
