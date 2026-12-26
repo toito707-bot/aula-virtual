@@ -4190,6 +4190,10 @@
             display: flex;
         }
 
+        #modal-study-schedule.modal-backdrop {
+            z-index: 13000;
+        }
+
         .modal-card {
             background: var(--bg-panel);
             border: 1px solid var(--border);
@@ -8367,45 +8371,58 @@
         }
 
         .study-schedule-week {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(105px, 1fr));
-            gap: 6px;
             overflow-x: auto;
         }
 
-        .study-schedule-day {
-            min-height: 120px;
-            padding: 7px;
-            border: 1px solid #c8b899;
-            border-radius: 6px;
-            background: #fffdf8;
+        .study-schedule-grid {
+            width: 100%;
+            min-width: 850px;
+            table-layout: fixed;
+            border-collapse: separate;
+            border-spacing: 3px;
+            color: #332719;
+            font-size: .74rem;
         }
 
-        .study-schedule-day h5 {
-            margin: 0 0 6px;
-            padding-bottom: 5px;
-            border-bottom: 1px solid #d8c7aa;
+        .study-schedule-grid th,
+        .study-schedule-grid td {
+            padding: 5px;
+            border: 1px solid #c8b899;
+            border-radius: 4px;
+            background: #fffdf8;
+            vertical-align: top;
+        }
+
+        .study-schedule-grid th {
             color: #563d25;
             text-align: center;
         }
 
+        .study-schedule-grid .study-schedule-time {
+            width: 92px;
+            background: #f3eadb;
+            font-weight: 700;
+            text-align: center;
+            white-space: nowrap;
+        }
+
         .study-schedule-block {
-            margin: 5px 0;
-            padding: 6px;
+            margin: 2px 0;
+            padding: 4px;
             border: 1px solid rgba(70, 50, 30, .3);
-            border-left: 4px solid var(--schedule-color);
-            border-radius: 5px;
+            border-left: 3px solid var(--schedule-color);
+            border-radius: 4px;
             background: var(--schedule-tint);
             color: #332719;
-            font-size: .72rem;
-            line-height: 1.35;
+            font-size: .68rem;
+            line-height: 1.2;
         }
 
         .study-schedule-block.is-completed {
             background: var(--schedule-color);
             color: #fff;
             text-decoration: line-through;
-            opacity: .84;
+            filter: brightness(.86);
         }
 
         .study-schedule-completion {
@@ -8414,8 +8431,18 @@
             font-weight: 700;
         }
 
-        @media (max-width: 760px) {
-            .study-schedule-week { grid-template-columns: repeat(7, minmax(125px, 1fr)); }
+        .lobby-plan-schedule-button {
+            position: relative;
+            z-index: 1;
+            margin-top: 9px;
+            padding: 5px 9px;
+            border: 1px solid #8a6845;
+            border-radius: 999px;
+            background: #f3eadb;
+            color: #563d25;
+            font-size: .72rem;
+            font-weight: 700;
+            cursor: pointer;
         }
 
         .study-plan-modules-details {
@@ -41145,8 +41172,20 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 fill.style.width = `${progress.percent}%`;
                 track.appendChild(fill);
                 card.appendChild(track);
+                const scheduleButton = document.createElement('button');
+                scheduleButton.type = 'button';
+                scheduleButton.className = 'lobby-plan-schedule-button';
+                scheduleButton.textContent = (notebook.schedules || []).some(schedule => schedule.planId === plan.id)
+                    ? '📅 Ver horario'
+                    : '📅 Crear horario';
+                scheduleButton.addEventListener('click', event => {
+                    event.stopPropagation();
+                    openStudySchedule(plan.id);
+                });
+                card.appendChild(scheduleButton);
                 card.addEventListener('click', () => openStudyPlanViewer(plan.id));
                 card.addEventListener('keydown', event => {
+                    if (event.target !== card) return;
                     if (event.key === 'Enter' || event.key === ' ') {
                         event.preventDefault();
                         openStudyPlanViewer(plan.id);
@@ -41609,7 +41648,7 @@ Plazo objetivo: ${deadline}. Días disponibles: ${days}. Rango horario: ${hours}
 Preferencias/restricciones: ${preferences}
 Materias reales de este periodo (no inventes ni cambies los nombres, profesores ni el número de clases):
 ${subjects}
-Distribuye los bloques de manera equilibrada en los días/horas permitidos. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por clase/bloque:
+Distribuye los bloques de manera equilibrada en los días/horas permitidos. De preferencia agrupa las clases seguidas en bloques continuos en el mismo día y rango cercano, en lugar de dispersarlas entre mañana y tarde, siempre que la disponibilidad lo permita. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por clase/bloque:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
 NOTA: <resumen breve de la estrategia o cómo repetirlo>
@@ -41672,19 +41711,30 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
                 [...blocks].sort((a, b) => `${a.day} ${a.start}`.localeCompare(`${b.day} ${b.start}`, 'es'))
                     .slice(0, count).forEach(block => completedBlockIds.add(block));
             });
-            const dayColumns = days.map(day => {
-                const dayBlocks = schedule.blocks.filter(block => block.day.toLowerCase() === day.toLowerCase())
-                    .sort((a, b) => a.start.localeCompare(b.start));
-                const cards = dayBlocks.map(block => {
+            const timeSlots = Array.from(new Set(schedule.blocks.map(block => `${block.start}|${block.end}`)))
+                .map(slot => {
+                    const [start, end] = slot.split('|');
+                    return { start, end };
+                })
+                .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
+            const header = `<thead><tr><th class="study-schedule-time">Hora</th>${days.map(day => `<th>${day}</th>`).join('')}</tr></thead>`;
+            const rows = timeSlots.map(({ start, end }) => `<tr>
+                <th class="study-schedule-time">${escapeHtml(start)}–${escapeHtml(end)}</th>
+                ${days.map(day => {
+                    const dayBlocks = schedule.blocks.filter(block =>
+                        block.day.toLowerCase() === day.toLowerCase() && block.start === start && block.end === end
+                    );
+                    const cards = dayBlocks.map(block => {
                     const color = colorBySubject.get(block.subject) || '#6b5b4b';
                     const completed = completedBlockIds.has(block);
                     return `<article class="study-schedule-block${completed ? ' is-completed' : ''}" style="--schedule-color:${color};--schedule-tint:${color}20">
-                        <strong>${escapeHtml(block.start)}–${escapeHtml(block.end)}</strong><br>${escapeHtml(block.subject)}<br>
-                        ${escapeHtml(block.teacher)} · ${escapeHtml(block.room)}${completed ? '<br>Clase completada' : ''}
+                        <strong>${escapeHtml(block.subject)}</strong><br>${escapeHtml(block.teacher)} · ${escapeHtml(block.room)}
                     </article>`;
-                }).join('');
-                return `<section class="study-schedule-day"><h5>${day}</h5>${cards || '<span>—</span>'}</section>`;
-            }).join('');
+                    }).join('');
+                    return `<td>${cards || '<span>—</span>'}</td>`;
+                }).join('')}
+            </tr>`).join('');
+            const grid = `<table class="study-schedule-grid" aria-label="Horario semanal"><colgroup><col style="width:92px">${days.map(() => '<col>').join('')}</colgroup>${header}<tbody>${rows}</tbody></table>`;
             const allComplete = entries.length > 0 && entries.every(({ course }) => {
                 const progress = getStudyPlanCourseProgress(course);
                 return progress.total > 0 && progress.completed === progress.total;
@@ -41699,7 +41749,7 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
                 <h4>${escapeHtml(plan.goalTopic || 'Plan de Estudio')} · ${escapeHtml(label)}</h4>
                 <p>Ritmo semanal · Repetir ${schedule.weeks} ${schedule.weeks === 1 ? 'semana' : 'semanas'}</p>
                 <p>${escapeHtml(schedule.note)} · ${schedule.blocks.length} bloques · ${hours.toFixed(1)} h semanales</p>
-            </header><div class="study-schedule-week">${dayColumns}</div>
+            </header><div class="study-schedule-week">${grid}</div>
             ${allComplete ? '<p class="study-schedule-completion" role="status">✅ Periodo completado según las clases marcadas como vistas.</p>' : ''}`;
         }
 
@@ -41848,16 +41898,23 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
             const rendered = document.getElementById('study-schedule-output').cloneNode(true);
             rendered.querySelectorAll('.study-schedule-completion').forEach(node => node.remove());
             const title = `${plan.goalTopic || 'Plan de Estudio'} · ${schedule.periodLabel}`;
+            const rowCount = rendered.querySelectorAll('.study-schedule-grid tbody tr').length;
+            const printScale = Math.min(1, 24 / Math.max(24, rowCount));
             const printHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
-                @page{size:letter landscape;margin:9mm}*{box-sizing:border-box}
-                html,body{margin:0;background:#fffdf8;color:#332719;font:9pt/1.3 Georgia,"Times New Roman",serif}
-                .study-schedule-heading{margin:0 0 7px;padding:6px;border:3px double #795735;background:#f3eadb;text-align:center}
-                .study-schedule-heading h4,.study-schedule-heading p{margin:2px}.study-schedule-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-                .study-schedule-day{min-height:155mm;padding:5px;border:1px solid #c8b899;border-radius:4px;background:#fffdf8}
-                .study-schedule-day h5{margin:0 0 5px;padding-bottom:4px;border-bottom:1px solid #d8c7aa;text-align:center}
-                .study-schedule-block{margin:4px 0;padding:4px;border:1px solid rgba(70,50,30,.3);border-left:4px solid var(--schedule-color);border-radius:4px;background:var(--schedule-tint);font-size:7.5pt}
-                .study-schedule-block.is-completed{background:var(--schedule-color);color:#fff;text-decoration:line-through;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                .study-schedule-heading,.study-schedule-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                @page{size:letter landscape;margin:4mm}*{box-sizing:border-box}
+                html,body{margin:0;background:#fffdf8;color:#332719;font:7pt/1.12 Georgia,"Times New Roman",serif}
+                body{zoom:${printScale};width:${(100 / printScale).toFixed(2)}%}
+                .study-schedule-heading{margin:0 0 3px;padding:3px;border:2px double #795735;background:#f3eadb;text-align:center;break-inside:avoid;page-break-inside:avoid}
+                .study-schedule-heading h4,.study-schedule-heading p{margin:1px}.study-schedule-week{width:100%;overflow:visible}
+                .study-schedule-grid{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:6.5pt}
+                .study-schedule-grid thead{display:table-header-group}
+                .study-schedule-grid tr,.study-schedule-grid th,.study-schedule-grid td{break-inside:avoid;page-break-inside:avoid}
+                .study-schedule-grid th,.study-schedule-grid td{padding:2px;border:1px solid #c8b899;border-radius:0;background:#fffdf8;vertical-align:top}
+                .study-schedule-grid th{color:#563d25;text-align:center}
+                .study-schedule-grid .study-schedule-time{width:23mm;background:#f3eadb;font-weight:700;white-space:nowrap}
+                .study-schedule-block{margin:1px 0;padding:2px;border:1px solid rgba(70,50,30,.3);border-left:2px solid var(--schedule-color);border-radius:0;background:var(--schedule-tint);font-size:6pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+                .study-schedule-block.is-completed{background:var(--schedule-color);color:#fff;text-decoration:line-through;filter:brightness(.86);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .study-schedule-heading,.study-schedule-grid th,.study-schedule-grid td,.study-schedule-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 </style></head><body>${rendered.innerHTML}</body></html>`;
             const iframe = document.createElement('iframe');
             iframe.setAttribute('aria-hidden', 'true');
