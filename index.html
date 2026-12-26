@@ -16745,6 +16745,9 @@ body.auditorium-mode>.auditorium-room {
                     <label style="font-size:0.83rem; cursor:pointer;">
                         <input type="radio" name="paste-phase" value="3"> <strong>3️⃣ Fase 3: Resumen (Dictado)</strong>
                     </label>
+                    <label style="font-size:0.83rem; cursor:pointer;">
+                        <input type="radio" name="paste-phase" value="4"> <strong>4️⃣ Subir 3 fases (Completo)</strong>
+                    </label>
                 </div>
                 <label id="phase2-paste-difficulty-wrap"
                     style="display:none; align-items:center; gap:6px; font-size:0.82rem; font-weight:600;">
@@ -16757,6 +16760,15 @@ body.auditorium-mode>.auditorium-room {
                         <option value="3">3 · Intermedia</option>
                         <option value="4">4 · Retadora</option>
                         <option value="5">5 · Avanzada (dentro de lo visto)</option>
+                    </select>
+                </label>
+                <label id="phase3-paste-length-complete-wrap"
+                    style="display:none; align-items:center; gap:6px; font-size:0.82rem; font-weight:600;">
+                    Extensión del resumen de Fase 3
+                    <select class="phase3-length-select" aria-label="Extensión del resumen de Fase 3"
+                        onchange="setPhase3SummaryLength(this.value)">
+                        <option value="short">⚡ Resumen Corto (1 párrafo compacto)</option>
+                        <option value="long">📓 Resumen Largo (Apunte completo para cuaderno)</option>
                     </select>
                 </label>
 
@@ -21009,6 +21021,13 @@ ${objectiveHtml}
                     button.addEventListener('click', () => openPasteModalForLesson(les.id, item.phase));
                     phaseUpload.appendChild(button);
                 });
+                const completeButton = document.createElement('button');
+                completeButton.className = 'btn btn-cyan';
+                completeButton.style.cssText = 'padding:4px 7px; font-size:0.74rem;';
+                completeButton.textContent = '📥 Completo';
+                completeButton.title = 'Pegar o generar las tres fases en una sola respuesta';
+                completeButton.addEventListener('click', () => openPasteModalForLesson(les.id, 4));
+                phaseUpload.appendChild(completeButton);
                 const enter = document.createElement('button');
                 enter.className = 'btn btn-cyan';
                 enter.style.cssText = 'padding:4px 9px; font-size:0.74rem;';
@@ -28934,7 +28953,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!lesson) return;
 
             course.activeLessonId = lessonId;
-            lesson.activePhase = phase;
+            if (phase >= 1 && phase <= 3) lesson.activePhase = phase;
             saveNotebookToBrowser(false);
             refreshAllLessonViews();
             renderSyllabusModalList();
@@ -28947,7 +28966,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             updateV5PastePhase(phase);
             const existing = phase === 1
                 ? (lesson.phase1 || '')
-                : (phase === 2 ? (lesson.phase2 || '') : (lesson.phase3 || ''));
+                : (phase === 2 ? (lesson.phase2 || '') : (phase === 3 ? (lesson.phase3 || '') : ''));
             document.getElementById('paste-textarea').value = existing;
             openModal('modal-paste');
             document.getElementById('paste-textarea').focus();
@@ -38827,6 +38846,9 @@ FORMATO ESTRICTO DE FASE 2: Sigue literalmente el esquema de salida definido en 
             document.querySelectorAll('[data-phase2-difficulty]').forEach(control => {
                 control.value = selected;
             });
+            if (typeof getSelectedPastePhase === 'function' && getSelectedPastePhase() === 4) {
+                updatePhasePromptPreview();
+            }
         }
 
         function resetPhase2DifficultyOverride() {
@@ -38898,7 +38920,7 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
             document.querySelectorAll('.phase3-length-select').forEach(select => {
                 select.value = mode;
             });
-            if (typeof getSelectedPastePhase === 'function' && getSelectedPastePhase() === 3) {
+            if (typeof getSelectedPastePhase === 'function' && [3, 4].includes(getSelectedPastePhase())) {
                 updatePhasePromptPreview();
             }
         }
@@ -42546,19 +42568,154 @@ EXPLICACIONES:
             return `FASE 3 — DICTADO${common}IDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || '(sin ideas guardadas)'}\nSÍNTESIS DE LA FASE 2:\n${phase2Digest}\nDUDAS DE ESTA SESIÓN:\n${doubts}\nConecta las ideas clave de la Fase 1, la síntesis de la Fase 2 y las dudas de esta sesión. ${course.courseMode === 'research' ? 'Integra vocabulario metodológico de investigación correctamente.' : ''} Respeta la extensión seleccionada y las instrucciones de formato siguientes:${getPhase3LengthPromptInstructions()}`;
         }
 
+        function buildStrictCompletePhasesPrompt() {
+            const phase1Prompt = buildStrictPhasePrompt(1);
+            const phase2Prompt = buildStrictPhasePrompt(2);
+            const phase3Prompt = buildStrictPhasePrompt(3);
+            const phase1Start = phase1Prompt.indexOf('\n', phase1Prompt.indexOf('FASE 1 — CLASE MAGISTRAL')) + 1;
+            const phase1End = phase1Prompt.indexOf('Estructura la clase en bloques didácticos:');
+            const phase2Marker = getActiveCourse()?.courseMode === 'research'
+                ? 'No generes un quiz de opción múltiple'
+                : 'IDEAS CLAVE ENSEÑADAS EN LA FASE 1:';
+            const phase3Marker = 'IDEAS CLAVE DE LA FASE 1:';
+            const phase2Start = phase2Prompt.indexOf(phase2Marker);
+            const phase3Start = phase3Prompt.indexOf(phase3Marker);
+            if (phase1Start <= 0 || phase1End <= phase1Start || phase2Start < 0 || phase3Start < 0) {
+                throw new Error('No se pudo construir el prompt estricto de las tres fases.');
+            }
+            const commonContext = phase1Prompt.slice(phase1Start, phase1End).trim();
+            const phase1Instructions = phase1Prompt.slice(phase1End).trim();
+            let phase2Instructions = phase2Prompt.slice(phase2Start).trim();
+            if (getActiveCourse()?.courseMode === 'research') {
+                phase2Instructions = phase2Instructions.replace(
+                    /^IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:[\s\S]*?(?=\nAjusta el alcance)/,
+                    'IDEAS METODOLÓGICAS: usa únicamente lo desarrollado en el bloque delimitado de Fase 1.'
+                );
+            } else {
+                phase2Instructions = phase2Instructions.replace(
+                    /^IDEAS CLAVE ENSEÑADAS EN LA FASE 1:[\s\S]*?(?=\n\nPREGUNTAS Y DUDAS)/,
+                    'IDEAS CLAVE: usa como fuente la Fase 1 generada en el bloque anterior; no uses contenido previo guardado.'
+                );
+            }
+            let phase3Instructions = phase3Prompt.slice(phase3Start).trim();
+            phase3Instructions = phase3Instructions
+                .replace(
+                    /^IDEAS CLAVE DE LA FASE 1:[\s\S]*?(?=\nSÍNTESIS DE LA FASE 2:)/,
+                    'IDEAS CLAVE DE LA FASE 1: resume únicamente el bloque de Fase 1 generado arriba.'
+                )
+                .replace(
+                    /^SÍNTESIS DE LA FASE 2:[\s\S]*?(?=\nDUDAS DE ESTA SESIÓN:)/m,
+                    'SÍNTESIS DE LA FASE 2: integra el bloque de Fase 2 generado arriba.'
+                );
+            return `Genera las tres fases completas para esta clase, en el orden indicado. Devuelve únicamente el contenido delimitado; no agregues texto fuera de los seis delimitadores. El contexto común aparece una sola vez y rige las tres fases.
+
+CONTEXTO COMÚN:
+${commonContext}
+
+REGLAS COMUNES DE SALIDA: conserva exactamente los formatos, encabezados, bloques ocultos, cantidades, numeración y validaciones de cada fase. Usa fórmulas LaTeX válidas y cerradas, sin alterar números, unidades ni delimitadores. No uses cercas de código externas.
+
+[[INICIO_FASE_1]]
+${phase1Instructions}
+No acortes, comprimas ni resumas la Fase 1 por tener que generar también las fases 2 y 3. Desarrolla íntegramente la explicación con la profundidad, los párrafos por subtema, las fórmulas, ejemplos y materiales requeridos arriba.
+[[FIN_FASE_1]]
+
+[[INICIO_FASE_2]]
+${buildPhase2DifficultyPromptContext(getActiveLesson())}
+${phase2Instructions}
+[[FIN_FASE_2]]
+
+[[INICIO_FASE_3]]
+${phase3Instructions}
+[[FIN_FASE_3]]`;
+        }
+
+        function parseAndSaveCompletePhases(rawResponse, lesson) {
+            const names = ['FASE_1', 'FASE_2', 'FASE_3'];
+            const blocks = {};
+            let previousEnd = 0;
+            names.forEach(name => {
+                const open = `[[INICIO_${name}]]`;
+                const close = `[[FIN_${name}]]`;
+                const openMatches = rawResponse.match(new RegExp(open.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || [];
+                const closeMatches = rawResponse.match(new RegExp(close.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || [];
+                const start = rawResponse.indexOf(open);
+                const end = rawResponse.indexOf(close);
+                if (openMatches.length !== 1 || closeMatches.length !== 1 || start < previousEnd || end < start) {
+                    throw new Error(`Faltan, están repetidos o fuera de orden los delimitadores de ${name.replace('_', ' ')}.`);
+                }
+                if (rawResponse.slice(previousEnd, start).trim()) {
+                    throw new Error('Hay texto fuera de los delimitadores de fase. Elimina cualquier introducción o cierre adicional.');
+                }
+                blocks[name] = rawResponse.slice(start + open.length, end).trim();
+                if (!blocks[name]) throw new Error(`${name.replace('_', ' ')} está vacío.`);
+                previousEnd = end + close.length;
+            });
+            if (rawResponse.slice(previousEnd).trim()) {
+                throw new Error('Hay texto después de [[FIN_FASE_3]]. Elimina el contenido externo a los delimitadores.');
+            }
+
+            const rawPhase1 = normalizeExternalMathMarkup(blocks.FASE_1);
+            const parsedBank = extractDynamicQuestionBank(rawPhase1);
+            const parsedIdeas = extractHiddenKeyIdeas(parsedBank.cleanText);
+            const rawPhase2 = normalizeExternalMathMarkup(blocks.FASE_2);
+            const parsedKey = extractHiddenAnswerKey(rawPhase2);
+            const isResearch = getActiveCourse()?.courseMode === 'research';
+            if (!isResearch) {
+                if (!hasSingleHiddenAnswerKeyBlock(rawPhase2) || !parsedKey.extractedKey) {
+                    throw new Error('Fase 2 requiere exactamente un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] con contenido.');
+                }
+                const validation = validatePhase2ChallengeFormat(parsedKey.cleanText, parsedKey.extractedKey);
+                if (!validation.valid) throw new Error(`Fase 2 no cumple el formato: ${validation.message}`);
+            }
+
+            const rawPhase3 = normalizeExternalMathMarkup(blocks.FASE_3);
+            const oldVisualNotes = dictVisualNotes;
+            const extractedVisuals = extractDictationVisuals(rawPhase3);
+            dictVisualNotes = oldVisualNotes;
+            if (extractedVisuals.hasUnclosedVisual) {
+                throw new Error('Fase 3 contiene un bloque [[ILUSTRACION]] sin cierre [[/ILUSTRACION]].');
+            }
+            if (hasUnmatchedMathDelimiters(extractedVisuals.dictationText)) {
+                throw new Error('Fase 3 contiene un delimitador LaTeX $ sin pareja.');
+            }
+
+            const nextDynamicBank = /\[BANCO_DINAMICO\]/i.test(rawPhase1)
+                ? parsedBank.bank
+                : parsedBank.bank.length
+                    ? mergeDynamicQuestionBanks(lesson.dynamicBank, parsedBank.bank)
+                    : lesson.dynamicBank;
+            lesson.phase1 = parsedIdeas.cleanText;
+            if (parsedIdeas.extractedIdeas) lesson.keyIdeas = parsedIdeas.extractedIdeas;
+            lesson.dynamicBank = nextDynamicBank;
+            lesson.phase2 = parsedKey.cleanText;
+            lesson.answerKey = isResearch ? (parsedKey.extractedKey || '') : parsedKey.extractedKey;
+            lesson.phase3 = rawPhase3;
+            lesson.savedBlockIndex = 0;
+            lesson.activePhase = 3;
+            saveNotebookToBrowser(true);
+            closeModal('modal-paste');
+            refreshAllLessonViews();
+            syncDynamicControls();
+            if (document.getElementById('modal-syllabus').classList.contains('open')) renderSyllabusModalList();
+            return parsedBank.bank.length;
+        }
+
         function getSelectedPastePhase() {
             return parseInt(document.querySelector('input[name="paste-phase"]:checked')?.value || '1', 10);
         }
 
         function updatePhasePromptPreview() {
             const preview = document.getElementById('phase-prompt-preview');
-            if (preview) preview.value = buildStrictPhasePrompt(getSelectedPastePhase());
+            if (preview) preview.value = getSelectedPastePhase() === 4
+                ? buildStrictCompletePhasesPrompt()
+                : buildStrictPhasePrompt(getSelectedPastePhase());
             const course = getActiveCourse();
             renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), course.sourcesWorkspaceUrl);
         }
 
         async function copyStrictPhasePrompt() {
-            const prompt = buildStrictPhasePrompt(getSelectedPastePhase());
+            const phase = getSelectedPastePhase();
+            const prompt = phase === 4 ? buildStrictCompletePhasesPrompt() : buildStrictPhasePrompt(phase);
             const preview = document.getElementById('phase-prompt-preview');
             preview.value = prompt;
             try {
@@ -42566,7 +42723,9 @@ EXPLICACIONES:
                 revealExternalResponseContainer(
                     'paste-textarea',
                     'phase-prompt-status',
-                    'Prompt copiado. Pega la respuesta de tu IA externa en este cuadro para la fase seleccionada.'
+                    phase === 4
+                        ? 'Prompt copiado. Pega la respuesta completa delimitada para las tres fases.'
+                        : 'Prompt copiado. Pega la respuesta de tu IA externa en este cuadro para la fase seleccionada.'
                 );
             } catch (error) {
                 preview.style.display = '';
@@ -42575,7 +42734,9 @@ EXPLICACIONES:
                 revealExternalResponseContainer(
                     'paste-textarea',
                     'phase-prompt-status',
-                    'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
+                    phase === 4
+                        ? 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta completa delimitada.'
+                        : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
                     ['phase-prompt-preview']
                 );
             }
@@ -42591,10 +42752,17 @@ EXPLICACIONES:
                 const systemPrompt = phase === 2 && getActiveCourse()?.courseMode !== 'research'
                     ? PHASE2_FORMAT_SYSTEM
                     : PROFESOR_PERSONAL_SYSTEM;
-                const result = await callGeminiAPI(systemPrompt, buildStrictPhasePrompt(phase));
+                const result = await callGeminiAPI(systemPrompt, phase === 4
+                    ? buildStrictCompletePhasesPrompt()
+                    : buildStrictPhasePrompt(phase));
                 const lesson = getActiveLesson();
                 let extractedDynamicCount = 0;
-                if (phase === 1) {
+                if (phase === 4) {
+                    extractedDynamicCount = parseAndSaveCompletePhases(result, lesson);
+                    document.getElementById('paste-textarea').value = lesson.phase3;
+                    status.textContent = `Tres fases guardadas. ${describeImportedDynamicQuestions(extractedDynamicCount, lesson.dynamicBank?.length || 0)}`;
+                    return;
+                } else if (phase === 1) {
                     const parsed = extractDynamicQuestionBank(result);
                     extractedDynamicCount = parsed.bank.length;
                     const parsedIdeas = extractHiddenKeyIdeas(parsed.cleanText);
@@ -43128,8 +43296,10 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
         function updateV5PastePhase(phase) {
             const lengthWrap = document.getElementById('phase3-paste-length-wrap');
             if (lengthWrap) lengthWrap.style.display = phase === 3 ? 'flex' : 'none';
+            const completeLengthWrap = document.getElementById('phase3-paste-length-complete-wrap');
+            if (completeLengthWrap) completeLengthWrap.style.display = phase === 4 ? 'flex' : 'none';
             const difficultyWrap = document.getElementById('phase2-paste-difficulty-wrap');
-            if (difficultyWrap) difficultyWrap.style.display = phase === 2 ? 'flex' : 'none';
+            if (difficultyWrap) difficultyWrap.style.display = phase === 2 || phase === 4 ? 'flex' : 'none';
             const lesson = getActiveLesson();
             if (!lesson) {
                 document.getElementById('paste-textarea').value = '';
@@ -43140,7 +43310,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 return;
             }
             document.getElementById('paste-textarea').value = phase === 1 ? (lesson.phase1 || '')
-                : phase === 2 ? (lesson.phase2 || '') : (lesson.phase3 || '');
+                : phase === 2 ? (lesson.phase2 || '') : phase === 3 ? (lesson.phase3 || '') : '';
             updatePhasePromptPreview();
             document.getElementById('phase-prompt-status').textContent = '';
         }
@@ -46627,6 +46797,21 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
         const originalApplyPastedToCurrentLesson = applyPastedToCurrentLesson;
         applyPastedToCurrentLesson = function () {
             const phase = getSelectedPastePhase();
+            if (phase === 4) {
+                const status = document.getElementById('phase-prompt-status');
+                const raw = normalizeExternalMathMarkup(document.getElementById('paste-textarea').value.trim());
+                if (!raw) {
+                    if (status) status.textContent = 'Pega primero la respuesta completa de las tres fases.';
+                    return;
+                }
+                try {
+                    const dynamicCount = parseAndSaveCompletePhases(raw, getActiveLesson());
+                    if (status) status.textContent = `Tres fases guardadas. ${describeImportedDynamicQuestions(dynamicCount, getActiveLesson().dynamicBank?.length || 0)}`;
+                } catch (error) {
+                    if (status) status.textContent = `No se guardaron cambios: ${error.message}`;
+                }
+                return;
+            }
             if (phase !== 1) return originalApplyPastedToCurrentLesson();
             const raw = normalizeExternalMathMarkup(document.getElementById('paste-textarea').value.trim());
             if (!raw) {
