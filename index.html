@@ -8348,6 +8348,20 @@
             font-weight: 700;
         }
 
+        #modal-study-schedule .study-schedule-form input:not([type="checkbox"]),
+        #modal-study-schedule .study-schedule-form select,
+        #modal-study-schedule .study-schedule-form textarea,
+        #modal-study-schedule .study-schedule-toolbar select {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px 10px;
+            border: 1px solid #bba98e;
+            border-radius: 7px;
+            background: #f3eadb;
+            color: #332719;
+            font: inherit;
+        }
+
         .study-schedule-form .schedule-wide {
             grid-column: 1 / -1;
         }
@@ -8355,6 +8369,67 @@
         .study-schedule-form textarea {
             min-height: 68px;
             resize: vertical;
+        }
+
+        .study-schedule-toolbar,
+        .study-schedule-existing-actions {
+            display: flex;
+            align-items: end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        #modal-study-schedule [hidden] {
+            display: none !important;
+        }
+
+        .study-schedule-toolbar label {
+            display: grid;
+            min-width: min(280px, 100%);
+            gap: 5px;
+            color: #5b4634;
+            font-size: .8rem;
+            font-weight: 700;
+        }
+
+        .study-schedule-days {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+            padding: 9px;
+            border: 1px solid #bba98e;
+            border-radius: 7px;
+            background: #f3eadb;
+        }
+
+        .study-schedule-days label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            min-height: 30px;
+            color: #332719;
+            font-size: .75rem;
+        }
+
+        .study-schedule-time-range {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(120px, 1fr));
+            gap: 8px;
+        }
+
+        .study-schedule-prompt {
+            margin-top: 9px;
+            padding: 8px;
+            border: 1px solid #d8c7aa;
+            border-radius: 7px;
+            background: #fffdf8;
+        }
+
+        .study-schedule-prompt textarea {
+            width: 100%;
+            min-height: 150px;
+            margin-top: 7px;
         }
 
         .study-schedule-heading {
@@ -14612,7 +14687,7 @@ body.auditorium-mode>.auditorium-room {
                                     <option value="#be123c">Carmesí</option>
                                     <option value="#b45309">Ámbar</option>
                                 </select>
-                            </label>
+                            </div>
                             <button class="btn btn-cyan" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="openResearchFormulaAssistant()">∑ Insertar Fórmula</button>
                             <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="triggerResearchImagePicker()">🖼️ Imagen</button>
                             <button class="btn" type="button" onmousedown="preserveResearchEditorSelection(event)" onclick="openResearchDrawingForInsertion()">✏️ Dibujar Esquema</button>
@@ -17163,25 +17238,53 @@ body.auditorium-mode>.auditorium-room {
                 <button class="btn" type="button" onclick="closeModal('modal-study-schedule')" aria-label="Cerrar">✕</button>
             </header>
             <div class="modal-body">
-                <div class="study-schedule-form">
+                <div class="study-schedule-toolbar">
                     <label for="schedule-period">Periodo / semestre / módulo
-                        <select id="schedule-period" class="std-select" onchange="renderStudySchedule()"></select>
+                        <select id="schedule-period" onchange="changeStudySchedulePeriod()"></select>
                     </label>
-                    <label for="schedule-class-duration">Duración estimada por clase (minutos)
-                        <input id="schedule-class-duration" type="number" min="5" max="480" value="20">
+                    <div class="study-schedule-existing-actions" id="schedule-existing-actions" hidden>
+                        <button class="btn btn-cyan" type="button" onclick="editStudySchedule()">✏️ Editar / Regenerar</button>
+                        <button class="btn btn-amber-outline" type="button" onclick="deleteStudySchedule()">🗑 Eliminar periodo</button>
+                        <button class="btn" type="button" onclick="printStudySchedule()">🖨️ Imprimir / Guardar PDF</button>
+                    </div>
+                </div>
+                <div class="study-schedule-form" id="study-schedule-form" hidden>
+                    <label for="schedule-class-duration">Duración estimada por clase
+                        <select id="schedule-class-duration">
+                            <option value="15">15 minutos</option><option value="20" selected>20 minutos</option>
+                            <option value="30">30 minutos</option><option value="45">45 minutos</option>
+                            <option value="60">60 minutos</option>
+                        </select>
                     </label>
                     <label for="schedule-deadline">Plazo objetivo
-                        <select id="schedule-deadline" class="std-select">
+                        <select id="schedule-deadline">
                             <option value="3 días">3 días</option><option value="1 semana" selected>1 semana</option>
                             <option value="15 días">15 días</option><option value="1 mes">1 mes</option>
                         </select>
                     </label>
-                    <label for="schedule-days">Días disponibles (separados por coma)
-                        <input id="schedule-days" type="text" value="Lunes, Martes, Miércoles, Jueves, Viernes">
-                    </label>
-                    <label for="schedule-hours">Rango horario
-                        <input id="schedule-hours" type="text" value="06:00–22:00" placeholder="19:00–21:00">
-                    </label>
+                    <fieldset class="schedule-wide" style="border:0;padding:0;margin:0;">
+                        <legend style="margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Días disponibles</legend>
+                        <div class="study-schedule-days">
+                            <label><input type="checkbox" name="schedule-day" value="Lunes" checked> Lunes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Martes" checked> Martes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Miércoles" checked> Miércoles</label>
+                            <label><input type="checkbox" name="schedule-day" value="Jueves" checked> Jueves</label>
+                            <label><input type="checkbox" name="schedule-day" value="Viernes" checked> Viernes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Sábado"> Sábado</label>
+                            <label><input type="checkbox" name="schedule-day" value="Domingo"> Domingo</label>
+                        </div>
+                    </fieldset>
+                    <div>
+                        <span style="display:block;margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Rango horario</span>
+                        <div class="study-schedule-time-range">
+                            <label for="schedule-start-time">Desde
+                                <input id="schedule-start-time" type="time" value="06:00">
+                            </label>
+                            <label for="schedule-end-time">Hasta
+                                <input id="schedule-end-time" type="time" value="22:00">
+                            </label>
+                        </div>
+                    </div>
                     <label class="schedule-wide" for="schedule-preferences">Preferencias / restricciones
                         <textarea id="schedule-preferences" placeholder="Descansos, días a evitar, prioridad..."></textarea>
                     </label>
@@ -17189,11 +17292,14 @@ body.auditorium-mode>.auditorium-room {
                         <div class="advisor-actions">
                             <button class="btn btn-ai" type="button" onclick="generateStudyScheduleWithAI()">✨ Generar con IA interna</button>
                             <button class="btn" type="button" onclick="copyStudySchedulePrompt()">📋 Copiar prompt</button>
+                            <button class="btn" type="button" onclick="toggleStudySchedulePrompt()">👁 Ver / Ocultar prompt</button>
                             <button class="btn" type="button" onclick="savePastedStudySchedule()">📥 Validar y guardar respuesta</button>
-                            <button class="btn btn-amber-outline" type="button" onclick="deleteStudySchedule()">🗑 Eliminar periodo</button>
-                            <button class="btn" type="button" onclick="printStudySchedule()">🖨️ Imprimir / Guardar PDF</button>
                         </div>
                         <textarea id="schedule-response" rows="8" placeholder="Pega aquí la respuesta externa con el formato solicitado."></textarea>
+                        <details class="study-schedule-prompt" id="schedule-prompt-details" hidden>
+                            <summary>Prompt de generación del horario</summary>
+                            <textarea id="schedule-prompt-preview" readonly aria-label="Prompt generado para la IA"></textarea>
+                        </details>
                         <div id="schedule-status" class="advisor-plan-status" role="status" aria-live="polite"></div>
                     </div>
                 </div>
@@ -19243,6 +19349,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                             day: String(block.day || ''),
                             start: String(block.start || ''),
                             end: String(block.end || ''),
+                            classNumber: Number.isInteger(Number(block.classNumber)) && Number(block.classNumber) > 0
+                                ? Number(block.classNumber)
+                                : 0,
                             subject: String(block.subject || ''),
                             teacher: String(block.teacher || ''),
                             room: String(block.room || '')
@@ -41617,6 +41726,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         }
 
         let activeStudySchedulePlanId = '';
+        let studyScheduleEditing = false;
 
         function getStudySchedulePeriodData(plan, period) {
             const items = (Array.isArray(plan?.courses) ? plan.courses : [])
@@ -41633,10 +41743,15 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (!plan || !Number.isInteger(period)) throw new Error('Selecciona un Plan y periodo válido.');
             const items = getStudySchedulePeriodData(plan, period);
             if (!items.length) throw new Error('Este periodo no tiene materias en el Plan de Estudio.');
-            const duration = Math.max(5, Number(document.getElementById('schedule-class-duration').value) || 20);
+            const duration = Number(document.getElementById('schedule-class-duration').value);
             const deadline = document.getElementById('schedule-deadline').value;
-            const days = document.getElementById('schedule-days').value.trim();
-            const hours = document.getElementById('schedule-hours').value.trim();
+            const days = Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
+                .map(input => input.value);
+            const startTime = document.getElementById('schedule-start-time').value;
+            const endTime = document.getElementById('schedule-end-time').value;
+            if (![15, 20, 30, 45, 60].includes(duration)) throw new Error('Selecciona una duración de clase válida.');
+            if (!days.length) throw new Error('Selecciona al menos un día disponible.');
+            if (!startTime || !endTime || startTime >= endTime) throw new Error('El rango horario no es válido.');
             const preferences = document.getElementById('schedule-preferences').value.trim() || 'Sin preferencias adicionales.';
             const subjects = items.map(({ item, course }) => {
                 const progress = getStudyPlanCourseProgress(course);
@@ -41644,25 +41759,64 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             }).join('\n');
             return `Diseña un horario académico realista para el plan "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
 Duración estimada por clase: ${duration} minutos.
-Plazo objetivo: ${deadline}. Días disponibles: ${days}. Rango horario: ${hours}.
+Plazo objetivo: ${deadline}. Días disponibles: ${days.join(', ')}. Rango horario: ${startTime}–${endTime}.
 Preferencias/restricciones: ${preferences}
 Materias reales de este periodo (no inventes ni cambies los nombres, profesores ni el número de clases):
 ${subjects}
-Distribuye los bloques de manera equilibrada en los días/horas permitidos. De preferencia agrupa las clases seguidas en bloques continuos en el mismo día y rango cercano, en lugar de dispersarlas entre mañana y tarde, siempre que la disponibilidad lo permita. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por clase/bloque:
+Divide el rango horario en franjas consecutivas exactas de ${duration} minutos, sin solapamientos ni cambios de duración. Ejemplo para 20 minutos: 06:00–06:20, 06:20–06:40, 06:40–07:00 (el bloque que termina en :00 cruza al inicio de la siguiente hora). De preferencia agrupa clases seguidas en bloques continuos en el mismo día y horario cercano, si la disponibilidad lo permite. Para cada materia, asigna a cada bloque el número de clase ascendente, empezando por 1 y sin saltos ni duplicados (Clase 1, Clase 2, Clase 3...). Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por clase:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
 NOTA: <resumen breve de la estrategia o cómo repetirlo>
 [[BLOQUES]]
-DIA | HORA_INICIO | HORA_FIN | MATERIA | PROFESOR | SALON
+DIA | HORA_INICIO | HORA_FIN | NUMERO_CLASE | MATERIA | PROFESOR | SALON
 ...
 [[FIN_HORARIO]]
-Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y el profesor indicado.`;
+Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTime}–${endTime}. Usa horas HH:MM y conserva exactamente el nombre de materia y profesor.`;
+        }
+
+        function loadStudyScheduleSettings(schedule) {
+            const savedDuration = Number(schedule?.classDuration);
+            document.getElementById('schedule-class-duration').value = String(
+                [15, 20, 30, 45, 60].includes(savedDuration) ? savedDuration : 20
+            );
+            document.getElementById('schedule-deadline').value = schedule?.deadline || '1 semana';
+            const blockStarts = (schedule?.blocks || []).map(block => block.start).filter(Boolean).sort();
+            const blockEnds = (schedule?.blocks || []).map(block => block.end).filter(Boolean).sort();
+            document.getElementById('schedule-start-time').value = schedule?.startTime || blockStarts[0] || '06:00';
+            document.getElementById('schedule-end-time').value = schedule?.endTime || blockEnds[blockEnds.length - 1] || '22:00';
+            document.getElementById('schedule-preferences').value = schedule?.preferences || '';
+            const savedDays = Array.isArray(schedule?.availableDays)
+                ? schedule.availableDays
+                : schedule?.blocks?.length
+                    ? [...new Set(schedule.blocks.map(block => block.day))]
+                    : ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+            document.querySelectorAll('input[name="schedule-day"]').forEach(input => {
+                input.checked = savedDays.some(day => String(day).toLowerCase() === input.value.toLowerCase());
+            });
+        }
+
+        function changeStudySchedulePeriod() {
+            studyScheduleEditing = false;
+            document.getElementById('schedule-prompt-details').hidden = true;
+            document.getElementById('schedule-prompt-details').open = false;
+            loadStudyScheduleSettings((notebook.schedules || []).find(schedule =>
+                schedule.planId === activeStudySchedulePlanId &&
+                schedule.period === Number(document.getElementById('schedule-period').value)
+            ));
+            renderStudySchedule();
+        }
+
+        function editStudySchedule() {
+            studyScheduleEditing = true;
+            document.getElementById('study-schedule-form').hidden = false;
+            document.getElementById('schedule-class-duration').focus();
         }
 
         function openStudySchedule(planId) {
             const plan = notebook.studyPlans.find(item => item.id === planId);
             if (!plan) return;
             activeStudySchedulePlanId = planId;
+            studyScheduleEditing = false;
             const select = document.getElementById('schedule-period');
             select.replaceChildren();
             const count = getStudyPlanPeriodCount(plan);
@@ -41671,7 +41825,10 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
             }
             const firstExisting = (notebook.schedules || []).find(schedule => schedule.planId === planId);
             select.value = String(firstExisting?.period || 1);
+            loadStudyScheduleSettings(firstExisting);
             document.getElementById('schedule-response').value = '';
+            document.getElementById('schedule-prompt-details').hidden = true;
+            document.getElementById('schedule-prompt-details').open = false;
             renderStudySchedule();
             openModal('modal-study-schedule');
         }
@@ -41684,6 +41841,8 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
             const schedule = (notebook.schedules || []).find(item =>
                 item.planId === plan.id && item.period === period
             );
+            document.getElementById('schedule-existing-actions').hidden = !schedule;
+            document.getElementById('study-schedule-form').hidden = Boolean(schedule) && !studyScheduleEditing;
             if (!schedule) {
                 output.innerHTML = '<p class="info-box">Todavía no hay horario para este periodo. Completa los datos y genera uno con IA interna o externa.</p>';
                 return;
@@ -41728,7 +41887,7 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
                     const color = colorBySubject.get(block.subject) || '#6b5b4b';
                     const completed = completedBlockIds.has(block);
                     return `<article class="study-schedule-block${completed ? ' is-completed' : ''}" style="--schedule-color:${color};--schedule-tint:${color}20">
-                        <strong>${escapeHtml(block.subject)}</strong><br>${escapeHtml(block.teacher)} · ${escapeHtml(block.room)}
+                        <strong>${block.classNumber ? `Clase ${block.classNumber} · ` : ''}${escapeHtml(block.subject)}</strong><br>${escapeHtml(block.teacher)} · ${escapeHtml(block.room)}
                     </article>`;
                     }).join('');
                     return `<td>${cards || '<span>—</span>'}</td>`;
@@ -41769,22 +41928,43 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
             if (!lines.length) throw new Error('La respuesta no contiene bloques de horario.');
             const dayNames = new Set(['lunes', 'martes', 'miércoles', 'miercoles', 'jueves', 'viernes', 'sábado', 'sabado', 'domingo']);
             const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+            const classDuration = Number(document.getElementById('schedule-class-duration').value);
+            const rangeStart = document.getElementById('schedule-start-time').value;
+            const rangeEnd = document.getElementById('schedule-end-time').value;
+            const allowedDays = new Set(Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
+                .map(input => input.value.toLowerCase()));
+            const toMinutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
             const blocks = lines.map((line, index) => {
                 const parts = line.split('|').map(value => value.trim());
-                if (parts.length !== 6) throw new Error(`La línea ${index + 1} debe tener exactamente seis columnas.`);
-                const [day, start, end, subject, teacher, room] = parts;
-                const toMinutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-                if (!dayNames.has(day.toLowerCase()) || !timePattern.test(start) || !timePattern.test(end) ||
-                    toMinutes(end) <= toMinutes(start) || !subject || !teacher || !room) {
-                    throw new Error(`La línea ${index + 1} tiene día, hora o datos vacíos no válidos.`);
-                }
+                if (parts.length !== 7) throw new Error(`La línea ${index + 1} debe tener exactamente siete columnas.`);
+                const [day, start, end, rawClassNumber, subject, teacher, room] = parts;
+                const classNumber = Number(rawClassNumber);
+                const startMinute = timePattern.test(start) ? toMinutes(start) : -1;
+                const endMinute = timePattern.test(end) ? toMinutes(end) : -1;
+                const rangeStartMinute = timePattern.test(rangeStart) ? toMinutes(rangeStart) : -1;
+                const rangeEndMinute = timePattern.test(rangeEnd) ? toMinutes(rangeEnd) : -1;
                 const canonicalDay = {
                     miercoles: 'Miércoles',
                     miércoles: 'Miércoles',
                     sabado: 'Sábado',
                     sábado: 'Sábado'
                 }[day.toLowerCase()] || `${day[0].toUpperCase()}${day.slice(1).toLowerCase()}`;
-                return { day: canonicalDay, start, end, subject, teacher, room };
+                if (!dayNames.has(day.toLowerCase()) || !timePattern.test(start) || !timePattern.test(end) ||
+                    endMinute - startMinute !== classDuration || startMinute < rangeStartMinute ||
+                    endMinute > rangeEndMinute || (startMinute - rangeStartMinute) % classDuration !== 0 ||
+                    !allowedDays.has(canonicalDay.toLowerCase()) || !Number.isInteger(classNumber) || classNumber < 1 ||
+                    !subject || !teacher || !room) {
+                    throw new Error(`La línea ${index + 1} tiene franja, duración, número de clase o datos no válidos.`);
+                }
+                return { day: canonicalDay, start, end, classNumber, subject, teacher, room };
+            });
+            const nextClassBySubject = new Map();
+            blocks.forEach((block, index) => {
+                const expected = (nextClassBySubject.get(block.subject) || 0) + 1;
+                if (block.classNumber !== expected) {
+                    throw new Error(`La clase ${block.subject} de la línea ${index + 1} debe llevar el número ascendente ${expected}.`);
+                }
+                nextClassBySubject.set(block.subject, expected);
             });
             return { weeks: Number(weeksMatch[1]), note: noteMatch[1].trim(), blocks };
         }
@@ -41801,8 +41981,13 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
                 weeks: data.weeks,
                 note: data.note,
                 blocks: data.blocks,
-                classDuration: Math.max(5, Number(document.getElementById('schedule-class-duration').value) || 20),
+                classDuration: Number(document.getElementById('schedule-class-duration').value),
                 deadline: document.getElementById('schedule-deadline').value,
+                availableDays: Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
+                    .map(input => input.value),
+                startTime: document.getElementById('schedule-start-time').value,
+                endTime: document.getElementById('schedule-end-time').value,
+                preferences: document.getElementById('schedule-preferences').value.trim(),
                 updatedAt: new Date().toISOString()
             };
             if (!Array.isArray(notebook.schedules)) notebook.schedules = [];
@@ -41817,6 +42002,7 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
             }
             document.getElementById('schedule-status').textContent = '✅ Horario guardado y sincronizado con el cuaderno.';
             document.getElementById('schedule-response').value = raw;
+            studyScheduleEditing = false;
             renderStudySchedule();
             renderSavedStudyPlans();
         }
@@ -41844,20 +42030,37 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
         async function copyStudySchedulePrompt() {
             try {
                 const prompt = getStudySchedulePrompt();
-                const response = document.getElementById('schedule-response');
-                response.value = prompt;
+                document.getElementById('schedule-prompt-preview').value = prompt;
+                document.getElementById('schedule-prompt-details').hidden = false;
+                document.getElementById('schedule-prompt-details').open = true;
                 try {
                     if (!navigator.clipboard?.writeText) throw new Error('No se puede copiar automáticamente.');
                     await navigator.clipboard.writeText(prompt);
                     document.getElementById('schedule-status').textContent = 'Prompt copiado. Pega la respuesta de la IA aquí.';
                 } catch (error) {
-                    response.focus();
-                    response.select();
+                    const preview = document.getElementById('schedule-prompt-preview');
+                    preview.focus();
+                    preview.select();
                     document.getElementById('schedule-status').textContent = 'No se pudo copiar automáticamente; el prompt quedó seleccionado para copiarlo.';
                 }
             } catch (error) {
                 document.getElementById('schedule-status').textContent = error.message;
             }
+        }
+
+        function toggleStudySchedulePrompt() {
+            const details = document.getElementById('schedule-prompt-details');
+            if (details.hidden) {
+                try {
+                    document.getElementById('schedule-prompt-preview').value = getStudySchedulePrompt();
+                    details.hidden = false;
+                    details.open = true;
+                } catch (error) {
+                    document.getElementById('schedule-status').textContent = error.message;
+                }
+                return;
+            }
+            details.open = !details.open;
         }
 
         function savePastedStudySchedule() {
@@ -41899,7 +42102,8 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
             rendered.querySelectorAll('.study-schedule-completion').forEach(node => node.remove());
             const title = `${plan.goalTopic || 'Plan de Estudio'} · ${schedule.periodLabel}`;
             const rowCount = rendered.querySelectorAll('.study-schedule-grid tbody tr').length;
-            const printScale = Math.min(1, 24 / Math.max(24, rowCount));
+            const printScale = Math.min(1, 20 / Math.max(20, rowCount));
+            const printRowHeight = 185 / Math.max(1, rowCount * printScale);
             const printHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
                 @page{size:letter landscape;margin:4mm}*{box-sizing:border-box}
                 html,body{margin:0;background:#fffdf8;color:#332719;font:7pt/1.12 Georgia,"Times New Roman",serif}
@@ -41909,7 +42113,8 @@ Usa día en español, horas HH:MM, y conserva exactamente el nombre de materia y
                 .study-schedule-grid{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:6.5pt}
                 .study-schedule-grid thead{display:table-header-group}
                 .study-schedule-grid tr,.study-schedule-grid th,.study-schedule-grid td{break-inside:avoid;page-break-inside:avoid}
-                .study-schedule-grid th,.study-schedule-grid td{padding:2px;border:1px solid #c8b899;border-radius:0;background:#fffdf8;vertical-align:top}
+                .study-schedule-grid tbody tr{height:${printRowHeight.toFixed(2)}mm}
+                .study-schedule-grid th,.study-schedule-grid td{padding:2px;border:1px solid #c8b899;border-radius:0;background:#fffdf8;vertical-align:middle}
                 .study-schedule-grid th{color:#563d25;text-align:center}
                 .study-schedule-grid .study-schedule-time{width:23mm;background:#f3eadb;font-weight:700;white-space:nowrap}
                 .study-schedule-block{margin:1px 0;padding:2px;border:1px solid rgba(70,50,30,.3);border-left:2px solid var(--schedule-color);border-radius:0;background:var(--schedule-tint);font-size:6pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
