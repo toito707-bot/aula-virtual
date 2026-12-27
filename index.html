@@ -31916,6 +31916,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 .replace(/^#+\s*/gm, '')
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1')
+                .replace(/^\s*[*+-]\s+/gm, '')
                 .replace(/`([^`]+)`/g, '$1');
             const lines = clean.split(/\r?\n/);
             const speechBlocks = [];
