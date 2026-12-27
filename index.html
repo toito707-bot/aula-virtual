@@ -8482,6 +8482,10 @@
         }
 
         .study-schedule-block {
+            display: inline-block;
+            width: fit-content;
+            max-width: 100%;
+            vertical-align: top;
             margin: 2px 0;
             padding: 3px;
             border: 1px solid rgba(70, 50, 30, .3);
@@ -17275,11 +17279,11 @@ body.auditorium-mode>.auditorium-room {
                     <fieldset class="schedule-wide" style="border:0;padding:0;margin:0;">
                         <legend style="margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Días disponibles</legend>
                         <div class="study-schedule-days">
-                            <label><input type="checkbox" name="schedule-day" value="Lunes" checked> Lunes</label>
-                            <label><input type="checkbox" name="schedule-day" value="Martes" checked> Martes</label>
-                            <label><input type="checkbox" name="schedule-day" value="Miércoles" checked> Miércoles</label>
-                            <label><input type="checkbox" name="schedule-day" value="Jueves" checked> Jueves</label>
-                            <label><input type="checkbox" name="schedule-day" value="Viernes" checked> Viernes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Lunes"> Lunes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Martes"> Martes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Miércoles"> Miércoles</label>
+                            <label><input type="checkbox" name="schedule-day" value="Jueves"> Jueves</label>
+                            <label><input type="checkbox" name="schedule-day" value="Viernes"> Viernes</label>
                             <label><input type="checkbox" name="schedule-day" value="Sábado"> Sábado</label>
                             <label><input type="checkbox" name="schedule-day" value="Domingo"> Domingo</label>
                         </div>
@@ -41793,9 +41797,12 @@ Plazo objetivo: ${deadline}. Días disponibles: ${days.join(', ')}. Rango horari
 Preferencias/restricciones: ${preferences}
 Materias y clases reales de este periodo; no inventes ni omitas clases, materias o profesores:
 ${subjectDetails}
-Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas una clase de lunes a viernes; las semanas se repiten según el plazo indicado, no agregues repeticiones diarias a la cuadrícula. Debe haber exactamente ${subjects.reduce((sum, subject) => sum + subject.lessons.length, 0)} bloques.
-Divide el rango en franjas contiguas de exactamente ${duration} minutos, sin huecos entre clases consecutivas ni solapamientos. Ejemplo para 20 minutos: 07:00–07:20, 07:20–07:40, 07:40–08:00, 08:00–08:20. Agrupa las clases de una misma materia en secuencia, preferentemente en el mismo día; coloca la clase siguiente justo al terminar la anterior. Ordena las filas por día de lunes a domingo y luego por hora. Usa solo las horas y días disponibles.
-Asigna a cada materia números de clase consecutivos conforme al orden del temario real (1, 2, 3...) y nunca repitas ni saltes un número dentro de la misma materia. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
+Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas una clase en días distintos; la misma cuadrícula semanal se repite según el plazo indicado. Debe haber exactamente ${subjects.reduce((sum, subject) => sum + subject.lessons.length, 0)} bloques.
+Tú decides, según los temas, la dificultad y la carga real de las materias, cuántas clases conviene programar por día. No uses una cuota fija ni limites los grupos a un número predeterminado de clases.
+Distribuye cada materia a lo largo de varios días disponibles; no pongas todas sus clases en un solo día. Mantén el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Puedes agrupar sesiones consecutivas de una materia cuando tenga sentido y alternar después con otra materia.
+Usa EXCLUSIVAMENTE los días que seleccionó el estudiante y no programes nada en los días no seleccionados. Los días disponibles son opciones permitidas, no una cuota: no es obligatorio ocuparlos todos. Decide qué días usar y cuántas clases poner en cada uno según los temas, la dificultad y el plazo objetivo.
+Cada franja de clase dura exactamente ${duration} minutos. Dentro de una secuencia de la misma materia, los intervalos son consecutivos y sin huecos; ejemplo para 20 minutos: 07:00–07:20, 07:20–07:40, 07:40–08:00. Al cambiar de materia puedes continuar enseguida o dejar un descanso de al menos 10 minutos, según convenga. Nunca uses franjas de otra duración ni traslapes. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
+Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
 NOTA: <resumen breve de la estrategia o cómo repetirlo>
@@ -41817,11 +41824,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             document.getElementById('schedule-start-time').value = schedule?.startTime || blockStarts[0] || '06:00';
             document.getElementById('schedule-end-time').value = schedule?.endTime || blockEnds[blockEnds.length - 1] || '22:00';
             document.getElementById('schedule-preferences').value = schedule?.preferences || '';
-            const savedDays = Array.isArray(schedule?.availableDays)
-                ? schedule.availableDays
-                : schedule?.blocks?.length
-                    ? [...new Set(schedule.blocks.map(block => block.day))]
-                    : ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+            const savedDays = Array.isArray(schedule?.availableDays) ? schedule.availableDays : [];
             document.querySelectorAll('input[name="schedule-day"]').forEach(input => {
                 input.checked = savedDays.some(day => String(day).toLowerCase() === input.value.toLowerCase());
             });
@@ -41845,11 +41848,18 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
         function studyScheduleNeedsRepair(schedule, plan, period) {
             const subjects = getStudyScheduleSubjects(plan, period);
             if (!subjects.length || subjects.some(subject => !subject.lessons.length)) return false;
+            if ([
+                'Una sesión por clase real, agrupada en franjas consecutivas. El mismo ritmo semanal se repite durante el plazo.',
+                'Clases repartidas por toda la semana en grupos consecutivos de hasta 3; descanso de 10 min al cambiar de materia. La semana se repite según el plazo.'
+            ].includes(schedule.note)) {
+                return true;
+            }
             const expectedByKey = new Map(subjects.map(subject => [subject.key, subject]));
             const totalClasses = subjects.reduce((sum, subject) => sum + subject.lessons.length, 0);
             if ((schedule.blocks || []).length !== totalClasses) return true;
             const counts = new Map();
             const dayBlocks = new Map();
+            const subjectDays = new Map();
             const duration = Number(schedule.classDuration) || 20;
             if (![15, 20, 30, 45, 60].includes(duration)) return true;
             const startTime = schedule.startTime || '00:00';
@@ -41869,19 +41879,35 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                     !Number.isInteger(block.classNumber) || block.classNumber < 1 ||
                     block.classNumber > subject.lessons.length ||
                     end - start !== duration || start < startRange || end > endRange ||
-                    (start - startRange) % duration !== 0) return true;
+                    start < 0 || end < 0) return true;
                 const seen = counts.get(subject.key) || new Set();
                 if (seen.has(block.classNumber)) return true;
                 seen.add(block.classNumber);
                 counts.set(subject.key, seen);
+                if (!subjectDays.has(subject.key)) subjectDays.set(subject.key, new Set());
+                subjectDays.get(subject.key).add(day);
                 if (!dayBlocks.has(day)) dayBlocks.set(day, []);
-                dayBlocks.get(day).push({ start, end });
+                dayBlocks.get(day).push({ start, end, subject: subject.key });
             }
             for (const subject of subjects) {
                 const seen = counts.get(subject.key);
                 if (!seen || seen.size !== subject.lessons.length) return true;
                 for (let classNumber = 1; classNumber <= subject.lessons.length; classNumber++) {
                     if (!seen.has(classNumber)) return true;
+                }
+            }
+            for (const blocks of dayBlocks.values()) {
+                blocks.sort((a, b) => a.start - b.start);
+                let groupSubject = '';
+                for (let index = 0; index < blocks.length; index++) {
+                    const block = blocks[index];
+                    if (index === 0 || block.subject !== groupSubject) {
+                        const gap = index > 0 ? block.start - blocks[index - 1].end : 0;
+                        if (gap < 0 || (gap > 0 && gap < 10)) return true;
+                        groupSubject = block.subject;
+                    } else {
+                        if (block.start !== blocks[index - 1].end) return true;
+                    }
                 }
             }
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -41896,79 +41922,14 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 if (block.classNumber !== expected) return true;
                 nextClassBySubject.set(key, expected);
             }
-            return Array.from(dayBlocks.values()).some(blocks => {
-                blocks.sort((a, b) => a.start - b.start);
-                return blocks.some((block, index) =>
-                    index > 0 && blocks[index - 1].end !== block.start
-                );
-            });
-        }
-
-        function rebuildStudySchedule(plan, period, previous) {
-            const planItems = getStudySchedulePeriodData(plan, period);
-            if (planItems.some(({ course }) => !course)) return null;
-            const subjects = getStudyScheduleSubjects(plan, period);
-            if (!subjects.length || subjects.some(subject => !subject.lessons.length)) return null;
-            const allowedWeekdays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-            const savedDays = Array.isArray(previous.availableDays)
-                ? previous.availableDays.map(normalizeStudyScheduleDay).filter(Boolean)
-                : [...new Set((previous.blocks || []).map(block => normalizeStudyScheduleDay(block.day)).filter(Boolean))];
-            const days = allowedWeekdays.filter(day => savedDays.includes(day));
-            if (!days.length) days.push('Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes');
-            const durations = [15, 20, 30, 45, 60];
-            const storedDuration = Number(previous.classDuration);
-            const duration = durations.includes(storedDuration) ? storedDuration : 20;
-            const validTime = time => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(String(time || ''));
-            const blockStarts = (previous.blocks || []).map(block => block.start).filter(validTime).sort();
-            const blockEnds = (previous.blocks || []).map(block => block.end).filter(validTime).sort();
-            const startTime = validTime(previous.startTime) ? previous.startTime : blockStarts[0] || '07:00';
-            const endTime = validTime(previous.endTime) ? previous.endTime : blockEnds[blockEnds.length - 1] || '22:00';
-            const toMinutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
-            const start = toMinutes(startTime);
-            const end = toMinutes(endTime);
-            const slotsPerDay = Math.floor((end - start) / duration);
-            if (start < 0 || end <= start || slotsPerDay < 1) return null;
-            const dayPlans = days.map(day => ({ day, blocks: [] }));
-            for (const subject of subjects) {
-                let nextClass = 0;
-                while (nextClass < subject.lessons.length) {
-                    const day = dayPlans
-                        .filter(item => item.blocks.length < slotsPerDay)
-                        .sort((a, b) => a.blocks.length - b.blocks.length)[0];
-                    if (!day) return null;
-                    const count = Math.min(subject.lessons.length - nextClass, slotsPerDay - day.blocks.length);
-                    for (let index = 0; index < count; index++) {
-                        const classNumber = nextClass + index + 1;
-                        const startMinute = start + day.blocks.length * duration;
-                        const endMinute = startMinute + duration;
-                        const formatTime = minute => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
-                        day.blocks.push({
-                            day: day.day,
-                            start: formatTime(startMinute),
-                            end: formatTime(endMinute),
-                            classNumber,
-                            subject: subject.name,
-                            teacher: subject.teacher,
-                            room: ''
-                        });
-                    }
-                    nextClass += count;
-                }
-            }
-            return {
-                ...previous,
-                planId: plan.id,
-                period,
-                periodLabel: getStudyPlanPeriodLabel(plan.structure, period),
-                weeks: Math.max(1, Number(previous.weeks) || 1),
-                note: 'Una sesión por clase real, agrupada en franjas consecutivas. El mismo ritmo semanal se repite durante el plazo.',
-                blocks: dayPlans.flatMap(day => day.blocks),
-                classDuration: duration,
-                availableDays: days,
-                startTime,
-                endTime,
-                updatedAt: new Date().toISOString()
-            };
+            const selectedDays = Array.isArray(schedule.availableDays)
+                ? schedule.availableDays.map(normalizeStudyScheduleDay).filter(Boolean)
+                : Array.from(dayBlocks.keys());
+            if (!selectedDays.length) return true;
+            if (selectedDays.length > 1 && subjects.some(subject =>
+                subject.lessons.length > 1 && (subjectDays.get(subject.key)?.size || 0) < 2
+            )) return true;
+            return false;
         }
 
         function changeStudySchedulePeriod() {
@@ -42004,22 +41965,9 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 return schedule;
             }
             if (!studyScheduleNeedsRepair(schedule, plan, period)) return schedule;
-            const repaired = rebuildStudySchedule(plan, period, schedule);
-            if (!repaired) {
-                activeStudyScheduleRepairUnavailable = true;
-                document.getElementById('schedule-status').textContent =
-                    'No se pudo corregir automáticamente: revisa que las materias tengan sus clases creadas y que el rango/días permitan acomodarlas.';
-                return schedule;
-            }
-            notebook.schedules[notebook.schedules.indexOf(schedule)] = repaired;
-            schedule = repaired;
-            if (!saveNotebookToBrowser(true)) {
-                document.getElementById('schedule-status').textContent =
-                    'El horario se corrigió en esta sesión, pero no se pudo guardar en el navegador.';
-            } else {
-                document.getElementById('schedule-status').textContent =
-                    'Horario anterior corregido: una sesión por clase, franjas consecutivas y sin salones inventados.';
-            }
+            activeStudyScheduleRepairUnavailable = true;
+            document.getElementById('schedule-status').textContent =
+                'Este horario no cumple la distribución solicitada. Pulsa «Editar / Regenerar» para que la IA decida la carga diaria, distribuya las materias entre los días seleccionados y conserve el orden de las clases.';
             return schedule;
         }
 
@@ -42059,7 +42007,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             document.getElementById('schedule-print-button').hidden = !schedule || activeStudyScheduleRepairUnavailable;
             document.getElementById('study-schedule-form').hidden = Boolean(schedule) && !studyScheduleEditing;
             if (activeStudyScheduleRepairUnavailable) {
-                output.innerHTML = '<p class="info-box">Este horario anterior no coincide con las clases reales o no cabe en el rango elegido. Pulsa «Editar / Regenerar» para crear uno correcto.</p>';
+                output.innerHTML = '<p class="info-box">Este horario anterior no sigue la distribución solicitada. Pulsa «Editar / Regenerar» para que la IA decida la carga diaria y reparta las materias entre los días seleccionados.</p>';
                 return;
             }
             if (!schedule) {
@@ -42174,7 +42122,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 const canonicalDay = normalizeStudyScheduleDay(day);
                 if (!dayNames.has(day.toLowerCase()) || !canonicalDay || !timePattern.test(start) || !timePattern.test(end) ||
                     endMinute - startMinute !== classDuration || startMinute < rangeStartMinute ||
-                    endMinute > rangeEndMinute || (startMinute - rangeStartMinute) % classDuration !== 0 ||
+                    endMinute > rangeEndMinute ||
                     !allowedDays.has(canonicalDay.toLowerCase()) || !Number.isInteger(classNumber) || classNumber < 1 ||
                     !expectedSubject || normalizeCourseOptionText(teacher) !== normalizeCourseOptionText(expectedSubject.teacher)) {
                     throw new Error(`La línea ${index + 1} tiene franja, duración, número de clase o datos no válidos.`);
@@ -42200,18 +42148,43 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 }
             });
             const blocksByDay = new Map();
+            const subjectDays = new Map();
             blocks.forEach(block => {
                 if (!blocksByDay.has(block.day)) blocksByDay.set(block.day, []);
                 blocksByDay.get(block.day).push(block);
+                if (!subjectDays.has(normalizeCourseOptionText(block.subject))) {
+                    subjectDays.set(normalizeCourseOptionText(block.subject), new Set());
+                }
+                subjectDays.get(normalizeCourseOptionText(block.subject)).add(block.day);
             });
             for (const [day, dayBlocks] of blocksByDay) {
                 dayBlocks.sort((a, b) => a.start.localeCompare(b.start));
-                if (dayBlocks.some((block, index) =>
-                    index > 0 && dayBlocks[index - 1].end !== block.start
-                )) {
-                    throw new Error(`Las clases de ${day} deben ir seguidas, sin huecos ni traslapes entre franjas.`);
+                let previous = null;
+                let groupSubject = '';
+                for (const block of dayBlocks) {
+                    if (!previous || block.subject !== groupSubject) {
+                        const gap = previous
+                            ? toMinutes(block.start) - toMinutes(previous.end)
+                            : 0;
+                        if (gap < 0 || (gap > 0 && gap < 10)) {
+                            throw new Error(`Deja la siguiente materia seguida o con al menos 10 minutos de descanso en ${day}.`);
+                        }
+                        groupSubject = block.subject;
+                    } else {
+                        if (block.start !== previous.end) {
+                            throw new Error(`Las clases consecutivas de ${block.subject} no deben tener huecos.`);
+                        }
+                    }
+                    previous = block;
                 }
             }
+            expectedSubjects.forEach(subject => {
+                const daysForSubject = subjectDays.get(subject.key);
+                if (subject.lessons.length > 1 && allowedDays.size > 1 &&
+                    (!daysForSubject || daysForSubject.size < 2)) {
+                    throw new Error(`Reparte las clases de ${subject.name} entre varios días; no pongas toda la materia en uno solo.`);
+                }
+            });
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
                 .map((day, index) => [day, index]));
             const chronologicalCounts = new Map();
@@ -42378,7 +42351,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 .study-schedule-grid th,.study-schedule-grid td{padding:2px;border:1px solid #c8b899;border-radius:0;background:#fffdf8;vertical-align:middle}
                 .study-schedule-grid th{color:#563d25;text-align:center}
                 .study-schedule-grid .study-schedule-time{width:23mm;background:#f3eadb;font-weight:700;white-space:nowrap}
-                .study-schedule-block{margin:1px 0;padding:2px;border:1px solid rgba(70,50,30,.3);border-left:2px solid var(--schedule-color);border-radius:0;background:var(--schedule-tint);font-size:6pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+                .study-schedule-block{display:inline-block;width:fit-content;max-width:100%;vertical-align:top;margin:1px 0;padding:2px;border:1px solid rgba(70,50,30,.3);border-left:2px solid var(--schedule-color);border-radius:0;background:var(--schedule-tint);font-size:6pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
                 .study-schedule-block.is-completed{background:var(--schedule-color);color:#fff;text-decoration:line-through;filter:brightness(.86);-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .study-schedule-heading,.study-schedule-grid th,.study-schedule-grid td,.study-schedule-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 </style></head><body>${rendered.innerHTML}</body></html>`;
