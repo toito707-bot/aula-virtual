@@ -1763,6 +1763,20 @@
             overflow-wrap: anywhere;
         }
 
+        .board-listening-response-actions {
+            display: flex;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .board-listening-response-actions .b-btn {
+            min-height: 38px;
+            font-size: .9rem;
+            font-weight: 700;
+        }
+
         .board-listening-visual-title {
             flex: 0 0 auto;
             margin: 0 0 12px;
@@ -1864,6 +1878,10 @@
                 padding: 10px;
                 font-size: 1.05rem;
                 line-height: 1.5;
+            }
+
+            .board-frame.board-listening-mode .board-listening-response-actions {
+                justify-content: center;
             }
 
             .board-frame.board-listening-mode .board-listening-visual-image {
@@ -29187,6 +29205,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let classHasStarted = false;
         let classIsPaused = false;
         let pausedForDoubt = false;
+        let boardListeningFollowupResumePending = false;
         let lastAnimatedBlockIndex = -1;
         let activeTypewriterTimer = null;
         const lastTeacherPhraseIndices = {};
@@ -36202,7 +36221,20 @@ ${JSON.stringify({
                 const responseText = document.createElement('div');
                 responseText.className = 'board-listening-response';
                 responseText.innerHTML = formatted || 'El profesor está preparando la respuesta.';
-                listeningConcepts.append(responseTitle, responseText);
+                const responseActions = document.createElement('div');
+                responseActions.className = 'board-listening-response-actions';
+                const understoodButton = document.createElement('button');
+                understoodButton.className = 'b-btn';
+                understoodButton.type = 'button';
+                understoodButton.textContent = '✅ Entendí';
+                understoodButton.addEventListener('click', answerBoardListeningDoubtUnderstood);
+                const notUnderstoodButton = document.createElement('button');
+                notUnderstoodButton.className = 'b-btn';
+                notUnderstoodButton.type = 'button';
+                notUnderstoodButton.textContent = '❓ No comprendí del todo';
+                notUnderstoodButton.addEventListener('click', answerBoardListeningDoubtNotUnderstood);
+                responseActions.append(understoodButton, notUnderstoodButton);
+                listeningConcepts.append(responseTitle, responseText, responseActions);
                 renderMathSmart(responseText);
                 boardListeningBlockIndex = -1;
                 boardListeningVisibleCount = 0;
@@ -36275,6 +36307,21 @@ ${JSON.stringify({
             closeDoubtDrawer(true);
         }
 
+        function answerBoardListeningDoubtUnderstood() {
+            const concepts = document.getElementById('board-listening-concepts');
+            concepts?.replaceChildren();
+            boardListeningBlockIndex = -1;
+            boardListeningVisibleCount = 0;
+            answerDoubtUnderstood();
+        }
+
+        function answerBoardListeningDoubtNotUnderstood() {
+            const resumeAfterFollowup = pausedForDoubt;
+            boardListeningFollowupResumePending = resumeAfterFollowup;
+            answerDoubtNotUnderstood();
+            pausedForDoubt = resumeAfterFollowup;
+        }
+
         function answerDoubtNotUnderstood() {
             const bubble = document.getElementById('doubt-speech-bubble');
             bubble.hidden = true;
@@ -36306,7 +36353,9 @@ ${JSON.stringify({
             document.getElementById('btn-remove-previous-lesson-ref').hidden = true;
             updateDoubtLibraryReferencePreview();
             lastCopiedDoubtPrompt = '';
+            const resumeAfterListeningFollowup = boardListeningFollowupResumePending;
             closeDoubtDrawer(false);
+            if (resumeAfterListeningFollowup) pausedForDoubt = true;
             showDoubtSpeechBubble(resolvedAnswer, submission.participationType);
         }
 
@@ -36546,6 +36595,7 @@ ${JSON.stringify({
                 pausedForDoubt = false;
                 classIsPaused = classHasStarted && !classPlaying;
             }
+            boardListeningFollowupResumePending = false;
             resetClassroomViewportScroll();
         }
 
