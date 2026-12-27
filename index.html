@@ -30409,13 +30409,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function getBoardListeningVisualSuggestion(blockIndex) {
             if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
+            const block = String(classBlocks[blockIndex] || '').trim();
+            if (/^#{1,6}\s/.test(block)) return null;
             const suggestions = classBlocks.visualSuggestionsByIndex?.get(blockIndex) || [];
-            if (suggestions.length) {
-                return { blockIndex, description: suggestions[0].description };
-            }
-            const marker = String(classBlocks[blockIndex] || '')
-                .match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
-            return marker ? { blockIndex, description: marker[1].trim() } : null;
+            const marker = block.match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
+            const description = suggestions[0]?.description || marker?.[1]?.trim();
+            if (!description) return null;
+            const lesson = getActiveLesson();
+            const hasSavedImage = (lesson?.visualResources || []).some(resource =>
+                resource.type === 'image' &&
+                resource.anchorBlockIndex === blockIndex &&
+                Boolean(resource.mediaId || resource.imageId) &&
+                !resource.drawingDraft
+            );
+            return hasSavedImage ? null : { blockIndex, description };
         }
 
         function updateBoardListeningVisualNotice() {
@@ -30434,7 +30441,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const blockIndex = Number(notice?.dataset.blockIndex);
             if (!notice || !Number.isInteger(blockIndex) || blockIndex < 0) return;
             openVisualResourceModal({
-                mode: 'image_only',
                 topic: notice.dataset.topic || '',
                 anchorBlockIndex: blockIndex
             });
@@ -37252,6 +37258,7 @@ Reglas estrictas:
                     return;
                 }
                 metadataSaved = true;
+                updateBoardListeningVisualNotice();
                 if (imageFile) uploadClassMediaInBackground(mediaId, imageFile);
                 closeModal('modal-visual-resources');
                 updateLessonChromeUI();
