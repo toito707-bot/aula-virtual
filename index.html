@@ -8493,7 +8493,9 @@
         }
 
         .study-schedule-grid td.study-schedule-cell.is-completed {
-            filter: brightness(.86);
+            border: 2px solid var(--schedule-color);
+            background: #fffdf8;
+            color: var(--schedule-color);
         }
 
         .study-schedule-block {
@@ -8513,7 +8515,7 @@
         }
 
         .study-schedule-block.is-completed {
-            text-decoration: line-through;
+            text-decoration: none;
         }
 
         .study-schedule-subject {
@@ -42362,11 +42364,11 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 .study-schedule-time-column,.study-schedule-grid .study-schedule-time{width:15mm!important}
                 .study-schedule-grid .study-schedule-time{background:#f3eadb;font-weight:700;white-space:nowrap}
                 .study-schedule-grid td.study-schedule-cell.has-class{background:var(--schedule-color);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                .study-schedule-grid td.study-schedule-cell.is-completed{filter:brightness(.86)}
+                .study-schedule-grid td.study-schedule-cell.is-completed{border:2px solid var(--schedule-color);background:#fffdf8;color:var(--schedule-color);filter:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 .study-schedule-block{display:block;width:100%;max-width:100%;min-width:0;margin:0;padding:1px;border:0;background:transparent;color:inherit;font-size:5.8pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
                 .study-schedule-subject{display:block;overflow-wrap:anywhere;word-break:break-word}
                 .study-schedule-teacher{display:block;overflow-wrap:anywhere;white-space:normal;font-size:5.2pt;line-height:1}
-                .study-schedule-block.is-completed{text-decoration:line-through}
+                .study-schedule-block.is-completed{text-decoration:none}
                 .study-schedule-heading,.study-schedule-grid th,.study-schedule-grid td,.study-schedule-grid td.has-class,.study-schedule-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 </style></head><body>${rendered.innerHTML}</body></html>`;
             const iframe = document.createElement('iframe');
