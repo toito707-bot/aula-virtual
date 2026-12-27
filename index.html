@@ -1868,8 +1868,9 @@
                 font-size: clamp(1.1rem, 4.6vw, 1.45rem);
             }
 
-            .board-frame.board-listening-mode .board-listening-item .katex {
-                font-size: 1.15em;
+            .board-frame.board-listening-mode .board-listening-item .katex,
+            .board-frame.board-listening-mode .board-listening-item .offline-math {
+                font-size: .8em;
             }
 
             .board-frame.board-listening-mode .board-listening-response-title {
@@ -23902,6 +23903,8 @@ ${objectiveHtml}
                     saveNotebookToBrowser();
                 }
             }
+            const lesson = getActiveLesson();
+            if (lesson) lesson.activePhase = 1;
             if (!TEACHERS[course.teacherKey]) course.teacherKey = 'mateo';
             classHasStarted = false;
             classIsPaused = false;
@@ -28989,6 +28992,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function selectLessonFromSyllabus(lessonId) {
             const c = getActiveCourse();
             c.activeLessonId = lessonId;
+            const lesson = getActiveLesson();
+            if (lesson) lesson.activePhase = 1;
             saveNotebookToBrowser(false);
             refreshAllLessonViews();
             closeModal('modal-syllabus');
@@ -29027,6 +29032,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const nextIdx = idx + delta;
             if (nextIdx < 0 || nextIdx >= c.lessons.length) return;
             c.activeLessonId = c.lessons[nextIdx].id;
+            c.lessons[nextIdx].activePhase = 1;
             saveNotebookToBrowser(false);
             refreshAllLessonViews();
             if (classroomEntered) {
@@ -30459,6 +30465,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 positionBoardListeningLayer();
                 if (!document.documentElement.dataset.listeningResizeBound) {
                     window.addEventListener('resize', positionBoardListeningLayer);
+                    window.addEventListener('resize', fitBoardListeningMath);
                     document.documentElement.dataset.listeningResizeBound = 'true';
                 }
                 boardListeningBlockIndex = -1;
@@ -30470,6 +30477,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const layer = document.getElementById('board-listening-layer');
             const header = layer?.closest('.board-canvas')?.querySelector('.board-header');
             if (layer && header) layer.style.top = `${header.offsetHeight + 8}px`;
+        }
+
+        function fitBoardListeningMath() {
+            document.querySelectorAll('#board-listening-concepts .board-listening-item').forEach(item => {
+                item.querySelectorAll('.katex, .offline-math').forEach(math => {
+                    math.style.fontSize = '';
+                    if (window.innerWidth > 620 || !item.clientWidth) return;
+                    const width = Math.max(math.getBoundingClientRect().width, math.scrollWidth);
+                    if (width > item.clientWidth) {
+                        const fontSize = parseFloat(window.getComputedStyle(math).fontSize);
+                        math.style.fontSize = `${fontSize * item.clientWidth / width}px`;
+                    }
+                });
+            });
         }
 
         function getBoardListeningVisualSuggestion(blockIndex) {
@@ -30734,6 +30755,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const revealCount = Math.ceil(tokens.length * visibleUntil);
             const concepts = document.getElementById('board-listening-concepts');
             if (!concepts) return;
+            const previousVisibleCount = boardListeningVisibleCount;
             for (; boardListeningVisibleCount < revealCount; boardListeningVisibleCount++) {
                 const token = tokens[boardListeningVisibleCount];
                 if (!token) continue;
@@ -30744,6 +30766,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     : formatMarkdownLine(`**${token.value}**`);
                 concepts.appendChild(item);
                 renderMathSmart(item);
+            }
+            if (boardListeningVisibleCount > previousVisibleCount) {
+                fitBoardListeningMath();
+                concepts.scrollTo({ top: concepts.scrollHeight, behavior: 'smooth' });
             }
         }
 
@@ -44452,7 +44478,7 @@ ${phase3Instructions}
             lesson.answerKey = isResearch ? (parsedKey.extractedKey || '') : parsedKey.extractedKey;
             lesson.phase3 = rawPhase3;
             lesson.savedBlockIndex = 0;
-            lesson.activePhase = 3;
+            lesson.activePhase = 1;
             saveNotebookToBrowser(true);
             closeModal('modal-paste');
             refreshAllLessonViews();
