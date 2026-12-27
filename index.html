@@ -1672,6 +1672,24 @@
             color: var(--board-text);
         }
 
+        .board-listening-visual-notice {
+            position: absolute;
+            z-index: 2;
+            top: 10px;
+            right: 12px;
+        }
+
+        .board-listening-visual-notice button {
+            padding: 9px 12px;
+            border: 2px solid #fbbf24;
+            border-radius: 10px;
+            background: #78350f;
+            color: #fff7ed;
+            font-weight: 800;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, .45);
+            cursor: pointer;
+        }
+
         .board-listening-avatar {
             display: flex;
             align-items: center;
@@ -1696,6 +1714,7 @@
             min-width: 0;
             max-height: 100%;
             overflow: auto;
+            padding-top: 48px;
             font-size: clamp(1.15rem, 2.2vw, 1.85rem);
         }
 
@@ -1721,6 +1740,27 @@
 
         .board-listening-item .katex {
             font-size: 1.25em;
+        }
+
+        .board-listening-response-title {
+            flex: 0 0 auto;
+            margin: 0 0 10px;
+            color: #fde68a;
+            font-size: clamp(1.2rem, 2.2vw, 1.7rem);
+            font-weight: 800;
+        }
+
+        .board-listening-response {
+            flex: 0 0 auto;
+            padding: 16px;
+            border: 1px solid rgba(253, 230, 138, .55);
+            border-radius: 12px;
+            background: rgba(8, 18, 32, .88);
+            color: #fff;
+            font-size: clamp(1.1rem, 2vw, 1.6rem);
+            font-weight: 550;
+            line-height: 1.6;
+            overflow-wrap: anywhere;
         }
 
         .board-listening-item.is-fading {
@@ -1753,6 +1793,20 @@
                 max-height: 35%;
                 overflow: auto;
                 font-size: clamp(1.05rem, 4.4vw, 1.4rem);
+                padding-top: 52px;
+            }
+
+            .board-listening-visual-notice {
+                top: 6px;
+                right: 6px;
+                left: 6px;
+                text-align: right;
+            }
+
+            .board-listening-visual-notice button {
+                max-width: 100%;
+                padding: 7px 9px;
+                font-size: .78rem;
             }
 
             .board-frame.board-listening-mode .board-listening-title {
@@ -1765,6 +1819,16 @@
 
             .board-frame.board-listening-mode .board-listening-item .katex {
                 font-size: 1.15em;
+            }
+
+            .board-frame.board-listening-mode .board-listening-response-title {
+                font-size: 1.05rem;
+            }
+
+            .board-frame.board-listening-mode .board-listening-response {
+                padding: 10px;
+                font-size: 1.05rem;
+                line-height: 1.5;
             }
 
             .board-listening-avatar {
@@ -15868,6 +15932,11 @@ body.auditorium-mode>.auditorium-room {
                     </div>
                 </div>
                 <section class="board-listening-layer" id="board-listening-layer" aria-live="polite" hidden>
+                    <div class="board-listening-visual-notice" id="board-listening-visual-notice" hidden>
+                        <button type="button" onclick="openBoardListeningVisualResource()">
+                            🖼️ Próxima imagen · Subir / Ver
+                        </button>
+                    </div>
                     <div class="board-listening-avatar" id="board-listening-avatar" aria-hidden="true"></div>
                     <div class="board-listening-concepts" id="board-listening-concepts"></div>
                 </section>
@@ -30338,10 +30407,44 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (layer && header) layer.style.top = `${header.offsetHeight + 8}px`;
         }
 
+        function getBoardListeningVisualSuggestion(blockIndex) {
+            if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
+            const suggestions = classBlocks.visualSuggestionsByIndex?.get(blockIndex) || [];
+            if (suggestions.length) {
+                return { blockIndex, description: suggestions[0].description };
+            }
+            const marker = String(classBlocks[blockIndex] || '')
+                .match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
+            return marker ? { blockIndex, description: marker[1].trim() } : null;
+        }
+
+        function updateBoardListeningVisualNotice() {
+            const notice = document.getElementById('board-listening-visual-notice');
+            if (!notice) return;
+            const suggestion = getBoardListeningVisualSuggestion(classIndex) ||
+                getBoardListeningVisualSuggestion(classIndex + 1);
+            notice.hidden = !suggestion;
+            if (!suggestion) return;
+            notice.dataset.blockIndex = String(suggestion.blockIndex);
+            notice.dataset.topic = suggestion.description;
+        }
+
+        function openBoardListeningVisualResource() {
+            const notice = document.getElementById('board-listening-visual-notice');
+            const blockIndex = Number(notice?.dataset.blockIndex);
+            if (!notice || !Number.isInteger(blockIndex) || blockIndex < 0) return;
+            openVisualResourceModal({
+                mode: 'image_only',
+                topic: notice.dataset.topic || '',
+                anchorBlockIndex: blockIndex
+            });
+        }
+
         function updateBoardListeningProgress(charIndex, spokenLength) {
             const frame = document.querySelector('.board-frame');
             const layer = document.getElementById('board-listening-layer');
             if (!frame?.classList.contains('board-listening-mode') || !layer) return;
+            updateBoardListeningVisualNotice();
             const lesson = getActiveLesson();
             const phase = lesson?.activePhase || 1;
             if (phase > 2 || (phase === 2 && classIndex >= classBlocks.length)) {
@@ -30351,6 +30454,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (boardListeningBlockIndex !== classIndex) {
                 const concepts = document.getElementById('board-listening-concepts');
                 if (concepts) {
+                    concepts.querySelectorAll('.board-listening-response-title, .board-listening-response')
+                        .forEach(response => response.remove());
                     concepts.querySelectorAll('.board-listening-item').forEach(item => item.classList.add('is-fading'));
                     window.setTimeout(() => {
                         concepts.querySelectorAll('.board-listening-item.is-fading').forEach(item => item.remove());
@@ -35867,6 +35972,22 @@ ${JSON.stringify({
                 .replace(/\[ROJO\]([\s\S]*?)\[\/ROJO\]/gi, '<span class="dict-text-red">$1</span>')
                 .replace(/\[AZUL\]([\s\S]*?)\[\/AZUL\]/gi, '<span class="dict-text-blue">$1</span>')
                 .replace(/\[NEGRO\]([\s\S]*?)\[\/NEGRO\]/gi, '<span class="dict-text-black">$1</span>');
+            const listeningFrame = document.querySelector('.board-frame.board-listening-mode');
+            const listeningConcepts = document.getElementById('board-listening-concepts');
+            if (listeningFrame && listeningConcepts) {
+                listeningConcepts.replaceChildren();
+                const responseTitle = document.createElement('h2');
+                responseTitle.className = 'board-listening-response-title';
+                responseTitle.textContent = `${teacher.name} · ${getDoubtParticipationLabel(participationType)}`;
+                const responseText = document.createElement('div');
+                responseText.className = 'board-listening-response';
+                responseText.innerHTML = formatted || 'El profesor está preparando la respuesta.';
+                listeningConcepts.append(responseTitle, responseText);
+                renderMathSmart(responseText);
+                boardListeningBlockIndex = -1;
+                boardListeningVisibleCount = 0;
+                updateBoardListeningVisualNotice();
+            }
             content.innerHTML = formatted;
             renderMathSmart(content);
             bubble.hidden = false;
