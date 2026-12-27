@@ -30505,7 +30505,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hasSavedImage = (lesson?.visualResources || []).some(resource =>
                 resource.type === 'image' &&
                 resource.anchorBlockIndex === blockIndex &&
-                Boolean(resource.mediaId || resource.imageId) &&
+                Boolean(resource.mediaId || resource.imageId || resource.dataUrl || resource.remoteUrl || resource.driveFileId) &&
                 !resource.drawingDraft
             );
             return hasSavedImage ? null : { blockIndex, description };
@@ -30669,6 +30669,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     }
                     clearBoardListeningVisualImage();
                     classIndex++;
+                    updateBoardListeningVisualNotice();
                     if (maybeTriggerDynamicQuestionAfterBlock()) return;
                     playCurrentClassBlock();
                 }, 350);
@@ -32328,6 +32329,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const lessonForRender = getActiveLesson();
             const phaseForRender = lessonForRender?.activePhase || 1;
             if (phaseForRender > 2) toggleBoardListeningMode(false);
+            updateBoardListeningVisualNotice();
             setTeacherPropForText(
                 phaseForRender === 1 ? (classBlocks[classIndex] || '') : '',
                 lessonForRender
@@ -44734,6 +44736,19 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             });
         }
 
+        let dynamicSpokenBlocks = new Set();
+        let dynamicSpokenBlocksSource = null;
+
+        function markDynamicBlockSpoken(blockIndex) {
+            if (dynamicSpokenBlocksSource !== classBlocks) {
+                dynamicSpokenBlocksSource = classBlocks;
+                dynamicSpokenBlocks = new Set();
+                dynamicSectionStart = -1;
+                dynamicSectionLastEvaluationParagraphCount = 0;
+            }
+            dynamicSpokenBlocks.add(blockIndex);
+        }
+
         function maybeTriggerDynamicQuestionAfterBlock() {
             const lesson = getActiveLesson();
             if (!lesson) return false;
@@ -44751,7 +44766,10 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             while (sectionStart > 0 && !/^\s*#{1,6}\s/.test((classBlocks[sectionStart] || '').trim())) {
                 sectionStart--;
             }
-            const sectionBlocks = classBlocks.slice(sectionStart, classIndex);
+            const sectionBlocks = classBlocks.slice(sectionStart, classIndex)
+                .filter((block, offset) =>
+                    dynamicSpokenBlocksSource === classBlocks && dynamicSpokenBlocks.has(sectionStart + offset)
+                );
             if (dynamicSectionStart !== sectionStart) {
                 dynamicSectionStart = sectionStart;
                 dynamicSectionLastEvaluationParagraphCount = 0;
@@ -45000,6 +45018,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             while (classIndex < classBlocks.length && isImageOnlyBlock(classBlocks[classIndex])) {
                 classIndex++;
             }
+            updateBoardListeningVisualNotice();
             if (classIndex >= classBlocks.length) {
                 const lesson = getActiveLesson();
                 const lessonPhase = lesson?.activePhase || 1;
@@ -45054,13 +45073,6 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 }, 300);
                 return;
             }
-            const listeningVisual = document.querySelector('.board-frame.board-listening-mode')
-                ? getBoardListeningSavedVisual(classIndex)
-                : null;
-            if (listeningVisual) {
-                playBoardListeningVisualBlock(classIndex, listeningVisual);
-                return;
-            }
             const speakingBlockIndex = classIndex;
             speakWithTeacher(textToClassSpeech(classBlocks[speakingBlockIndex]), {
                 pointToBoard: true,
@@ -45079,10 +45091,27 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                     scrollBoardWithSpeechProgress(board, activeBlock, progress);
                 },
                 onEnd: () => {
-                    if (!classPlaying) return;
+                    if (!classPlaying || classIndex !== speakingBlockIndex) return;
+                    markDynamicBlockSpoken(speakingBlockIndex);
+                    const listeningVisual = document.querySelector('.board-frame.board-listening-mode')
+                        ? getBoardListeningSavedVisual(speakingBlockIndex)
+                        : null;
+                    if (listeningVisual) {
+                        playBoardListeningVisualBlock(speakingBlockIndex, listeningVisual);
+                        return;
+                    }
                     classIndex++;
+                    updateBoardListeningVisualNotice();
                     if (maybeTriggerDynamicQuestionAfterBlock()) return;
                     playCurrentClassBlock();
+                },
+                onError: event => {
+                    if (!classPlaying || classIndex !== speakingBlockIndex) return;
+                    classPlaying = false;
+                    classIsPaused = true;
+                    updatePlayButtons();
+                    document.getElementById('teacher-state-bar').textContent =
+                        `No se pudo narrar este párrafo (${event.error || 'error de voz'}). Reanuda para intentarlo de nuevo.`;
                 }
             });
         }
@@ -48662,6 +48691,8 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             dynamicAskedQuestionKeys = new Set();
             dynamicSectionStart = -1;
             dynamicSectionLastEvaluationParagraphCount = 0;
+            dynamicSpokenBlocks = new Set();
+            dynamicSpokenBlocksSource = null;
             dynamicResumePending = false;
             currentDynamicQuestion = null;
             dynamicSessionLessonId = '';
