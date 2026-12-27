@@ -8451,7 +8451,7 @@
 
         .study-schedule-grid {
             width: 100%;
-            min-width: 850px;
+            min-width: 0;
             table-layout: fixed;
             border-collapse: separate;
             border-spacing: 3px;
@@ -8481,20 +8481,44 @@
             white-space: nowrap;
         }
 
+        .study-schedule-time-column {
+            width: 92px;
+        }
+
+        .study-schedule-grid td.study-schedule-cell.has-class {
+            background: var(--schedule-color);
+            color: #fff;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        .study-schedule-grid td.study-schedule-cell.is-completed {
+            filter: brightness(.86);
+        }
+
         .study-schedule-block {
-            display: inline-block;
-            width: fit-content;
+            display: block;
+            width: 100%;
             max-width: 100%;
-            vertical-align: top;
-            margin: 2px 0;
-            padding: 3px;
-            border: 1px solid rgba(70, 50, 30, .3);
-            border-left: 3px solid var(--schedule-color);
-            border-radius: 4px;
-            background: var(--schedule-tint);
-            color: #332719;
+            min-width: 0;
+            margin: 0;
+            padding: 1px;
+            border: 0;
+            border-radius: 0;
+            background: transparent;
+            color: inherit;
+            overflow-wrap: anywhere;
             font-size: .64rem;
             line-height: 1.12;
+        }
+
+        .study-schedule-block.is-completed {
+            text-decoration: line-through;
+        }
+
+        .study-schedule-subject {
+            display: block;
+            overflow-wrap: anywhere;
         }
 
         .study-schedule-teacher {
@@ -8504,14 +8528,7 @@
             font-size: .58rem;
             line-height: 1.05;
             text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .study-schedule-block.is-completed {
-            background: var(--schedule-color);
-            color: #fff;
-            text-decoration: line-through;
-            filter: brightness(.86);
+            white-space: normal;
         }
 
         .study-schedule-completion {
@@ -41801,7 +41818,7 @@ Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas 
 Tú decides, según los temas, la dificultad y la carga real de las materias, cuántas clases conviene programar por día. No uses una cuota fija ni limites los grupos a un número predeterminado de clases.
 Distribuye cada materia a lo largo de varios días disponibles; no pongas todas sus clases en un solo día. Mantén el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Puedes agrupar sesiones consecutivas de una materia cuando tenga sentido y alternar después con otra materia.
 Usa EXCLUSIVAMENTE los días que seleccionó el estudiante y no programes nada en los días no seleccionados. Los días disponibles son opciones permitidas, no una cuota: no es obligatorio ocuparlos todos. Decide qué días usar y cuántas clases poner en cada uno según los temas, la dificultad y el plazo objetivo.
-Cada franja de clase dura exactamente ${duration} minutos. Dentro de una secuencia de la misma materia, los intervalos son consecutivos y sin huecos; ejemplo para 20 minutos: 07:00–07:20, 07:20–07:40, 07:40–08:00. Al cambiar de materia puedes continuar enseguida o dejar un descanso de al menos 10 minutos, según convenga. Nunca uses franjas de otra duración ni traslapes. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
+Cada franja de clase dura exactamente ${duration} minutos. Programa las materias en bloques continuos: cada clase empieza justo cuando termina la anterior, también al cambiar de materia. No insertes descansos intermedios ni huecos dispersos dentro del bloque de estudio; no traslapes clases. Ejemplo para 20 minutos: 07:00–07:20, 07:20–07:40, 07:40–08:00. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
 Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
@@ -41898,16 +41915,9 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             }
             for (const blocks of dayBlocks.values()) {
                 blocks.sort((a, b) => a.start - b.start);
-                let groupSubject = '';
                 for (let index = 0; index < blocks.length; index++) {
                     const block = blocks[index];
-                    if (index === 0 || block.subject !== groupSubject) {
-                        const gap = index > 0 ? block.start - blocks[index - 1].end : 0;
-                        if (gap < 0 || (gap > 0 && gap < 10)) return true;
-                        groupSubject = block.subject;
-                    } else {
-                        if (block.start !== blocks[index - 1].end) return true;
-                    }
+                    if (index > 0 && block.start !== blocks[index - 1].end) return true;
                 }
             }
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -42014,7 +42024,13 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 output.innerHTML = '<p class="info-box">Todavía no hay horario para este periodo. Completa los datos y genera uno con IA interna o externa.</p>';
                 return;
             }
-            const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+            const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+                .map((day, index) => [day, index]));
+            const configuredDays = Array.isArray(schedule.availableDays)
+                ? schedule.availableDays
+                : schedule.blocks.map(block => block.day);
+            const days = [...new Set(configuredDays.map(normalizeStudyScheduleDay).filter(Boolean))]
+                .sort((a, b) => weekdayOrder.get(a) - weekdayOrder.get(b));
             const palette = ['#8b5e3c', '#456b58', '#725b8f', '#a45b46', '#4b7185', '#9a7738', '#80585c'];
             const entries = getStudySchedulePeriodData(plan, period);
             const stateBySubject = new Map();
@@ -42042,25 +42058,31 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                     return { start, end };
                 })
                 .sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
-            const header = `<thead><tr><th class="study-schedule-time">Hora</th>${days.map(day => `<th>${day}</th>`).join('')}</tr></thead>`;
+            const header = `<thead><tr><th class="study-schedule-time">Hora</th>${days.map(day => `<th>${escapeHtml(day)}</th>`).join('')}</tr></thead>`;
             const rows = timeSlots.map(({ start, end }) => `<tr>
                 <th class="study-schedule-time">${escapeHtml(start)}–${escapeHtml(end)}</th>
                 ${days.map(day => {
                     const dayBlocks = schedule.blocks.filter(block =>
-                        block.day.toLowerCase() === day.toLowerCase() && block.start === start && block.end === end
+                        normalizeStudyScheduleDay(block.day) === day && block.start === start && block.end === end
                     );
                     const cards = dayBlocks.map(block => {
-                    const color = colorBySubject.get(block.subject) || '#6b5b4b';
-                    const completed = completedBlockIds.has(block);
-                    return `<article class="study-schedule-block${completed ? ' is-completed' : ''}" style="--schedule-color:${color};--schedule-tint:${color}20">
-                        <strong>${block.classNumber ? `${block.classNumber} · ` : ''}${escapeHtml(block.subject)}</strong>
-                        <span class="study-schedule-teacher">${escapeHtml(block.teacher)}</span>
-                    </article>`;
+                        const completed = completedBlockIds.has(block);
+                        return `<article class="study-schedule-block${completed ? ' is-completed' : ''}">
+                            <strong class="study-schedule-subject">${block.classNumber ? `${block.classNumber} · ` : ''}${escapeHtml(block.subject)}</strong>
+                            <span class="study-schedule-teacher">${escapeHtml(block.teacher)}</span>
+                        </article>`;
                     }).join('');
-                    return `<td>${cards || '<span>—</span>'}</td>`;
+                    const firstBlock = dayBlocks[0];
+                    const color = firstBlock ? colorBySubject.get(firstBlock.subject) || '#6b5b4b' : '';
+                    const cellClasses = [
+                        'study-schedule-cell',
+                        firstBlock ? 'has-class' : '',
+                        firstBlock && completedBlockIds.has(firstBlock) ? 'is-completed' : ''
+                    ].filter(Boolean).join(' ');
+                    return `<td class="${cellClasses}"${firstBlock ? ` style="--schedule-color:${color}"` : ''}>${cards || '<span>—</span>'}</td>`;
                 }).join('')}
             </tr>`).join('');
-            const grid = `<table class="study-schedule-grid" aria-label="Horario semanal"><colgroup><col style="width:92px">${days.map(() => '<col>').join('')}</colgroup>${header}<tbody>${rows}</tbody></table>`;
+            const grid = `<table class="study-schedule-grid" aria-label="Horario semanal"><colgroup><col class="study-schedule-time-column">${days.map(() => '<col>').join('')}</colgroup>${header}<tbody>${rows}</tbody></table>`;
             const allComplete = entries.length > 0 && entries.every(({ course }) => {
                 const progress = getStudyPlanCourseProgress(course);
                 return progress.total > 0 && progress.completed === progress.total;
@@ -42159,23 +42181,10 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             });
             for (const [day, dayBlocks] of blocksByDay) {
                 dayBlocks.sort((a, b) => a.start.localeCompare(b.start));
-                let previous = null;
-                let groupSubject = '';
-                for (const block of dayBlocks) {
-                    if (!previous || block.subject !== groupSubject) {
-                        const gap = previous
-                            ? toMinutes(block.start) - toMinutes(previous.end)
-                            : 0;
-                        if (gap < 0 || (gap > 0 && gap < 10)) {
-                            throw new Error(`Deja la siguiente materia seguida o con al menos 10 minutos de descanso en ${day}.`);
-                        }
-                        groupSubject = block.subject;
-                    } else {
-                        if (block.start !== previous.end) {
-                            throw new Error(`Las clases consecutivas de ${block.subject} no deben tener huecos.`);
-                        }
-                    }
-                    previous = block;
+                if (dayBlocks.some((block, index) =>
+                    index > 0 && block.start !== dayBlocks[index - 1].end
+                )) {
+                    throw new Error(`Las clases de ${day} deben ir en una secuencia continua, sin descansos intermedios ni huecos.`);
                 }
             }
             expectedSubjects.forEach(subject => {
@@ -42340,20 +42349,25 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             const printRowHeight = 185 / Math.max(1, rowCount * printScale);
             const printHtml = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
                 @page{size:letter landscape;margin:4mm}*{box-sizing:border-box}
-                html,body{margin:0;background:#fffdf8;color:#332719;font:7pt/1.12 Georgia,"Times New Roman",serif}
+                html,body{margin:0;width:100%;background:#fffdf8;color:#332719;font:7pt/1.12 Georgia,"Times New Roman",serif}
                 body{zoom:${printScale};width:${(100 / printScale).toFixed(2)}%}
                 .study-schedule-heading{margin:0 0 3px;padding:3px;border:2px double #795735;background:#f3eadb;text-align:center;break-inside:avoid;page-break-inside:avoid}
                 .study-schedule-heading h4,.study-schedule-heading p{margin:1px}.study-schedule-week{width:100%;overflow:visible}
-                .study-schedule-grid{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:6.5pt}
+                .study-schedule-grid{display:table;width:100%;min-width:0;max-width:100%;table-layout:fixed;border-collapse:collapse;border-spacing:0;font-size:6.2pt}
                 .study-schedule-grid thead{display:table-header-group}
                 .study-schedule-grid tr,.study-schedule-grid th,.study-schedule-grid td{break-inside:avoid;page-break-inside:avoid}
                 .study-schedule-grid tbody tr{height:${printRowHeight.toFixed(2)}mm}
-                .study-schedule-grid th,.study-schedule-grid td{padding:2px;border:1px solid #c8b899;border-radius:0;background:#fffdf8;vertical-align:middle}
+                .study-schedule-grid th,.study-schedule-grid td{min-width:0;padding:2px;border:1px solid #c8b899;border-radius:0;background:#fffdf8;vertical-align:middle;overflow-wrap:anywhere}
                 .study-schedule-grid th{color:#563d25;text-align:center}
-                .study-schedule-grid .study-schedule-time{width:23mm;background:#f3eadb;font-weight:700;white-space:nowrap}
-                .study-schedule-block{display:inline-block;width:fit-content;max-width:100%;vertical-align:top;margin:1px 0;padding:2px;border:1px solid rgba(70,50,30,.3);border-left:2px solid var(--schedule-color);border-radius:0;background:var(--schedule-tint);font-size:6pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
-                .study-schedule-block.is-completed{background:var(--schedule-color);color:#fff;text-decoration:line-through;filter:brightness(.86);-webkit-print-color-adjust:exact;print-color-adjust:exact}
-                .study-schedule-heading,.study-schedule-grid th,.study-schedule-grid td,.study-schedule-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .study-schedule-time-column,.study-schedule-grid .study-schedule-time{width:15mm!important}
+                .study-schedule-grid .study-schedule-time{background:#f3eadb;font-weight:700;white-space:nowrap}
+                .study-schedule-grid td.study-schedule-cell.has-class{background:var(--schedule-color);color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+                .study-schedule-grid td.study-schedule-cell.is-completed{filter:brightness(.86)}
+                .study-schedule-block{display:block;width:100%;max-width:100%;min-width:0;margin:0;padding:1px;border:0;background:transparent;color:inherit;font-size:5.8pt;line-height:1.05;overflow-wrap:anywhere;break-inside:avoid;page-break-inside:avoid}
+                .study-schedule-subject{display:block;overflow-wrap:anywhere;word-break:break-word}
+                .study-schedule-teacher{display:block;overflow-wrap:anywhere;white-space:normal;font-size:5.2pt;line-height:1}
+                .study-schedule-block.is-completed{text-decoration:line-through}
+                .study-schedule-heading,.study-schedule-grid th,.study-schedule-grid td,.study-schedule-grid td.has-class,.study-schedule-block{-webkit-print-color-adjust:exact;print-color-adjust:exact}
                 </style></head><body>${rendered.innerHTML}</body></html>`;
             const iframe = document.createElement('iframe');
             iframe.setAttribute('aria-hidden', 'true');
