@@ -1689,21 +1689,38 @@
         }
 
         .board-listening-concepts {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-self: stretch;
             min-width: 0;
             max-height: 100%;
             overflow: auto;
-            font-size: clamp(1rem, 2vw, 1.7rem);
+            font-size: clamp(1.15rem, 2.2vw, 1.85rem);
         }
 
         .board-listening-title {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            flex: 0 0 auto;
             margin: 0 0 16px;
             font-size: clamp(1.4rem, 3vw, 2.5rem);
+            background: var(--board-bg-grad);
         }
 
         .board-listening-item {
             margin: 10px 0;
+            flex: 0 0 auto;
+            font-size: clamp(1.2rem, 2.3vw, 1.9rem);
+            font-weight: 750;
+            line-height: 1.4;
             opacity: 1;
             transition: opacity .35s ease;
+        }
+
+        .board-listening-item .katex {
+            font-size: 1.25em;
         }
 
         .board-listening-item.is-fading {
@@ -1735,11 +1752,19 @@
                 grid-row: 1;
                 max-height: 35%;
                 overflow: auto;
-                font-size: clamp(.9rem, 4vw, 1.2rem);
+                font-size: clamp(1.05rem, 4.4vw, 1.4rem);
             }
 
             .board-frame.board-listening-mode .board-listening-title {
                 margin-bottom: 6px;
+            }
+
+            .board-frame.board-listening-mode .board-listening-item {
+                font-size: clamp(1.1rem, 4.6vw, 1.45rem);
+            }
+
+            .board-frame.board-listening-mode .board-listening-item .katex {
+                font-size: 1.15em;
             }
 
             .board-listening-avatar {
