@@ -1926,12 +1926,13 @@
         /* TARJETA DE FOCO DE DICTADO */
         .dictation-card {
             display: none;
-            margin: 8px 16px 4px 16px;
-            padding: 10px 15px;
-            background: rgba(7, 18, 13, 0.58);
+            margin: 6px 10px 3px;
+            padding: 8px 12px;
+            background: rgba(3, 15, 10, 0.94);
             border: 2px solid var(--board-active-border);
             border-radius: 12px;
             flex-shrink: 0;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.28);
         }
 
         body.board-white .dictation-card {
@@ -1953,11 +1954,14 @@
         }
 
         #dictation-focus-text {
-            font-size: 1.35rem;
-            font-weight: 700;
+            color: #fff;
+            font-size: clamp(1.15rem, 1.8vw, 1.4rem);
+            font-weight: 800;
             text-align: center;
-            line-height: 1.44;
-            padding: 3px 0;
+            line-height: 1.38;
+            padding: 5px 8px;
+            overflow-wrap: anywhere;
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
         }
 
         .dict-options-bar {
@@ -1970,6 +1974,26 @@
             border-top: 1px dashed rgba(255, 255, 255, 0.16);
             font-size: 0.74rem;
             flex-wrap: wrap;
+        }
+
+        @media (max-width: 620px) {
+            .dictation-card {
+                margin: 4px 4px 2px;
+                padding: 7px 9px;
+            }
+
+            #dictation-focus-text {
+                font-size: clamp(1.05rem, 5vw, 1.25rem);
+                line-height: 1.35;
+                padding: 4px 2px;
+            }
+
+            .dict-options-bar {
+                gap: 5px 9px;
+                margin-top: 4px;
+                padding-top: 4px;
+                font-size: 0.68rem;
+            }
         }
 
         /* ÁREA SCROLLABLE DEL PIZARRÓN */
@@ -2433,13 +2457,13 @@
         .dict-document-paragraph {
             display: block;
             margin: 7px 0 10px;
-            line-height: 1.9;
+            line-height: 1.65;
         }
 
         .dict-document-bullet {
             display: block;
             margin: 5px 0 5px 18px;
-            line-height: 1.75;
+            line-height: 1.55;
         }
 
         .dict-document-bullet::before {
@@ -15708,14 +15732,14 @@ body.auditorium-mode>.auditorium-room {
                         </label>
                         <button class="btn btn-amber-outline" style="padding:4px 9px; font-size:0.74rem;"
                             onclick="copyGeminiSummaryPromptWithDoubts()"
-                            title="Copia un mensaje listo para pegarle a Gemini en tu chat y que te arme el resumen incluyendo tus dudas">
+                            title="Copia un prompt con el resumen actual y tus dudas para actualizar la Fase 3 sin perder el contenido">
                             📋 Pedirle a Gemini en el chat
                         </button>
                         <div class="ai-quick-links" id="doubts-summary-banner-ai-shortcuts"></div>
                         <button class="btn btn-ai" style="padding:4px 9px; font-size:0.74rem;" id="btn-merge-doubts-ai"
                             onclick="mergeDoubtsIntoSummaryWithAI()"
                             title="Si estás en línea, el profesor fusiona automáticamente tus dudas en el resumen actual">
-                            ✨ Integrar dudas al resumen (IA en línea)
+                            ✨ Actualizar resumen con mis dudas
                         </button>
                     </div>
                 </div>
@@ -36168,7 +36192,7 @@ ${JSON.stringify({
                 course?.levelDetail || courseLevelParts[1] || ''
             );
 
-            const promptToCopy = `Pasemos al Paso 6 (Dictado del Apunte Final) de "${les.title}". Materia: ${course?.name || 'no indicada'}; nivel de enseñanza: ${course?.level || 'no indicado'}.\nGUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)} Integra de forma natural la aclaración sobre estas dudas: ${doubtsListText}.${getPhase3LengthPromptInstructions()}`;
+            const promptToCopy = `Actualiza el Paso 6 (Dictado del Apunte Final) de "${les.title}" usando como base el resumen actual. Conserva sus ideas correctas y su contenido esencial; vuelve a redactarlo para integrar naturalmente las aclaraciones de las dudas, sin agregar temas ajenos ni limitarte a anexar una lista de respuestas. Materia: ${course?.name || 'no indicada'}; nivel de enseñanza: ${course?.level || 'no indicado'}.\nGUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").${lessonSourceMaterialPromptContext(les)}\nRESUMEN ACTUAL QUE DEBES ACTUALIZAR:\n${les.phase3 || '(No hay un resumen actual; redacta el apunte a partir del contenido de la clase.)'}\nDUDAS QUE DEBES ACLARAR DENTRO DEL RESUMEN:\n${doubtsListText}.${getPhase3LengthPromptInstructions()}`;
 
             navigator.clipboard.writeText(promptToCopy).then(() => {
                 document.getElementById('paste-lesson-title').textContent = les.title;
@@ -36216,7 +36240,7 @@ GUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}
 Reglas estrictas:
 - Entrega únicamente el resumen en la extensión seleccionada y respeta exactamente su formato.
 - Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa...").
-- Integra orgánicamente en el resumen la esencia del tema junto con la aclaración clave de las dudas que tuvo el estudiante.
+- Si hay un resumen base actual, conserva sus ideas correctas y contenido esencial; vuelve a redactar el resumen completo e integra orgánicamente la aclaración de las dudas dentro del texto. No agregues las respuestas como una lista aparte ni sustituyas el resumen por contenido ajeno.
 - Conserva las fórmulas esenciales en LaTeX ($...$).${lessonSourceMaterialPromptContext(les)}${getPhase3LengthPromptInstructions()}`;
 
                 const updatedSummary = await callGeminiAPI(system, `${baseSummaryOrClass}\n\nDudas que tuvo el estudiante en clase y deben quedar aclaradas dentro del resumen continuo:\n${doubtsSummary}`);
@@ -39297,8 +39321,9 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
         }
 
         const STEP6_OUTPUT_INSTRUCTIONS = `\n\nFormato obligatorio para el Paso 6:
-- Escribe un resumen breve y estructurado para dictado, sin convertirlo en una explicación editorial.
-- Usa títulos Markdown cortos cuando ayuden a reconocer secciones. Usa párrafos separados y palabras centrales marcadas.
+- Escribe un resumen breve en prosa corrida y clara para dictado, sin convertirlo en una explicación editorial.
+- Redacta las ideas como texto lineal en uno o varios párrafos separados; no uses viñetas, listas numeradas ni enumeraciones. Integra los conceptos relacionados en oraciones con transiciones naturales, sin amontonarlos en un solo párrafo.
+- Puedes usar un título Markdown corto cuando ayude a reconocer el tema y marca palabras centrales según las reglas siguientes.
 - Marca con [AZUL]texto[/AZUL] solo frases breves que expresen una idea central; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] únicamente para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] solo para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.
 - No repitas las instrucciones visuales dentro del texto dictado. Si propones un dibujo, cuadro o esquema, sepáralo al final usando exactamente estos marcadores:
 [[ILUSTRACION]]
@@ -39311,13 +39336,13 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
             if (mode === 'long') {
                 return `\n\nFormato obligatorio para el Paso 6 en modalidad larga:
 - Redacta un apunte desarrollado para pasarlo en limpio a un cuaderno físico.
-- Usa exactamente una estructura clara con ## para títulos principales, ### para subtemas y párrafos separados. Si una lista corta ayuda a copiar el apunte, usa viñetas, pero conserva frases completas y legibles al dictar.
+- Usa una estructura clara con ## para el título principal y, si hace falta, ### para subtemas. Desarrolla el contenido en 3 a 5 párrafos continuos, separados para facilitar la lectura. No uses viñetas, listas numeradas ni enumeraciones; integra sus elementos en oraciones completas y conectadas.
 - Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.
 - Desarrolla en orden: título; definición e idea central; explicación paso a paso de los conceptos fundamentales y fórmulas clave; ejemplo o aplicación concreta; y dudas resueltas. Mantén 3 a 5 párrafos continuos fuera de los títulos y usa el nivel seleccionado como orientación flexible.
 - Mantén las fórmulas en LaTeX válido y cerrado, con $...$ en línea o $$...$$ para ecuaciones centradas. Revisa que no queden delimitadores $ sin pareja.
 - Si hace falta una ilustración, después del texto incluye el bloque [[ILUSTRACION]]...[[/ILUSTRACION]] con instrucciones detalladas para dibujar un diagrama, esquema o cuadro comparativo: indica elementos, etiquetas, conexiones, tamaños y una paleta clara. El bloque visual no se dicta ni se repite dentro de los párrafos.`;
             }
-            return `\n\nEscribe un resumen corto estructurado: un título breve opcional con ##, uno o dos párrafos separados y una viñeta corta si ayuda a recordar una lista. Mantén las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas resueltas. Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.${STEP6_OUTPUT_INSTRUCTIONS}`;
+            return `\n\nEscribe un resumen corto en prosa corrida: un título breve opcional con ## y uno o dos párrafos separados. No uses viñetas, listas numeradas ni enumeraciones; si hay varios conceptos o elementos, enlázalos en oraciones completas y naturales. Mantén las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas resueltas. Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.${STEP6_OUTPUT_INSTRUCTIONS}`;
         }
 
         function lessonObjectivePromptContext(lesson) {
