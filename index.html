@@ -1763,6 +1763,41 @@
             overflow-wrap: anywhere;
         }
 
+        .board-listening-visual-title {
+            flex: 0 0 auto;
+            margin: 0 0 12px;
+            color: #fde68a;
+            font-size: clamp(1.25rem, 2.5vw, 2rem);
+            font-weight: 800;
+        }
+
+        .board-listening-visual-image {
+            display: block;
+            width: 100%;
+            max-height: min(52vh, 540px);
+            object-fit: contain;
+            border-radius: 12px;
+            cursor: zoom-in;
+            opacity: 1;
+            transition: opacity .35s ease;
+        }
+
+        .board-listening-visual-image.is-hiding {
+            opacity: 0;
+        }
+
+        .board-listening-visual-status {
+            color: #fef3c7;
+            font-size: 1.05rem;
+            font-weight: 700;
+            opacity: 1;
+            transition: opacity .35s ease;
+        }
+
+        .board-listening-visual-status.is-hiding {
+            opacity: 0;
+        }
+
         .board-listening-item.is-fading {
             opacity: 0;
         }
@@ -1829,6 +1864,10 @@
                 padding: 10px;
                 font-size: 1.05rem;
                 line-height: 1.5;
+            }
+
+            .board-frame.board-listening-mode .board-listening-visual-image {
+                max-height: min(28vh, 240px);
             }
 
             .board-listening-avatar {
@@ -30375,6 +30414,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         let boardListeningBlockIndex = -1;
         let boardListeningVisibleCount = 0;
+        let boardListeningImageIndex = -1;
+        let boardListeningImageObjectUrl = '';
+        let boardListeningVisualPlaybackGeneration = 0;
 
         function toggleBoardListeningMode(forceEnabled) {
             const frame = document.querySelector('.board-frame');
@@ -30425,6 +30467,171 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return hasSavedImage ? null : { blockIndex, description };
         }
 
+        function getBoardListeningSavedVisual(blockIndex) {
+            if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
+            const block = String(classBlocks[blockIndex] || '').trim();
+            if (/^#{1,6}\s/.test(block)) return null;
+            const suggestion = classBlocks.visualSuggestionsByIndex?.get(blockIndex)?.[0];
+            const marker = block.match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
+            if (!suggestion && !marker) return null;
+            const lesson = getActiveLesson();
+            const resource = (lesson?.visualResources || []).find(item =>
+                item.type === 'image' &&
+                item.anchorBlockIndex === blockIndex &&
+                Boolean(item.mediaId || item.imageId || item.dataUrl || item.remoteUrl || item.driveFileId) &&
+                !item.drawingDraft
+            );
+            return resource
+                ? { resource, description: suggestion?.description || marker?.[1]?.trim() || resource.title || lesson.title }
+                : null;
+        }
+
+        async function getBoardListeningVisualImageSource(resource) {
+            const mediaId = resource.mediaId || resource.imageId;
+            if (mediaId) {
+                try {
+                    const record = await classMediaRequest('readonly', store => store.get(mediaId));
+                    if (record?.blob instanceof Blob) {
+                        boardListeningImageObjectUrl = URL.createObjectURL(record.blob);
+                        return boardListeningImageObjectUrl;
+                    }
+                } catch (error) {
+                    console.warn('No se pudo cargar la imagen local del Modo escucha:', error);
+                }
+            }
+            if (resource.dataUrl) return resource.dataUrl;
+            if (resource.remoteUrl) return resource.remoteUrl;
+            if (resource.driveFileId) {
+                return `https://drive.google.com/thumbnail?id=${encodeURIComponent(resource.driveFileId)}&sz=w1200`;
+            }
+            return '';
+        }
+
+        function clearBoardListeningVisualImage() {
+            document.querySelectorAll('#board-listening-concepts .board-listening-visual-title, #board-listening-concepts .board-listening-visual-image, #board-listening-concepts .board-listening-visual-status')
+                .forEach(element => element.remove());
+            if (boardListeningImageObjectUrl) {
+                URL.revokeObjectURL(boardListeningImageObjectUrl);
+                boardListeningImageObjectUrl = '';
+            }
+            boardListeningImageIndex = -1;
+        }
+
+        async function playBoardListeningVisualBlock(blockIndex, visual) {
+            const playbackGeneration = ++boardListeningVisualPlaybackGeneration;
+            if (boardListeningImageIndex !== blockIndex ||
+                !document.querySelector('#board-listening-concepts .board-listening-visual-image')) {
+                clearBoardListeningVisualImage();
+                const concepts = document.getElementById('board-listening-concepts');
+                if (!concepts) return;
+                concepts.replaceChildren();
+                const title = document.createElement('h2');
+                title.className = 'board-listening-visual-title';
+                title.textContent = visual.resource.title || visual.description || 'Imagen de la clase';
+                concepts.appendChild(title);
+                const imageSource = await getBoardListeningVisualImageSource(visual.resource);
+                if (playbackGeneration !== boardListeningVisualPlaybackGeneration ||
+                    classIndex !== blockIndex ||
+                    !document.querySelector('.board-frame.board-listening-mode')) {
+                    if (imageSource && imageSource === boardListeningImageObjectUrl) {
+                        URL.revokeObjectURL(imageSource);
+                        boardListeningImageObjectUrl = '';
+                    }
+                    return;
+                }
+                if (imageSource) {
+                    const image = document.createElement('img');
+                    image.className = 'board-listening-visual-image';
+                    image.alt = visual.resource.title || visual.description || 'Imagen de la clase';
+                    image.tabIndex = 0;
+                    image.setAttribute('role', 'button');
+                    image.setAttribute('aria-label', `${image.alt}. Toca para ampliar`);
+                    image.addEventListener('click', () => window.openClassImageLightbox(image));
+                    image.addEventListener('keydown', event => {
+                        if (event.key !== 'Enter' && event.key !== ' ') return;
+                        event.preventDefault();
+                        window.openClassImageLightbox(image);
+                    });
+                    image.onerror = () => {
+                        const status = document.createElement('p');
+                        status.className = 'board-listening-visual-status';
+                        status.textContent = 'No se pudo cargar la imagen guardada.';
+                        image.replaceWith(status);
+                    };
+                    concepts.appendChild(image);
+                    image.src = imageSource;
+                    boardListeningImageIndex = blockIndex;
+                } else {
+                    const status = document.createElement('p');
+                    status.className = 'board-listening-visual-status';
+                    status.textContent = 'No se pudo cargar la imagen guardada.';
+                    concepts.appendChild(status);
+                    boardListeningImageIndex = blockIndex;
+                }
+                boardListeningBlockIndex = blockIndex;
+                boardListeningVisibleCount = 0;
+                updateBoardListeningVisualNotice();
+            }
+
+            if (!classPlaying || classIndex !== blockIndex ||
+                !document.querySelector('.board-frame.board-listening-mode')) return;
+            const imageTitle = visual.resource.title || visual.description || 'la clase';
+            speakWithTeacher(textToClassSpeech(`Te muestro aquí una imagen sobre ${imageTitle}`), {
+                pointToBoard: false,
+                onEnd: () => {
+                    if (!classPlaying || classIndex !== blockIndex ||
+                        playbackGeneration !== boardListeningVisualPlaybackGeneration) return;
+                    const explanation = String(visual.resource.explanation || '').trim();
+                    if (explanation) {
+                        speakWithTeacher(textToClassSpeech(normalizeExternalMathMarkup(explanation)), {
+                            pointToBoard: false,
+                            onEnd: () => finishBoardListeningVisualBlock(blockIndex, playbackGeneration)
+                        });
+                    } else {
+                        window.setTimeout(() => {
+                            if (playbackGeneration === boardListeningVisualPlaybackGeneration) {
+                                finishBoardListeningVisualBlock(blockIndex, playbackGeneration);
+                            }
+                        }, 2000);
+                    }
+                }
+            });
+        }
+
+        function finishBoardListeningVisualBlock(blockIndex, playbackGeneration) {
+            const isCurrent = () => playbackGeneration === boardListeningVisualPlaybackGeneration &&
+                classPlaying && classIndex === blockIndex &&
+                document.querySelector('.board-frame.board-listening-mode');
+            const waitForLightboxClose = () => {
+                if (!isCurrent()) return;
+                const presentation = document.querySelectorAll(
+                    '#board-listening-concepts .board-listening-visual-image, #board-listening-concepts .board-listening-visual-status'
+                );
+                const lightbox = document.getElementById('class-image-lightbox');
+                if (lightbox?.classList.contains('open')) {
+                    window.setTimeout(waitForLightboxClose, 180);
+                    return;
+                }
+                presentation.forEach(element => element.classList.add('is-hiding'));
+                window.setTimeout(() => {
+                    if (!isCurrent()) {
+                        presentation.forEach(element => element.classList.remove('is-hiding'));
+                        return;
+                    }
+                    if (lightbox?.classList.contains('open')) {
+                        presentation.forEach(element => element.classList.remove('is-hiding'));
+                        waitForLightboxClose();
+                        return;
+                    }
+                    clearBoardListeningVisualImage();
+                    classIndex++;
+                    if (maybeTriggerDynamicQuestionAfterBlock()) return;
+                    playCurrentClassBlock();
+                }, 350);
+            };
+            waitForLightboxClose();
+        }
+
         function updateBoardListeningVisualNotice() {
             const notice = document.getElementById('board-listening-visual-notice');
             if (!notice) return;
@@ -30460,6 +30667,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (boardListeningBlockIndex !== classIndex) {
                 const concepts = document.getElementById('board-listening-concepts');
                 if (concepts) {
+                    clearBoardListeningVisualImage();
                     concepts.querySelectorAll('.board-listening-response-title, .board-listening-response')
                         .forEach(response => response.remove());
                     concepts.querySelectorAll('.board-listening-item').forEach(item => item.classList.add('is-fading'));
@@ -32853,6 +33061,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (classPlaying) {
                 classPlaying = false;
                 classIsPaused = true;
+                if (document.querySelector('.board-frame.board-listening-mode')) {
+                    boardListeningVisualPlaybackGeneration++;
+                    document.querySelectorAll(
+                        '#board-listening-concepts .board-listening-visual-image, #board-listening-concepts .board-listening-visual-status'
+                    ).forEach(element => element.classList.remove('is-hiding'));
+                }
                 cancelCurrentSpeech();
                 updatePlayButtons();
                 updateProgressUI();
@@ -44738,6 +44952,13 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                     if (maybeTriggerDynamicQuestionAfterBlock()) return;
                     playCurrentClassBlock();
                 }, 300);
+                return;
+            }
+            const listeningVisual = document.querySelector('.board-frame.board-listening-mode')
+                ? getBoardListeningSavedVisual(classIndex)
+                : null;
+            if (listeningVisual) {
+                playBoardListeningVisualBlock(classIndex, listeningVisual);
                 return;
             }
             const speakingBlockIndex = classIndex;
