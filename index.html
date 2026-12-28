@@ -31786,15 +31786,29 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function protectMonetaryAmounts(text) {
-            return String(text || '')
-                .replace(/\$(?:\\\$)(\s*\d+(?:[.,]\d+)*)(?:\$)?/g, (_, amount) =>
-                    `@@CURRENCY_DOLLAR_${amount.replace(/\s+/g, '')}@@`)
-                .replace(/\$(\d+(?:[.,]\d+)*)(?!\$)(?=$|[^\w])/g, (_, amount) =>
-                    `@@CURRENCY_DOLLAR_${amount}@@`);
+            const source = String(text || '').replace(/\$(?:\\\$)(\s*\d+(?:[.,]\d+)*)(?:\$)?/g, (_, amount) =>
+                `@@CURRENCY_DOLLAR_${amount.replace(/\s+/g, '')}@@`);
+            return source.replace(/\$(\d+(?:[.,]\d+)*)(?!\$)(?=$|[^\w])/g, (match, amount, offset, wholeText) => {
+                const afterAmount = wholeText.slice(offset + match.length);
+                if (/^,\s*\d/.test(afterAmount)) return match;
+
+                const closingDelimiter = wholeText.indexOf('$', offset + match.length);
+                if (closingDelimiter >= 0) {
+                    const expressionTail = wholeText.slice(offset + 1, closingDelimiter);
+                    const beforeSentenceEnd = expressionTail.split(/[.!?;\n]/, 1)[0];
+                    const normalizedTail = beforeSentenceEnd.replace(/\\[A-Za-z]+/g, '').trim();
+                    const containsWord = /(?<!\\)\b[A-Za-z]{2,}\b/.test(normalizedTail);
+                    const hasMathSyntax = /[\\{}_^=+*/<>≤≥×÷−]|,\s*\d|,\s*[A-Za-z]\b/.test(normalizedTail);
+                    if (!containsWord && (hasMathSyntax || !normalizedTail || /^[\d.,\s]+$/.test(normalizedTail))) {
+                        return match;
+                    }
+                }
+                return `@@CURRENCY_DOLLAR_${amount}@@`;
+            });
         }
 
         function restoreMonetaryAmounts(text) {
-            return String(text || '').replace(/@@CURRENCY_DOLLAR_([\d.,]+)@@/g, (_, amount) => `$${amount}`);
+            return String(text || '').replace(/@@CURRENCY_DOLLAR_([^@]+)@@/g, (_, amount) => `$${amount}`);
         }
 
         function protectMonetaryAmountsInContainer(container) {
@@ -33781,8 +33795,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     while (chunkEnd > chunkStart && /\s/.test(text[chunkEnd - 1])) chunkEnd--;
                     if (chunkStart >= chunkEnd) return;
                     const chunkIndex = dictChunks.length;
-                    dictChunks.push(text.slice(chunkStart, chunkEnd));
-                    dictChunkDisplayMarkup.push(serializeDictationChunkMarkup(text, parsed.runs, chunkStart, chunkEnd));
+                    dictChunks.push(restoreMonetaryAmounts(text.slice(chunkStart, chunkEnd)));
+                    dictChunkDisplayMarkup.push(restoreMonetaryAmounts(
+                        serializeDictationChunkMarkup(text, parsed.runs, chunkStart, chunkEnd)
+                    ));
                     dictChunkKeyPoints.push(parsed.runs.some(run =>
                         isCompactDictationEmphasis(run) &&
                         run.start < chunkEnd &&
@@ -33801,7 +33817,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         addChunk(match.index, match.index + match[0].length);
                     }
                 } else {
-                    const tokenRegex = /\$\$[\s\S]+?\$\$|\$[^\$]+?\$|\S+/g;
+                    const tokenRegex = /\$\$[\s\S]+?\$\$|\$[^\$\r\n]+?\$|[^$\s]+|\$/g;
                     const tokens = [];
                     let match;
                     while ((match = tokenRegex.exec(text)) !== null) {
@@ -33822,8 +33838,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             dictChunks = [];
             dictChunkDisplayMarkup = [];
             dictChunkKeyPoints = [];
+            const normalizedSource = normalizeExternalMathMarkup(dictRawText || '');
             const extracted = extractDictationVisuals(
-                normalizeExternalMathMarkup(dictRawText || '').replace(/\[\[IMAGEN:[^\]]+\]\]/g, '')
+                protectMonetaryAmounts(normalizedSource).replace(/\[\[IMAGEN:[^\]]+\]\]/g, '')
             );
             const src = extracted.dictationText;
             dictHasInvalidMath = hasUnmatchedMathDelimiters(src);
@@ -40410,6 +40427,7 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
             return phase3SummaryLength === 'long' ? 'long' : 'short';
         }
 
+        const MONEY_FORMAT_PROMPT_INSTRUCTION = 'Para precios o dinero escribe la palabra "pesos" o "dólares" (ej. 20 pesos), nunca uses el símbolo $\\$...$ dentro de delimitadores LaTeX.';
         const STEP6_OUTPUT_INSTRUCTIONS = `\n\nFormato obligatorio para el Paso 6:
 - Escribe un resumen breve en prosa corrida y clara para dictado, sin convertirlo en una explicación editorial.
 - Redacta las ideas como texto lineal en uno o varios párrafos separados; no uses viñetas, listas numeradas ni enumeraciones. Integra los conceptos relacionados en oraciones con transiciones naturales, sin amontonarlos en un solo párrafo.
@@ -40420,7 +40438,8 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
 [Escribe instrucciones detalladas y accionables sobre qué dibujar, dónde colocar cada elemento, qué etiquetas escribir, qué flechas o conexiones usar, qué tamaños y formas aplicar, qué resaltar y qué colores emplear para que se vea claro y ordenado. Sugiere una paleta concreta si corresponde. No copies el texto entre corchetes.]
 [[/ILUSTRACION]]
 - Si no hace falta ilustración, omite ambos marcadores.
-- Escribe las fórmulas en LaTeX válido. Usa $...$ para expresiones en línea y $$...$$ para ecuaciones centradas; cierra cada fórmula con el mismo delimitador con que la abriste. Antes de responder, comprueba que no quede ningún $ suelto.`;
+- Escribe las fórmulas en LaTeX válido. Usa $...$ para expresiones en línea y $$...$$ para ecuaciones centradas; cierra cada fórmula con el mismo delimitador con que la abriste. Antes de responder, comprueba que no quede ningún $ suelto.
+- ${MONEY_FORMAT_PROMPT_INSTRUCTION}`;
 
         function getPhase3LengthPromptInstructions(mode = getSelectedPhase3Length()) {
             if (mode === 'long') {
@@ -40430,6 +40449,7 @@ La progresión automática debe ser motivadora: en las primeras etapas comienza 
 - Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.
 - Desarrolla en orden: título; definición e idea central; explicación paso a paso de los conceptos fundamentales y fórmulas clave; ejemplo o aplicación concreta; y dudas resueltas. Mantén 3 a 5 párrafos continuos fuera de los títulos y usa el nivel seleccionado como orientación flexible.
 - Mantén las fórmulas en LaTeX válido y cerrado, con $...$ en línea o $$...$$ para ecuaciones centradas. Revisa que no queden delimitadores $ sin pareja.
+- ${MONEY_FORMAT_PROMPT_INSTRUCTION}
 - Si hace falta una ilustración, después del texto incluye el bloque [[ILUSTRACION]]...[[/ILUSTRACION]] con instrucciones detalladas para dibujar un diagrama, esquema o cuadro comparativo: indica elementos, etiquetas, conexiones, tamaños y una paleta clara. El bloque visual no se dicta ni se repite dentro de los párrafos.`;
             }
             return `\n\nEscribe un resumen corto en prosa corrida: un título breve opcional con ## y uno o dos párrafos separados. No uses viñetas, listas numeradas ni enumeraciones; si hay varios conceptos o elementos, enlázalos en oraciones completas y naturales. Mantén las ideas sobresalientes, fórmulas clave en LaTeX cerrado y las dudas resueltas. Marca con [AZUL]texto[/AZUL] solo frases breves que expresen ideas centrales; nunca envuelvas un párrafo completo. Usa [ROJO]texto[/ROJO] solo para unos pocos términos esenciales y [NEGRO]texto[/NEGRO] únicamente para advertencias concretas. Deja el resto sin marcas: el negro es el estilo predeterminado. Mantén todas las marcas en conjunto por debajo del 10% de las palabras.${STEP6_OUTPUT_INSTRUCTIONS}`;
@@ -40528,6 +40548,7 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
                 const parts = [{
                     text: `Desarrolla ÚNICAMENTE la Fase 1 (Paso 1: Clase Magistral explicada desde cero con ejemplos cotidianos y situaciones reales, rigor científico y fórmulas LaTeX). Usa encabezados Markdown ## para organizar la explicación y fórmulas LaTeX válidas, completas y delimitadas con $...$ o $$...$$. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género ("imagina que...", "observa..."). Explica cada término técnico dentro del desarrollo la primera vez que aparezca, usando una analogía sencilla. No incluyas una sección separada de glosario ni introduzcas conceptos sin explicarlos. ${PHASE1_DEPTH_PROMPT_INSTRUCTIONS} ${course.courseMode === 'research' ? 'Por ser una materia research, imparte una guía metodológica: delimitación y planteamiento del problema, objetivo, hipótesis o tesis central, estructura y fundamentación. La investigación se redacta en Biblioteca; la entrega y evaluación suceden únicamente en el salón con el profesor.' : ''}\nMateria: ${course.name}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nTema: ${topic}${lessonObjectivePromptContext(les)}${continuityBlock}\n${notes ? 'Indicaciones/Notas: ' + notes : ''}\nAl final, antes de cualquier banco dinámico, incluye exactamente un bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones y fórmulas exactas enseñadas.`
                 }];
+                parts[0].text = `${MONEY_FORMAT_PROMPT_INSTRUCTION}\n${parts[0].text}`;
                 if (imgFile) parts.push(await fileToInlinePart(imgFile));
 
                 const res = await callGeminiAPI(PROFESOR_PERSONAL_SYSTEM, parts);
@@ -44763,7 +44784,7 @@ EXPLICACIONES:
 CONTEXTO COMÚN:
 ${commonContext}
 
-REGLAS COMUNES DE SALIDA: conserva exactamente los formatos, encabezados, bloques ocultos, cantidades, numeración y validaciones de cada fase. Usa fórmulas LaTeX válidas y cerradas, sin alterar números, unidades ni delimitadores. No uses cercas de código externas.
+REGLAS COMUNES DE SALIDA: conserva exactamente los formatos, encabezados, bloques ocultos, cantidades, numeración y validaciones de cada fase. Usa fórmulas LaTeX válidas y cerradas, sin alterar números, unidades ni delimitadores. ${MONEY_FORMAT_PROMPT_INSTRUCTION} No uses cercas de código externas.
 
 [[INICIO_FASE_1]]
 ${phase1Instructions}
