@@ -29549,6 +29549,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function refreshAllLessonViews() {
             const course = getActiveCourse();
             const les = getActiveLesson();
+            const lessonIdentity = course && les ? `${course.id}:${les.id}` : '';
+            const restoreListening = resetBoardListeningForLesson(lessonIdentity);
             cancelCurrentSpeech();
             setTeacherPropForText('', null);
             classPlaying = false;
@@ -29598,7 +29600,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
                 return;
             }
-            const lessonIdentity = `${course.id}:${les.id}`;
             if (teacherAtBoard && teacherFrontLessonId !== lessonIdentity && !classroomEntered) hideTeacherAtBoard();
             if (teacherAtBoard && classroomEntered) teacherFrontLessonId = lessonIdentity;
             const phase = les.activePhase || 1;
@@ -29640,6 +29641,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (backpack.classList.contains('open') &&
                 document.getElementById('backpack-books').classList.contains('active')) {
                 renderBackpackBooks();
+            }
+            if (restoreListening && les && (les.activePhase || 1) <= 2) {
+                toggleBoardListeningMode(true);
+                syncBoardListeningAvatar();
             }
         }
 
@@ -30600,6 +30605,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let boardListeningImageObjectUrl = '';
         let boardListeningVisualPlaybackGeneration = 0;
         let boardListeningVisualModalContext = null;
+        let boardListeningLessonIdentity = '';
 
         function toggleBoardListeningMode(forceEnabled) {
             const frame = document.querySelector('.board-frame');
@@ -30632,6 +30638,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             boardListeningVisualPlaybackGeneration++;
             clearBoardListeningVisualImage();
             document.getElementById('board-listening-concepts')?.replaceChildren();
+            document.getElementById('board-listening-avatar')?.replaceChildren();
             const notice = document.getElementById('board-listening-visual-notice');
             if (notice) {
                 notice.hidden = true;
@@ -30640,6 +30647,14 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             boardListeningBlockIndex = -1;
             boardListeningVisibleCount = 0;
+        }
+
+        function resetBoardListeningForLesson(identity) {
+            if (identity === boardListeningLessonIdentity) return false;
+            const wasEnabled = document.querySelector('.board-frame')?.classList.contains('board-listening-mode') || false;
+            clearBoardListeningPanel();
+            boardListeningLessonIdentity = identity;
+            return wasEnabled;
         }
 
         function positionBoardListeningLayer() {
@@ -32584,6 +32599,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             const lessonForRender = getActiveLesson();
             const phaseForRender = lessonForRender?.activePhase || 1;
+            const lessonIdentity = getActiveCourse() && lessonForRender
+                ? `${getActiveCourse().id}:${lessonForRender.id}`
+                : '';
+            const restoreListening = resetBoardListeningForLesson(lessonIdentity);
+            const restoreListeningPanel = () => {
+                if (restoreListening && lessonForRender && phaseForRender <= 2) {
+                    toggleBoardListeningMode(true);
+                }
+                if (document.querySelector('.board-frame.board-listening-mode')) {
+                    syncBoardListeningAvatar();
+                }
+            };
             if (phaseForRender > 2) toggleBoardListeningMode(false);
             updateBoardListeningVisualNotice();
             setTeacherPropForText(
@@ -32624,6 +32651,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     saveNotebookToBrowser(false);
                 }
                 updateProgressUI();
+                restoreListeningPanel();
                 return;
             }
             board.innerHTML = '';
@@ -32636,6 +32664,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!les) {
                 board.innerHTML = '<div style="opacity:.84; text-align:center; padding:42px 20px;">📚 Aún no hay materias. Entra a Dirección para crear la primera.</div>';
                 updateProgressUI();
+                restoreListeningPanel();
                 return;
             }
             const phase = les.activePhase || 1;
@@ -32652,6 +32681,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 board._renderedClassBlocks = [];
                 board._renderedClassVisualSuggestions = visualSuggestionSignature;
                 updateProgressUI();
+                restoreListeningPanel();
                 return;
             }
 
@@ -32745,6 +32775,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             board._renderedClassBlocks = [...classBlocks];
             board._renderedClassVisualSuggestions = visualSuggestionSignature;
             updateProgressUI();
+            restoreListeningPanel();
         }
 
         async function handleBoardImagePaste(event) {
