@@ -14336,7 +14336,7 @@ body.auditorium-mode>.auditorium-room {
 
 <body class="lobby-mode mode-class">
 
-    <div id="startup-loading" role="status" aria-live="polite">
+    <div id="startup-loading" role="status" aria-live="polite" hidden>
         <div class="startup-loading-card">
             <span class="startup-loading-spinner" aria-hidden="true"></span>
             <span>Cargando datos…</span>
@@ -20244,7 +20244,6 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const authOverlay = document.getElementById('auth-overlay');
             const authMessage = document.getElementById('auth-message');
             const localNotebookExists = Boolean(localStorage.getItem(NOTEBOOK_STORAGE_KEY));
-            const startedAt = Date.now();
             let timedOut = false;
             let timeoutId;
             const timeout = new Promise((_, reject) => {
@@ -20318,7 +20317,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 }
             } finally {
                 clearTimeout(timeoutId);
-                if (Date.now() - startedAt >= 5500 && loading) loading.hidden = true;
+                if (loading) loading.hidden = true;
             }
         }
 
