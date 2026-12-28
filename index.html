@@ -1726,15 +1726,33 @@
             max-height: 100%;
         }
 
-        .board-listening-concepts {
+        .board-listening-content {
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
             align-self: stretch;
             min-width: 0;
-            max-height: 100%;
-            overflow: auto;
+            min-height: 0;
             padding-top: 48px;
+            overflow: hidden;
+        }
+
+        .board-listening-visual {
+            display: flex;
+            flex: 0 0 auto;
+            flex-direction: column;
+            align-items: center;
+            min-width: 0;
+        }
+
+        .board-listening-concepts {
+            display: flex;
+            flex: 1 1 auto;
+            flex-direction: column;
+            justify-content: flex-start;
+            min-width: 0;
+            min-height: 0;
+            overflow-x: hidden;
+            overflow-y: auto;
             font-size: clamp(1.15rem, 2.2vw, 1.85rem);
         }
 
@@ -1807,9 +1825,11 @@
 
         .board-listening-visual-image {
             display: block;
-            width: 100%;
-            max-height: min(52vh, 540px);
+            width: auto;
+            max-width: 100%;
+            max-height: min(40vh, 380px);
             object-fit: contain;
+            flex-shrink: 0;
             border-radius: 12px;
             cursor: zoom-in;
             opacity: 1;
@@ -1858,13 +1878,18 @@
             }
 
             .board-frame.board-listening-mode .board-listening-concepts {
-                grid-row: 2;
                 min-height: 0;
                 max-height: none;
-                overflow-x: auto;
+                overflow-x: hidden;
                 overflow-y: auto;
                 overflow-wrap: anywhere;
                 font-size: clamp(1.05rem, 4.4vw, 1.4rem);
+                padding-top: 0;
+            }
+
+            .board-frame.board-listening-mode .board-listening-content {
+                grid-row: 2;
+                min-height: 0;
                 padding-top: 0;
             }
 
@@ -1908,9 +1933,8 @@
             }
 
             .board-frame.board-listening-mode .board-listening-visual-image {
-                flex: 0 0 auto;
                 max-width: 100%;
-                max-height: min(28vh, 240px);
+                max-height: min(26vh, 220px);
             }
 
             .board-listening-avatar {
@@ -16026,7 +16050,10 @@ body.auditorium-mode>.auditorium-room {
                         </button>
                     </div>
                     <div class="board-listening-avatar" id="board-listening-avatar" aria-hidden="true"></div>
-                    <div class="board-listening-concepts" id="board-listening-concepts"></div>
+                    <div class="board-listening-content">
+                        <div class="board-listening-visual" id="board-listening-visual"></div>
+                        <div class="board-listening-concepts" id="board-listening-concepts"></div>
+                    </div>
                 </section>
 
                 <!-- Tarjeta superior de Dictado (solo en Modo Dictado) -->
@@ -30569,8 +30596,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         let boardListeningBlockIndex = -1;
         let boardListeningVisibleCount = 0;
         let boardListeningImageIndex = -1;
+        let boardListeningImageResourceId = '';
         let boardListeningImageObjectUrl = '';
         let boardListeningVisualPlaybackGeneration = 0;
+        let boardListeningVisualModalContext = null;
 
         function toggleBoardListeningMode(forceEnabled) {
             const frame = document.querySelector('.board-frame');
@@ -30662,12 +30691,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
             const sectionStart = getBoardListeningSectionStart(blockIndex);
             const lesson = getActiveLesson();
-            const resource = (lesson?.visualResources || []).find(item =>
+            const savedImages = (lesson?.visualResources || []).filter(item =>
                 item.type === 'image' &&
-                getBoardListeningSectionStart(item.anchorBlockIndex) === sectionStart &&
                 Boolean(item.mediaId || item.imageId || item.dataUrl || item.remoteUrl || item.driveFileId) &&
                 !item.drawingDraft
             );
+            const resource = savedImages.find(item => item.anchorBlockIndex === blockIndex) ||
+                savedImages.find(item => getBoardListeningSectionStart(item.anchorBlockIndex) === sectionStart);
             if (!resource) return null;
             const anchorIndex = resource.anchorBlockIndex;
             const suggestion = classBlocks.visualSuggestionsByIndex?.get(anchorIndex)?.[0];
@@ -30702,26 +30732,26 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function clearBoardListeningVisualImage() {
-            document.querySelectorAll('#board-listening-concepts .board-listening-visual-title, #board-listening-concepts .board-listening-visual-image, #board-listening-concepts .board-listening-visual-status')
-                .forEach(element => element.remove());
+            document.getElementById('board-listening-visual')?.replaceChildren();
             if (boardListeningImageObjectUrl) {
                 URL.revokeObjectURL(boardListeningImageObjectUrl);
                 boardListeningImageObjectUrl = '';
             }
             boardListeningImageIndex = -1;
+            boardListeningImageResourceId = '';
         }
 
         async function renderBoardListeningSavedVisual(blockIndex, visual) {
-            if (boardListeningImageIndex === visual.sectionStart &&
-                document.querySelector('#board-listening-concepts .board-listening-visual-image')) return;
+            if (boardListeningImageResourceId === visual.resource.id &&
+                document.querySelector('#board-listening-visual .board-listening-visual-image')) return;
             const renderGeneration = ++boardListeningVisualPlaybackGeneration;
             clearBoardListeningVisualImage();
-            const concepts = document.getElementById('board-listening-concepts');
-            if (!concepts) return;
+            const visualHost = document.getElementById('board-listening-visual');
+            if (!visualHost) return;
             const title = document.createElement('h2');
             title.className = 'board-listening-visual-title';
             title.textContent = visual.resource.title || visual.description || 'Imagen de la clase';
-            concepts.appendChild(title);
+            visualHost.appendChild(title);
             const imageSource = await getBoardListeningVisualImageSource(visual.resource);
             if (renderGeneration !== boardListeningVisualPlaybackGeneration ||
                 getBoardListeningSectionStart(classIndex) !== visual.sectionStart ||
@@ -30753,29 +30783,32 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     image.replaceWith(status);
                 };
                 image.src = imageSource;
-                concepts.appendChild(image);
+                visualHost.appendChild(image);
             } else {
                 const status = document.createElement('p');
                 status.className = 'board-listening-visual-status';
                 status.textContent = 'No se pudo cargar la imagen guardada.';
-                concepts.appendChild(status);
+                visualHost.appendChild(status);
             }
             boardListeningImageIndex = visual.sectionStart;
+            boardListeningImageResourceId = visual.resource.id;
             updateBoardListeningVisualNotice();
         }
 
         async function playBoardListeningVisualBlock(blockIndex, visual) {
             const playbackGeneration = ++boardListeningVisualPlaybackGeneration;
-            if (boardListeningImageIndex !== blockIndex ||
-                !document.querySelector('#board-listening-concepts .board-listening-visual-image')) {
+            const concepts = document.getElementById('board-listening-concepts');
+            concepts?.replaceChildren();
+            if (boardListeningImageResourceId !== visual.resource.id ||
+                !document.querySelector('#board-listening-visual .board-listening-visual-image')) {
                 clearBoardListeningVisualImage();
-                const concepts = document.getElementById('board-listening-concepts');
-                if (!concepts) return;
-                concepts.replaceChildren();
+                const visualHost = document.getElementById('board-listening-visual');
+                if (!concepts || !visualHost) return;
+                visualHost.replaceChildren();
                 const title = document.createElement('h2');
                 title.className = 'board-listening-visual-title';
                 title.textContent = visual.resource.title || visual.description || 'Imagen de la clase';
-                concepts.appendChild(title);
+                visualHost.appendChild(title);
                 const imageSource = await getBoardListeningVisualImageSource(visual.resource);
                 if (playbackGeneration !== boardListeningVisualPlaybackGeneration ||
                     classIndex !== blockIndex ||
@@ -30805,16 +30838,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         status.textContent = 'No se pudo cargar la imagen guardada.';
                         image.replaceWith(status);
                     };
-                    concepts.appendChild(image);
+                    visualHost.appendChild(image);
                     image.src = imageSource;
-                    boardListeningImageIndex = blockIndex;
+                    boardListeningImageIndex = visual.sectionStart;
                 } else {
                     const status = document.createElement('p');
                     status.className = 'board-listening-visual-status';
                     status.textContent = 'No se pudo cargar la imagen guardada.';
-                    concepts.appendChild(status);
-                    boardListeningImageIndex = blockIndex;
+                    visualHost.appendChild(status);
+                    boardListeningImageIndex = visual.sectionStart;
                 }
+                boardListeningImageResourceId = visual.resource.id;
                 boardListeningBlockIndex = blockIndex;
                 boardListeningVisibleCount = 0;
                 updateBoardListeningVisualNotice();
@@ -30852,7 +30886,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const waitForLightboxClose = () => {
                 if (!isCurrent()) return;
                 const presentation = document.querySelectorAll(
-                    '#board-listening-concepts .board-listening-visual-image, #board-listening-concepts .board-listening-visual-status'
+                    '#board-listening-visual .board-listening-visual-image, #board-listening-visual .board-listening-visual-status'
                 );
                 const lightbox = document.getElementById('class-image-lightbox');
                 if (lightbox?.classList.contains('open')) {
@@ -30895,6 +30929,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const notice = document.getElementById('board-listening-visual-notice');
             const blockIndex = Number(notice?.dataset.blockIndex);
             if (!notice || !Number.isInteger(blockIndex) || blockIndex < 0) return;
+            boardListeningVisualModalContext = { anchorBlockIndex: blockIndex };
             openVisualResourceModal({
                 topic: notice.dataset.topic || '',
                 anchorBlockIndex: blockIndex
@@ -30950,7 +30985,14 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     document.getElementById('board-listening-concepts')?.prepend(newTitle);
                 }
                 const savedVisual = getBoardListeningSavedVisual(classIndex);
-                if (savedVisual) renderBoardListeningSavedVisual(classIndex, savedVisual);
+                if (savedVisual && (
+                    String(savedVisual.resource.explanation || '').trim().length === 0 ||
+                    savedVisual.resource.anchorBlockIndex === classIndex
+                )) {
+                    renderBoardListeningSavedVisual(classIndex, savedVisual);
+                } else if (boardListeningImageIndex !== -1) {
+                    clearBoardListeningVisualImage();
+                }
                 syncBoardListeningAvatar();
             }
 
@@ -33330,7 +33372,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 if (document.querySelector('.board-frame.board-listening-mode')) {
                     boardListeningVisualPlaybackGeneration++;
                     document.querySelectorAll(
-                        '#board-listening-concepts .board-listening-visual-image, #board-listening-concepts .board-listening-visual-status'
+                        '#board-listening-visual .board-listening-visual-image, #board-listening-visual .board-listening-visual-status'
                     ).forEach(element => element.classList.remove('is-hiding'));
                 }
                 cancelCurrentSpeech();
@@ -37670,6 +37712,7 @@ Reglas estrictas:
         }
 
         async function saveVisualResource() {
+            const listeningModalContext = boardListeningVisualModalContext;
             const status = document.getElementById('visual-resource-status');
             const button = document.getElementById('btn-save-visual-resource');
             const mode = document.getElementById('visual-resource-mode').value;
@@ -37745,9 +37788,11 @@ Reglas estrictas:
                     ? 'Resuelve cada ejercicio en el espacio de respuesta. Cuando termines, despliega la solución para comprobar tu procedimiento.'
                     : response,
                 links,
-                anchorBlockIndex: document.getElementById('visual-resource-anchor-current').checked
-                    ? (Number.isInteger(visualResourceAnchorBlockIndex) ? visualResourceAnchorBlockIndex : classIndex)
-                    : null,
+                anchorBlockIndex: listeningModalContext && isImage && imageFile
+                    ? listeningModalContext.anchorBlockIndex
+                    : document.getElementById('visual-resource-anchor-current').checked
+                        ? (Number.isInteger(visualResourceAnchorBlockIndex) ? visualResourceAnchorBlockIndex : classIndex)
+                        : null,
                 createdAt: new Date().toISOString()
             };
             if (isExerciseSet) resource.exercises = exercises;
@@ -37788,6 +37833,18 @@ Reglas estrictas:
                     return;
                 }
                 metadataSaved = true;
+                const resumeListening = Boolean(listeningModalContext && isImage && imageFile);
+                if (resumeListening) {
+                    classIndex = listeningModalContext.anchorBlockIndex;
+                    boardListeningBlockIndex = -1;
+                    boardListeningVisibleCount = 0;
+                    boardListeningVisualPlaybackGeneration++;
+                    clearBoardListeningVisualImage();
+                    document.getElementById('board-listening-concepts')?.replaceChildren();
+                    classPlaying = true;
+                    classIsPaused = false;
+                    classHasStarted = true;
+                }
                 updateBoardListeningVisualNotice();
                 if (imageFile) uploadClassMediaInBackground(mediaId, imageFile);
                 closeModal('modal-visual-resources');
@@ -37797,7 +37854,10 @@ Reglas estrictas:
                 const latestResourceCard = Array.from(document.querySelectorAll('#board-content .class-visual-resource'))
                     .find(card => card.dataset.resourceId === resource.id);
                 if (latestResourceCard) latestResourceCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                if (isImage) {
+                if (resumeListening) {
+                    updatePlayButtons();
+                    playCurrentClassBlock();
+                } else if (isImage) {
                     const speechStatus = latestResourceCard?.querySelector('[role="status"]');
                     speakVisualExplanation(
                         getVisualExplanationParagraphs(response),
@@ -38078,7 +38138,10 @@ Reglas estrictas:
             if (id === 'modal-lib-study') silenceClara();
             if (id === 'modal-lib-register') pendingLibraryRegistrationReference = null;
             if (id === 'modal-lib-shelf') selectedPendingLibraryReference = null;
-            if (id === 'modal-visual-resources') clearPastedVisualResource();
+            if (id === 'modal-visual-resources') {
+                clearPastedVisualResource();
+                boardListeningVisualModalContext = null;
+            }
             if (id === 'modal-new-course') {
                 pendingStudyPlanLink = null;
                 pendingPlanCourseAutoCreate = null;
@@ -45225,6 +45288,9 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 return;
             }
             while (classIndex < classBlocks.length && isImageOnlyBlock(classBlocks[classIndex])) {
+                const savedVisual = getBoardListeningSavedVisual(classIndex);
+                if (savedVisual?.resource.anchorBlockIndex === classIndex &&
+                    String(savedVisual.resource.explanation || '').trim()) break;
                 classIndex++;
             }
             updateBoardListeningVisualNotice();
@@ -45271,6 +45337,14 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             }
             renderClassBoard(true);
             const lessonPhase = getActiveLesson()?.activePhase || 1;
+            const listeningFrame = document.querySelector('.board-frame.board-listening-mode');
+            const listeningVisual = listeningFrame ? getBoardListeningSavedVisual(classIndex) : null;
+            if (listeningVisual &&
+                listeningVisual.resource.anchorBlockIndex === classIndex &&
+                String(listeningVisual.resource.explanation || '').trim()) {
+                playBoardListeningVisualBlock(classIndex, listeningVisual);
+                return;
+            }
             const currentBlock = classBlocks[classIndex] || '';
             if (lessonPhase === 2 && /^\s*(?:(?:[-+•]|\*(?!\*))\s*)?(?:\*\*)?(?:[A-D]\s*[).:]|\([A-D]\))(?:\*\*)?\s*/i.test(currentBlock)) {
                 const skippedBlockIndex = classIndex;
