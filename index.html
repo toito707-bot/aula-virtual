@@ -20184,11 +20184,42 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 return;
             }
             const button = document.getElementById('auth-submit');
+            const loading = document.getElementById('startup-loading');
+            const authOverlay = document.getElementById('auth-overlay');
+            let timeoutId;
             button.disabled = true;
             message.textContent = 'Conectando con el Gist…';
+            loading.hidden = false;
             try {
-                if (!navigator.onLine) throw new Error('Se requiere conexión para validar la cuenta.');
-                await loadUsersIndex(await readGistFiles());
+                let timedOut = false;
+                const timeout = new Promise((_, reject) => {
+                    timeoutId = setTimeout(() => {
+                        timedOut = true;
+                        reject(new Error('La validación tardó demasiado. Intenta de nuevo.'));
+                    }, 5500);
+                });
+                const withinLoginLimit = promise => Promise.race([promise, timeout]);
+                if (!navigator.onLine) {
+                    if (localStorage.getItem(CURRENT_USER_KEY) !== username
+                        || !localStorage.getItem(NOTEBOOK_STORAGE_KEY)) {
+                        throw new Error('Se requiere conexión para validar esta cuenta.');
+                    }
+                    currentUser = username;
+                    currentUserRecord = null;
+                    cloudLoaded = false;
+                    authOverlay.hidden = true;
+                    updateRoleControls();
+                    setCloudSyncStatus('Sin línea · trabajando con datos locales');
+                    enforceRequiredStudentProfile();
+                    return;
+                }
+                const files = await withinLoginLimit(readGistFiles());
+                if (timedOut) return;
+                const indexContent = await withinLoginLimit(readGistFileContent(files[USERS_INDEX_FILE]));
+                if (timedOut) return;
+                const loadedUsersIndex = indexContent ? JSON.parse(indexContent) : { users: {} };
+                usersIndex = loadedUsersIndex && typeof loadedUsersIndex.users === 'object'
+                    && !Array.isArray(loadedUsersIndex.users) ? loadedUsersIndex : { users: {} };
                 const passwordHash = await hashPassword(password);
                 const existing = usersIndex.users[username];
                 if (authMode === 'register') {
@@ -20202,7 +20233,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                         displayName: username,
                         createdAt: new Date().toISOString()
                     };
-                    await saveUsersIndex();
+                    await withinLoginLimit(saveUsersIndex());
                     if (!isAdmin) {
                         message.textContent = 'Tu solicitud fue enviada. Espera a que el administrador autorice tu acceso.';
                         return;
@@ -20217,15 +20248,26 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     if (existing.status !== 'approved') throw new Error('Esta cuenta no tiene acceso aprobado.');
                     currentUserRecord = existing;
                 }
+                const notebookContent = await withinLoginLimit(readGistFileContent(files[`cuaderno_${username}.json`]));
+                if (timedOut) return;
                 currentUser = username;
-                cloudLoaded = false;
+                cloudLoaded = true;
                 localStorage.setItem(CURRENT_USER_KEY, username);
+                notebook = notebookContent ? normalizeNotebookData(JSON.parse(notebookContent)) : createDefaultNotebook();
+                localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
                 document.getElementById('auth-overlay').hidden = true;
                 updateRoleControls();
-                await loadUserNotebook(username, false);
+                refreshAllLessonViews();
+                renderSyllabusModalList();
+                renderSubjectLobby();
+                if (getActiveCourse()) renderClassBoard(false);
+                enforceRequiredStudentProfile();
+                setCloudSyncStatus('Datos cargados');
             } catch (error) {
                 message.textContent = error.message;
             } finally {
+                clearTimeout(timeoutId);
+                loading.hidden = true;
                 button.disabled = false;
             }
         }
@@ -48868,16 +48910,9 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
            14. INICIALIZACIÓN
            ========================================================================= */
         window.addEventListener('DOMContentLoaded', () => {
-            if (currentUser) {
-                document.getElementById('startup-loading').hidden = false;
-                verifyAndLoadCurrentUser(true);
-            } else {
-                document.getElementById('startup-loading').hidden = true;
-                document.getElementById('auth-overlay').hidden = false;
-            }
-            window.addEventListener('online', () => {
-                if (currentUser) verifyAndLoadCurrentUser();
-            });
+            currentUser = '';
+            document.getElementById('startup-loading').hidden = true;
+            document.getElementById('auth-overlay').hidden = false;
             loadVoices();
             const activeCourse = getActiveCourse();
             selectTeacher(activeCourse && TEACHERS[activeCourse.teacherKey] ? activeCourse.teacherKey : 'mateo');
