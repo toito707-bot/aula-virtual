@@ -31730,6 +31730,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         window.addEventListener('offline', updateNetworkStatus);
 
         function offlineLatexFormat(latex, isDisplay) {
+            if (typeof latex !== 'string' || !latex.trim()) return String(latex || '');
             let s = latex
                 .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                 .replace(/\\(?:text|textrm|textnormal|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g, '$1')
@@ -31784,6 +31785,46 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return `<span class="${isDisplay ? 'offline-math offline-math-block' : 'offline-math'}">${s}</span>`;
         }
 
+        function protectMonetaryAmounts(text) {
+            return String(text || '')
+                .replace(/\$(?:\\\$)(\s*\d+(?:[.,]\d+)*)(?:\$)?/g, (_, amount) =>
+                    `@@CURRENCY_DOLLAR_${amount.replace(/\s+/g, '')}@@`)
+                .replace(/\$(\d+(?:[.,]\d+)*)(?!\$)(?=$|[^\w])/g, (_, amount) =>
+                    `@@CURRENCY_DOLLAR_${amount}@@`);
+        }
+
+        function restoreMonetaryAmounts(text) {
+            return String(text || '').replace(/@@CURRENCY_DOLLAR_([\d.,]+)@@/g, (_, amount) => `$${amount}`);
+        }
+
+        function protectMonetaryAmountsInContainer(container) {
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                if (node.parentElement?.closest('code, pre, script, style, textarea, .katex, .offline-math')) continue;
+                node.nodeValue = protectMonetaryAmounts(node.nodeValue);
+            }
+        }
+
+        function restoreMonetaryAmountsInContainer(container) {
+            const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                node.nodeValue = restoreMonetaryAmounts(node.nodeValue);
+            }
+        }
+
+        function formatOfflineMathSafely(original, expression, isDisplay) {
+            if (typeof expression !== 'string' || !expression.trim()) return original;
+            try {
+                const formatted = offlineLatexFormat(expression, isDisplay);
+                return typeof formatted === 'string' && !formatted.includes('undefined') ? formatted : original;
+            } catch (error) {
+                console.warn('No se pudo formatear una expresión matemática; se conserva el texto original.', error);
+                return original;
+            }
+        }
+
         function prepareBareLatexExpressions(container) {
             const group = String.raw`\{(?:[^{}]|\{[^{}]*\})*\}`;
             const scripts = String.raw`(?:[_^](?:${group}|[A-Za-z0-9]+))*`;
@@ -31808,7 +31849,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
 
             textNodes.forEach(node => {
-                const normalized = normalizeExternalMathMarkup(node.nodeValue);
+                const normalized = protectMonetaryAmounts(normalizeExternalMathMarkup(node.nodeValue));
                 const rendered = normalized
                     .split(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g)
                     .map((part, index) => index % 2
@@ -31823,6 +31864,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function renderMathSmart(container) {
             if (!container) return;
+            protectMonetaryAmountsInContainer(container);
             prepareBareLatexExpressions(container);
             if (container.matches('.research-rich-editor') || container.closest('.research-rich-editor')) {
                 hydrateResearchMathNodes(container);
@@ -31839,14 +31881,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         ],
                         throwOnError: false
                     });
+                    restoreMonetaryAmountsInContainer(container);
                     return;
                 } catch (error) {
                     console.warn('No se pudo renderizar con KaTeX; se usará el formato matemático sin conexión.', error);
                 }
             }
             container.innerHTML = container.innerHTML
-                .replace(/\$\$([\s\S]+?)\$\$/g, (_, m) => offlineLatexFormat(m, true))
-                .replace(/\$([^\$]+?)\$/g, (_, m) => offlineLatexFormat(m, false));
+                .replace(/\$\$([\s\S]+?)\$\$/g, (original, expression) =>
+                    formatOfflineMathSafely(original, expression, true))
+                .replace(/\$([^\$]+?)\$/g, (original, expression) =>
+                    formatOfflineMathSafely(original, expression, false));
+            restoreMonetaryAmountsInContainer(container);
         }
 
         function escapeHtml(str) {
@@ -31854,7 +31900,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function normalizeExternalMathMarkup(text) {
-            let normalized = String(text || '');
+            let normalized = protectMonetaryAmounts(String(text || ''));
             const fenced = normalized.match(/^\s*```(?:markdown)?\s*\r?\n([\s\S]*?)\r?\n```\s*$/i);
             if (fenced) normalized = fenced[1];
             normalized = normalized
@@ -31864,8 +31910,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 .replace(/\\\)/g, '$')
                 .replace(/\\\[/g, '$$')
                 .replace(/\\\]/g, '$$');
-            return normalized.replace(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g, math =>
+            normalized = normalized.replace(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g, math =>
                 math.replace(/\\\^/g, '^').replace(/\\\|/g, '\\Vert'));
+            return restoreMonetaryAmounts(normalized);
         }
 
         function extractForeignVoiceTokens(text) {
@@ -31929,7 +31976,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const index = linkTokens.push(`<a class="class-resource-link" href="${href}" target="_blank" rel="noopener noreferrer" aria-label="Abrir recurso">Ir</a>`) - 1;
                 return `@@LINK_${index}@@`;
             };
-            let temp = extractedVoice.text;
+            let temp = protectMonetaryAmounts(extractedVoice.text);
             temp = temp.replace(/\$\$[\s\S]+?\$\$|\$[^\$]+?\$/g, (m) => {
                 mathTokens.push(m);
                 return `@@MATH_${mathTokens.length - 1}@@`;
@@ -31962,8 +32009,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 .replace(/\*/g, '')
                 .replace(/`([^`]+)`/g, '<code style="background:rgba(0,0,0,0.25);padding:1px 5px;border-radius:4px;">$1</code>');
 
-            temp = temp.replace(/@@MATH_(\d+)@@/g, (_, idx) => mathTokens[Number(idx)]);
+            temp = temp.replace(/@@MATH_(\d+)@@/g, (original, idx) => {
+                const expression = mathTokens[Number(idx)];
+                return typeof expression === 'string' && expression ? expression : original;
+            });
             if (linksAsActions) temp = temp.replace(/@@LINK_(\d+)@@/g, (_, idx) => linkTokens[Number(idx)]);
+            temp = restoreMonetaryAmounts(temp);
             return renderForeignVoiceTokens(temp, extractedVoice.tokens, linksAsActions);
         }
 
@@ -32220,6 +32271,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 .replace(/\*([^*]+)\*/g, '$1')
                 .replace(/^\s*[*+-]\s+/gm, '')
                 .replace(/`([^`]+)`/g, '$1');
+            clean = protectMonetaryAmounts(clean);
             const lines = clean.split(/\r?\n/);
             const speechBlocks = [];
             for (let index = 0; index < lines.length; index++) {
@@ -32244,7 +32296,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             clean = speechBlocks.join(' ');
             clean = clean.replace(/\$\$([\s\S]+?)\$\$|\$([^\$]+?)\$/g, (_, d1, d2) => latexToNaturalSpanish(d1 || d2));
-            return clean.replace(/\s+/g, ' ').trim();
+            return restoreMonetaryAmounts(clean).replace(/\s+/g, ' ').trim();
         }
 
         function textToDictationSpeech(rawChunk, speakPunctuation) {
@@ -32255,6 +32307,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             let speech = removeLatexTextCommands(normalizeExternalMathMarkup(stripForeignVoiceTags(speechInput)))
                 .replace(/\*\*([^*]+)\*\*/g, '$1')
                 .replace(/\*([^*]+)\*/g, '$1');
+            speech = protectMonetaryAmounts(speech);
             const mathSpoken = [];
             speech = speech.replace(/\$\$([\s\S]+?)\$\$|\$([^\$]+?)\$/g, (_, d1, d2) => {
                 mathSpoken.push(latexToNaturalSpanish(d1 || d2));
@@ -32280,7 +32333,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     .replace(/¡/g, ' abre exclamación ').replace(/!/g, ' cierra exclamación ');
             }
             speech = speech.replace(/@@MS_(\d+)@@/g, (_, idx) => mathSpoken[Number(idx)]);
-            return { spoken: speech.replace(/\s+/g, ' ').trim(), signs: detectedSigns };
+            return { spoken: restoreMonetaryAmounts(speech).replace(/\s+/g, ' ').trim(), signs: detectedSigns };
         }
 
         /* =========================================================================
@@ -44582,7 +44635,7 @@ ${bibliography.length ? `BIBLIOGRAFÍA GUARDADA (recomienda solo estas obras, no
 UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subunit?.name || 'Subunidad sin título'} / ${lesson.title}; objetivo: ${lesson.objective || 'no especificado'}.
 CLASE ANTERIOR: ${previous ? previous.title : 'ninguna'}. CLASE SIGUIENTE: ${next ? next.title : 'ninguna'}.
 PROFESOR: ${teacher.name}, ${teacher.role}. Escribe el guion que este profesor impartirá en el pizarrón.${teacherTeachingStylePromptContext(course)}
-REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Usa LaTeX estándar con $ y $$ sin escapar el acento circunflejo (escribe ^\\circ, nunca \\^\\circ), tablas Markdown con | y no envuelvas la respuesta en bloques de código. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
+REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Usa LaTeX estándar con $ y $$ sin escapar el acento circunflejo (escribe ^\\circ, nunca \\^\\circ), tablas Markdown con | y no envuelvas la respuesta en bloques de código. Para precios o dinero escribe la palabra "pesos" o "dólares" (ej. 20 pesos), nunca uses el símbolo $\\$...$ dentro de delimitadores LaTeX. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
             const common = `\n${context}\n${phase === 1 ? `${PHASE1_BOLD_PROMPT_INSTRUCTIONS}\n${DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS}` : ''}`;
             if (phase === 1) {
                 const deepDiveInstruction = bibliography.length
