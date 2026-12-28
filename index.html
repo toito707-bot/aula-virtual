@@ -379,6 +379,26 @@
         }
 
         #auth-overlay[hidden], #admin-inspect-banner[hidden] { display: none; }
+        #startup-loading {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            display: grid;
+            place-items: center;
+            background: rgba(3, 10, 22, .97);
+            color: var(--text-main);
+        }
+        #startup-loading[hidden] { display: none; }
+        .startup-loading-card { display: grid; justify-items: center; gap: 14px; padding: 24px; }
+        .startup-loading-spinner {
+            width: 38px;
+            height: 38px;
+            border: 4px solid rgba(255, 255, 255, .2);
+            border-top-color: var(--cyan, #22d3ee);
+            border-radius: 50%;
+            animation: startup-spin .8s linear infinite;
+        }
+        @keyframes startup-spin { to { transform: rotate(360deg); } }
         .auth-card { width: min(440px, 100%); padding: 24px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-panel); box-shadow: 0 20px 70px #0009; }
         .auth-card h2 { margin: 0 0 16px; }
         .auth-card label { display: grid; gap: 6px; margin: 12px 0; }
@@ -14316,6 +14336,12 @@ body.auditorium-mode>.auditorium-room {
 
 <body class="lobby-mode mode-class">
 
+    <div id="startup-loading" role="status" aria-live="polite">
+        <div class="startup-loading-card">
+            <span class="startup-loading-spinner" aria-hidden="true"></span>
+            <span>Cargando datos…</span>
+        </div>
+    </div>
     <div id="auth-overlay">
         <form class="auth-card" onsubmit="submitAuth(event)">
             <h2>🏫 Aula Virtual</h2>
@@ -20212,31 +20238,87 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             });
         }
 
-        async function verifyAndLoadCurrentUser() {
+        async function verifyAndLoadCurrentUser(showLoading = false) {
             if (!currentUser) return;
-            if (!navigator.onLine) {
+            const loading = document.getElementById('startup-loading');
+            const authOverlay = document.getElementById('auth-overlay');
+            const authMessage = document.getElementById('auth-message');
+            const localNotebookExists = Boolean(localStorage.getItem(NOTEBOOK_STORAGE_KEY));
+            const startedAt = Date.now();
+            let timedOut = false;
+            let timeoutId;
+            const timeout = new Promise((_, reject) => {
+                timeoutId = setTimeout(() => {
+                    timedOut = true;
+                    reject(new Error('Tiempo de espera agotado.'));
+                }, 5500);
+            });
+            const withinStartupLimit = promise => Promise.race([promise, timeout]);
+            const finishOffline = error => {
                 cloudLoaded = false;
-                setCloudSyncStatus('Sin red: trabajando en local');
-                document.getElementById('auth-overlay').hidden = true;
+                if (loading) loading.hidden = true;
+                authOverlay.hidden = true;
+                setCloudSyncStatus('Sin línea · trabajando con datos locales');
                 enforceRequiredStudentProfile();
+                if (error) console.warn('No se pudo cargar el Gist; se conservan los datos locales:', error);
+            };
+            if (!navigator.onLine) {
+                clearTimeout(timeoutId);
+                finishOffline();
                 return;
             }
             try {
                 cloudLoaded = false;
-                const files = await readGistFiles();
-                await loadUsersIndex(files);
-                currentUserRecord = usersIndex.users[currentUser];
+                if (showLoading) {
+                    loading.hidden = false;
+                    authOverlay.hidden = true;
+                }
+                const files = await withinStartupLimit(readGistFiles());
+                if (timedOut) return;
+                const indexContent = await withinStartupLimit(readGistFileContent(files[USERS_INDEX_FILE]));
+                if (timedOut) return;
+                const loadedUsersIndex = indexContent ? JSON.parse(indexContent) : { users: {} };
+                const validatedUsersIndex = loadedUsersIndex && typeof loadedUsersIndex.users === 'object'
+                    && !Array.isArray(loadedUsersIndex.users) ? loadedUsersIndex : { users: {} };
+                const userRecord = validatedUsersIndex.users[currentUser];
+                currentUserRecord = userRecord;
                 if (!currentUserRecord || currentUserRecord.status !== 'approved') {
+                    clearTimeout(timeoutId);
                     logoutUser('Tu cuenta ya no está autorizada.');
                     return;
                 }
+                const notebookContent = await withinStartupLimit(readGistFileContent(files[`cuaderno_${currentUser}.json`]));
+                if (timedOut) return;
+                usersIndex = validatedUsersIndex;
+                notebook = notebookContent ? normalizeNotebookData(JSON.parse(notebookContent)) : createDefaultNotebook();
+                localStorage.setItem(NOTEBOOK_STORAGE_KEY, JSON.stringify(notebook));
+                cloudLoaded = true;
                 updateRoleControls();
-                await loadUserNotebook(currentUser, false, files);
+                refreshAllLessonViews();
+                renderSyllabusModalList();
+                renderSubjectLobby();
+                if (getActiveCourse()) renderClassBoard(false);
+                authOverlay.hidden = true;
+                enforceRequiredStudentProfile();
+                setCloudSyncStatus('Datos cargados');
+                if (loading) loading.hidden = true;
+                setTimeout(() => {
+                    if (document.getElementById('cloud-sync-indicator')?.textContent === 'Datos cargados') {
+                        setCloudSyncStatus('☁️ Sincronizado');
+                    }
+                }, 2500);
             } catch (error) {
-                cloudLoaded = false;
-                setCloudSyncStatus('Sin red: trabajando en local');
-                document.getElementById('auth-overlay').hidden = false;
-                document.getElementById('auth-message').textContent = `No se pudo validar la sesión: ${error.message}`;
+                if (localNotebookExists && currentUser) {
+                    finishOffline(error);
+                } else {
+                    cloudLoaded = false;
+                    if (loading) loading.hidden = true;
+                    authOverlay.hidden = false;
+                    authMessage.textContent = `No se pudo validar la sesión: ${error.message}`;
+                }
+            } finally {
+                clearTimeout(timeoutId);
+                if (Date.now() - startedAt >= 5500 && loading) loading.hidden = true;
             }
         }
 
@@ -29496,6 +29578,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function switchLessonPhase(phaseNum) {
             const les = getActiveLesson();
             if (!les) return;
+            clearBoardListeningPanel();
             hideContextualNextAction();
             les.activePhase = phaseNum;
             saveNotebookToBrowser(false);
@@ -29505,6 +29588,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function goNextPhaseButton() {
             const les = getActiveLesson();
             if (!les) return;
+            clearBoardListeningPanel();
             const cur = les.activePhase || 1;
             switchLessonPhase(cur === 1 ? 2 : (cur === 2 ? 3 : 1));
         }
@@ -30473,6 +30557,21 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
+        function clearBoardListeningPanel() {
+            toggleBoardListeningMode(false);
+            boardListeningVisualPlaybackGeneration++;
+            clearBoardListeningVisualImage();
+            document.getElementById('board-listening-concepts')?.replaceChildren();
+            const notice = document.getElementById('board-listening-visual-notice');
+            if (notice) {
+                notice.hidden = true;
+                delete notice.dataset.blockIndex;
+                delete notice.dataset.topic;
+            }
+            boardListeningBlockIndex = -1;
+            boardListeningVisibleCount = 0;
+        }
+
         function positionBoardListeningLayer() {
             const layer = document.getElementById('board-listening-layer');
             const header = layer?.closest('.board-canvas')?.querySelector('.board-header');
@@ -30511,23 +30610,33 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             return hasSavedImage ? null : { blockIndex, description };
         }
 
+        function getBoardListeningSectionStart(blockIndex) {
+            for (let index = blockIndex; index >= 0; index--) {
+                if (/^\s*#{2,3}\s/.test(String(classBlocks[index] || ''))) return index;
+            }
+            return -1;
+        }
+
         function getBoardListeningSavedVisual(blockIndex) {
             if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
-            const block = String(classBlocks[blockIndex] || '').trim();
-            if (/^#{1,6}\s/.test(block)) return null;
-            const suggestion = classBlocks.visualSuggestionsByIndex?.get(blockIndex)?.[0];
-            const marker = block.match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
-            if (!suggestion && !marker) return null;
+            const sectionStart = getBoardListeningSectionStart(blockIndex);
             const lesson = getActiveLesson();
             const resource = (lesson?.visualResources || []).find(item =>
                 item.type === 'image' &&
-                item.anchorBlockIndex === blockIndex &&
+                getBoardListeningSectionStart(item.anchorBlockIndex) === sectionStart &&
                 Boolean(item.mediaId || item.imageId || item.dataUrl || item.remoteUrl || item.driveFileId) &&
                 !item.drawingDraft
             );
-            return resource
-                ? { resource, description: suggestion?.description || marker?.[1]?.trim() || resource.title || lesson.title }
-                : null;
+            if (!resource) return null;
+            const anchorIndex = resource.anchorBlockIndex;
+            const suggestion = classBlocks.visualSuggestionsByIndex?.get(anchorIndex)?.[0];
+            const anchorBlock = String(classBlocks[anchorIndex] || '');
+            const marker = anchorBlock.match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
+            return {
+                resource,
+                sectionStart,
+                description: suggestion?.description || marker?.[1]?.trim() || resource.title || lesson.title
+            };
         }
 
         async function getBoardListeningVisualImageSource(resource) {
@@ -30559,6 +30668,59 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 boardListeningImageObjectUrl = '';
             }
             boardListeningImageIndex = -1;
+        }
+
+        async function renderBoardListeningSavedVisual(blockIndex, visual) {
+            if (boardListeningImageIndex === visual.sectionStart &&
+                document.querySelector('#board-listening-concepts .board-listening-visual-image')) return;
+            const renderGeneration = ++boardListeningVisualPlaybackGeneration;
+            clearBoardListeningVisualImage();
+            const concepts = document.getElementById('board-listening-concepts');
+            if (!concepts) return;
+            const title = document.createElement('h2');
+            title.className = 'board-listening-visual-title';
+            title.textContent = visual.resource.title || visual.description || 'Imagen de la clase';
+            concepts.appendChild(title);
+            const imageSource = await getBoardListeningVisualImageSource(visual.resource);
+            if (renderGeneration !== boardListeningVisualPlaybackGeneration ||
+                getBoardListeningSectionStart(classIndex) !== visual.sectionStart ||
+                !document.querySelector('.board-frame.board-listening-mode')) {
+                if (imageSource && imageSource === boardListeningImageObjectUrl) {
+                    URL.revokeObjectURL(imageSource);
+                    boardListeningImageObjectUrl = '';
+                }
+                title.remove();
+                return;
+            }
+            if (imageSource) {
+                const image = document.createElement('img');
+                image.className = 'board-listening-visual-image';
+                image.alt = visual.resource.title || visual.description || 'Imagen de la clase';
+                image.tabIndex = 0;
+                image.setAttribute('role', 'button');
+                image.setAttribute('aria-label', `${image.alt}. Toca para ampliar`);
+                image.addEventListener('click', () => window.openClassImageLightbox(image));
+                image.addEventListener('keydown', event => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    window.openClassImageLightbox(image);
+                });
+                image.onerror = () => {
+                    const status = document.createElement('p');
+                    status.className = 'board-listening-visual-status';
+                    status.textContent = 'No se pudo cargar la imagen guardada.';
+                    image.replaceWith(status);
+                };
+                image.src = imageSource;
+                concepts.appendChild(image);
+            } else {
+                const status = document.createElement('p');
+                status.className = 'board-listening-visual-status';
+                status.textContent = 'No se pudo cargar la imagen guardada.';
+                concepts.appendChild(status);
+            }
+            boardListeningImageIndex = visual.sectionStart;
+            updateBoardListeningVisualNotice();
         }
 
         async function playBoardListeningVisualBlock(blockIndex, visual) {
@@ -30712,7 +30874,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (boardListeningBlockIndex !== classIndex) {
                 const concepts = document.getElementById('board-listening-concepts');
                 if (concepts) {
-                    clearBoardListeningVisualImage();
+                    const sectionStart = getBoardListeningSectionStart(classIndex);
+                    if (boardListeningImageIndex !== sectionStart) {
+                        boardListeningVisualPlaybackGeneration++;
+                        clearBoardListeningVisualImage();
+                    }
                     concepts.querySelectorAll('.board-listening-response-title, .board-listening-response')
                         .forEach(response => response.remove());
                     concepts.querySelectorAll('.board-listening-item').forEach(item => item.classList.add('is-fading'));
@@ -30742,6 +30908,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     newTitle.textContent = title;
                     document.getElementById('board-listening-concepts')?.prepend(newTitle);
                 }
+                const savedVisual = getBoardListeningSavedVisual(classIndex);
+                if (savedVisual) renderBoardListeningSavedVisual(classIndex, savedVisual);
                 syncBoardListeningAvatar();
             }
 
@@ -31273,7 +31441,12 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 window.setTimeout(() => {
                     const frame = document.querySelector('.board-frame');
                     const phase = getActiveLesson()?.activePhase || 1;
-                    if (options.onBoundary && frame?.classList.contains('board-listening-mode') &&
+                    if (options.onBoundary && phase === 1 &&
+                        classIndex >= classBlocks.length &&
+                        classResearchSpeechIndex >= classResearchBlocks.length &&
+                        !classPlaying) {
+                        clearBoardListeningPanel();
+                    } else if (options.onBoundary && frame?.classList.contains('board-listening-mode') &&
                         (phase > 2 || (phase === 2 && classIndex >= classBlocks.length))) {
                         toggleBoardListeningMode(false);
                     } else if (options.onBoundary && classPlaying) {
@@ -44244,6 +44417,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
         }
 
         const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema. Cada ANCLA debe ser exactamente un concepto destacado en negritas en el párrafo que explica la respuesta, no una mención previa. La introducción, los objetivos, los títulos, los avances y las menciones de temas que se explicarán después no son contenido enseñado y no deben servir de ancla ni llevar negritas para preguntas. Ubica cada pregunta después del párrafo que explica su respuesta; el sistema puede preguntarla al terminar de explicar ese párrafo. Cada pregunta debe poder responderse con la información ya presentada hasta ese punto; usa en CORRECTA el vocabulario de la explicación, de modo que aparezca ahí la respuesta o al menos dos palabras clave distintivas de ella (una si es una respuesta de un solo concepto). No anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por concepto y subtema para que el sistema pueda aprovechar el banco sin repetir.';
+        const PHASE1_BOLD_PROMPT_INSTRUCTIONS = 'Resalta en **negritas** todos los conceptos, definiciones, reglas y términos importantes que expliques o desgloses en la clase; usa términos concretos, no párrafos completos. Este resaltado facilita identificar lo enseñado y seguirlo en el Modo escucha.';
 
         function buildStrictPhasePrompt(phase) {
             const course = getActiveCourse();
@@ -44274,7 +44448,7 @@ UBICACIÓN: ${hierarchy.unit?.name || 'Unidad sin título'} / ${hierarchy.subuni
 CLASE ANTERIOR: ${previous ? previous.title : 'ninguna'}. CLASE SIGUIENTE: ${next ? next.title : 'ninguna'}.
 PROFESOR: ${teacher.name}, ${teacher.role}. Escribe el guion que este profesor impartirá en el pizarrón.${teacherTeachingStylePromptContext(course)}
 REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedida, introducción ni cercas de código externas. Usa encabezados Markdown con ## cuando la fase los requiera, fórmulas LaTeX válidas y cerradas ($...$ o $$...$$), y conserva exactamente los bloques ocultos o delimitadores que se soliciten para cada fase. Usa LaTeX estándar con $ y $$ sin escapar el acento circunflejo (escribe ^\\circ, nunca \\^\\circ), tablas Markdown con | y no envuelvas la respuesta en bloques de código. Mantén continuidad, no repitas ni adelantes temas. Usa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén una redacción natural sin marcas de género (por ejemplo, "imagina que..." u "observa...").`;
-            const common = `\n${context}\n${phase === 1 ? DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS : ''}`;
+            const common = `\n${context}\n${phase === 1 ? `${PHASE1_BOLD_PROMPT_INSTRUCTIONS}\n${DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS}` : ''}`;
             if (phase === 1) {
                 const deepDiveInstruction = bibliography.length
                     ? 'Al terminar la explicación agrega una sección breve titulada exactamente "## Para profundizar y seguir investigando", antes del bloque oculto, con 1 a 3 recomendaciones concretas de libros, capítulos generales o temas de la bibliografía guardada que el estudiante pueda buscar en la Biblioteca. No inventes páginas exactas ni enlaces. Agrega también 1 o 2 videos educativos de YouTube que refuercen el tema, en líneas de texto plano con este formato: Video recomendado: [Título descriptivo] | [URL de YouTube o frase de búsqueda recomendada].'
@@ -44644,27 +44818,6 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             saveNotebookToBrowser(true);
         }
 
-        function findFallbackDynamicQuestion(taughtText) {
-            const recent = String(taughtText || '');
-            const matches = [...recent.matchAll(/\*\*([^*]{3,48})\*\*/g)];
-            const candidate = matches.map(match => match[1].replace(/[:.]+$/, '').trim()).filter(Boolean).pop();
-            if (!candidate || !dynamicNormalizePlain(taughtText).includes(dynamicNormalizePlain(candidate))) return null;
-            const paragraph = recent.split(/\n+/).filter(Boolean).slice(-2).join(' ');
-            const keywords = [...new Set(dynamicNormalizePlain(paragraph).split(' ').filter(word => word.length > 4 && ![dynamicNormalizePlain(candidate)].includes(word)))].slice(0, 5);
-            return {
-                id: `local_${dynamicNormalizePlain(candidate)}`,
-                anchor: candidate,
-                type: 'respuesta_corta',
-                question: `{Nombre}, ¿qué idea principal recuerdas sobre ${candidate}?`,
-                options: [],
-                correct: candidate,
-                keywords: [candidate, ...keywords],
-                hint: `Busca la explicación de ${candidate} que acabamos de revisar.`,
-                feedbackOk: `¡Bien explicado, {Nombre}!`,
-                feedbackRetry: `Repasemos ${candidate}, {Nombre}; vuelve a mirar la idea principal que acabamos de explicar.`
-            };
-        }
-
         function dynamicQuestionAnswerEvidence(question) {
             const answer = String(question?.correct || '').trim();
             const options = Array.isArray(question?.options) ? question.options : [];
@@ -44680,6 +44833,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                     if (correctOption) {
                         return String(correctOption).replace(/^[A-E]\s*[\)\.\:\-]\s*/i, '').trim();
                     }
+                    return '';
                 }
             }
             return answer.replace(/^[A-E]\s*[\)\.\:\-]\s*/i, '').trim();
@@ -44714,25 +44868,33 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 'ha', 'han', 'hasta', 'hay', 'la', 'las', 'le', 'les', 'lo', 'los', 'mas',
                 'muy', 'ni', 'no', 'o', 'para', 'pero', 'por', 'que', 'se', 'ser', 'si',
                 'sin', 'sobre', 'son', 'su', 'sus', 'tambien', 'un', 'una', 'unas', 'uno',
-                'unos', 'y', 'busca', 'buscan', 'buscar', 'puede', 'pueden'
+                'unos', 'y', 'busca', 'buscan', 'buscar', 'puede', 'pueden', 'debe', 'deben',
+                'nunca', 'jamas', 'cual', 'cuales', 'cuanto', 'cuanta', 'cuantos', 'cuantas',
+                'quien', 'quienes', 'que', 'donde', 'cuando', 'como', 'por que', 'explica',
+                'describe', 'indica', 'menciona', 'identifica', 'senala', 'elige', 'selecciona',
+                'correcta', 'correcto', 'opcion', 'respuesta'
             ]);
             const anchorWords = new Set(dynamicNormalizePlain(question.anchor).split(' '));
             const contentWords = value => dynamicNormalizePlain(value)
                 .split(' ')
                 .filter(word => word.length > 2 && !stopWords.has(word) && !anchorWords.has(word));
             const answerWords = [...new Set(contentWords(answerEvidence))];
+            const answerWordSet = new Set(dynamicNormalizePlain(answerEvidence).split(' '));
+            const questionWords = [...new Set(contentWords(question.question)
+                .filter(word => !answerWordSet.has(word)))];
+            const matchesWord = (word, words) => words.some(candidate =>
+                candidate === word ||
+                (Math.min(candidate.length, word.length) >= 6 && candidate.slice(0, 6) === word.slice(0, 6))
+            );
             return paragraphs.some(paragraph => {
                 if (dynamicContainsWholePhrase(paragraph, answerEvidence)) return true;
                 if (!answerWords.length) return false;
-                const paragraphWords = new Set(dynamicNormalizePlain(paragraph).split(' '));
-                const matchedCount = new Set(answerWords.filter(word =>
-                    [...paragraphWords].some(paragraphWord =>
-                        paragraphWord === word ||
-                        (Math.min(paragraphWord.length, word.length) >= 6 &&
-                            paragraphWord.slice(0, 6) === word.slice(0, 6))
-                    )
-                )).size;
-                return matchedCount >= Math.min(2, answerWords.length);
+                const paragraphWords = dynamicNormalizePlain(paragraph).split(' ');
+                const matchedAnswers = answerWords.filter(word => matchesWord(word, paragraphWords)).length;
+                const enoughAnswerEvidence = matchedAnswers >= Math.min(2, answerWords.length);
+                const matchesQuestionCue = !questionWords.length ||
+                    questionWords.some(word => matchesWord(word, paragraphWords));
+                return enoughAnswerEvidence && matchesQuestionCue;
             });
         }
 
@@ -44783,32 +44945,38 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                     !isImageOnlyBlock(text);
             };
             const taughtParagraphs = sectionBlocks.filter(isTeachingParagraph);
+            const previouslyTaughtParagraphs = classBlocks
+                .slice(sectionStart, classIndex - 1)
+                .filter((block, offset) =>
+                    dynamicSpokenBlocksSource === classBlocks && dynamicSpokenBlocks.has(sectionStart + offset)
+                )
+                .filter(isTeachingParagraph);
             if (!taughtParagraphs.length) return false;
             const paragraphCount = taughtParagraphs.length;
             if (paragraphCount <= dynamicSectionLastEvaluationParagraphCount) return false;
-            const evaluationParagraphs = taughtParagraphs.slice(dynamicSectionLastEvaluationParagraphCount, paragraphCount);
             dynamicSectionLastEvaluationParagraphCount = paragraphCount;
-            const taught = taughtParagraphs.slice(0, paragraphCount).join('\n');
             const bank = Array.isArray(lesson.dynamicBank) && lesson.dynamicBank.length
                 ? lesson.dynamicBank
                 : ((lesson.id === 'l_espacios') ? DYNAMIC_DEMO_BANK : []);
             const eligible = bank.filter(question => {
                 const questionKey = dynamicNormalizePlain(question.question);
-                const answerWasExplained = dynamicQuestionAnswerWasExplained(question, taughtParagraphs);
-                return dynamicContainsWholePhrase(taught, question.anchor) &&
+                const anchorWasPreviouslyExplained = dynamicContainsWholePhrase(
+                    previouslyTaughtParagraphs.join('\n'),
+                    question.anchor
+                );
+                const answerWasExplained = dynamicQuestionAnswerWasExplained(question, previouslyTaughtParagraphs);
+                return anchorWasPreviouslyExplained &&
                     answerWasExplained &&
                     !dynamicAskedIds.has(question.id) &&
                     !dynamicAskedQuestionKeys.has(questionKey);
             });
             const highlightedEligible = eligible.filter(question =>
-                dynamicQuestionHasBoldAnchor(question, taughtParagraphs)
+                dynamicQuestionHasBoldAnchor(question, previouslyTaughtParagraphs)
             );
             const candidates = highlightedEligible.length ? highlightedEligible : eligible;
-            const fallback = candidates.length ? null : findFallbackDynamicQuestion(evaluationParagraphs.join('\n'));
             const question = candidates.length
                 ? candidates[Math.floor(Math.random() * candidates.length)]
-                : (fallback && !dynamicAskedIds.has(fallback.id) &&
-                    !dynamicAskedQuestionKeys.has(dynamicNormalizePlain(fallback.question)) ? fallback : null);
+                : null;
             if (!question) return false;
             if (Math.random() >= chance) return false;
             dynamicAskedIds.add(question.id);
@@ -45045,6 +45213,7 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 updatePlayButtons();
                 updateProgressUI();
                 if (lessonPhase === 1) {
+                    clearBoardListeningPanel();
                     document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
                     showContextualNextAction('⚡ Ir a Fase 2: Síntesis y reto ➔', 'phase2');
                 } else if (lessonPhase === 2) {
@@ -45093,13 +45262,6 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 onEnd: () => {
                     if (!classPlaying || classIndex !== speakingBlockIndex) return;
                     markDynamicBlockSpoken(speakingBlockIndex);
-                    const listeningVisual = document.querySelector('.board-frame.board-listening-mode')
-                        ? getBoardListeningSavedVisual(speakingBlockIndex)
-                        : null;
-                    if (listeningVisual) {
-                        playBoardListeningVisualBlock(speakingBlockIndex, listeningVisual);
-                        return;
-                    }
                     classIndex++;
                     updateBoardListeningVisualNotice();
                     if (maybeTriggerDynamicQuestionAfterBlock()) return;
@@ -48708,8 +48870,10 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
            ========================================================================= */
         window.addEventListener('DOMContentLoaded', () => {
             if (currentUser) {
-                verifyAndLoadCurrentUser();
+                document.getElementById('startup-loading').hidden = false;
+                verifyAndLoadCurrentUser(true);
             } else {
+                document.getElementById('startup-loading').hidden = true;
                 document.getElementById('auth-overlay').hidden = false;
             }
             window.addEventListener('online', () => {
