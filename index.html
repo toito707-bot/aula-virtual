@@ -31786,29 +31786,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function protectMonetaryAmounts(text) {
-            const source = String(text || '').replace(/\$(?:\\\$)(\s*\d+(?:[.,]\d+)*)(?:\$)?/g, (_, amount) =>
-                `@@CURRENCY_DOLLAR_${amount.replace(/\s+/g, '')}@@`);
-            return source.replace(/\$(\d+(?:[.,]\d+)*)(?!\$)(?=$|[^\w])/g, (match, amount, offset, wholeText) => {
-                const afterAmount = wholeText.slice(offset + match.length);
-                if (/^,\s*\d/.test(afterAmount)) return match;
-
-                const closingDelimiter = wholeText.indexOf('$', offset + match.length);
-                if (closingDelimiter >= 0) {
-                    const expressionTail = wholeText.slice(offset + 1, closingDelimiter);
-                    const beforeSentenceEnd = expressionTail.split(/[.!?;\n]/, 1)[0];
-                    const normalizedTail = beforeSentenceEnd.replace(/\\[A-Za-z]+/g, '').trim();
-                    const containsWord = /(?<!\\)\b[A-Za-z]{2,}\b/.test(normalizedTail);
-                    const hasMathSyntax = /[\\{}_^=+*/<>≤≥×÷−]|,\s*\d|,\s*[A-Za-z]\b/.test(normalizedTail);
-                    if (!containsWord && (hasMathSyntax || !normalizedTail || /^[\d.,\s]+$/.test(normalizedTail))) {
-                        return match;
-                    }
-                }
-                return `@@CURRENCY_DOLLAR_${amount}@@`;
-            });
+            return String(text || '').replace(/\$\\\$/g, '@@LITERAL_DOLLAR@@');
         }
 
         function restoreMonetaryAmounts(text) {
-            return String(text || '').replace(/@@CURRENCY_DOLLAR_([^@]+)@@/g, (_, amount) => `$${amount}`);
+            return String(text || '').replace(/@@LITERAL_DOLLAR@@/g, '$\\$');
         }
 
         function protectMonetaryAmountsInContainer(container) {
