@@ -12905,7 +12905,7 @@ body:not(.study-plan-mode) > #study-plan-room {
   position: absolute;
   z-index: 1;
   right: 0;
-  bottom: 80px;
+  bottom: 55px;
   left: 0;
   height: 390px;
   padding: 0 !important;
@@ -19732,8 +19732,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         }
 
         function isStudyPlanFinalized(planId) {
-            return getFinalizedCertificateArchive().some(certificate =>
-                String(certificate.planId) === String(planId) && certificate.finalized === true);
+            return (Array.isArray(notebook.certificates) ? notebook.certificates : []).some(certificate =>
+                String(certificate.planId) === String(planId) && certificate.finalized === true)
+                || getFinalizedCertificateArchive().some(certificate =>
+                    String(certificate.planId) === String(planId) && certificate.finalized === true);
         }
 
         function saveFinalizedCertificate(certificate) {
@@ -23896,7 +23898,9 @@ ${objectiveHtml}
                 createdAt: String(existing?.createdAt || new Date().toISOString()),
                 coursesSnapshot,
                 researchWorksSnapshot,
-                criteriaSummary
+                criteriaSummary,
+                finalized: existing?.finalized === true,
+                finalizedAt: String(existing?.finalizedAt || '')
             };
         }
 
@@ -24074,9 +24078,30 @@ ${objectiveHtml}
             openModal('modal-certificate-viewer');
         }
 
-        function finalizeCurrentCertificate() {
+        async function finalizeCurrentCertificate() {
             const certificate = activeCertificateViewerData;
             if (!certificate || activeCertificateViewerPreview || !saveFinalizedCertificate(certificate)) return;
+            const finalizedAt = new Date().toISOString();
+            const finalizedCertificate = { ...certificate, finalized: true, finalizedAt };
+            const certificateIndex = notebook.certificates.findIndex(item =>
+                item.id === certificate.id || item.planId === certificate.planId);
+            if (certificateIndex >= 0) {
+                notebook.certificates[certificateIndex] = finalizedCertificate;
+            } else {
+                notebook.certificates.unshift(finalizedCertificate);
+            }
+            activeCertificateViewerData = finalizedCertificate;
+            const notebookSaved = saveNotebookToBrowser(true);
+            let cloudSynced = false;
+            let cloudSyncError = '';
+            if (notebookSaved && currentUser && navigator.onLine && cloudLoaded) {
+                clearTimeout(gistUploadTimeout);
+                try {
+                    cloudSynced = await syncCurrentNotebook();
+                } catch (error) {
+                    cloudSyncError = error.message;
+                }
+            }
             const plan = notebook.studyPlans.find(item => String(item.id) === String(certificate.planId));
             if (plan) {
                 renderStudyPlanRecognitionPanel(plan, getStudyPlanCompletionData(plan));
@@ -24084,7 +24109,17 @@ ${objectiveHtml}
             }
             document.getElementById('certificate-viewer-finalize').hidden = true;
             renderStudentCertificates();
-            alert('Constancia guardada permanentemente. El plan quedó finalizado.');
+            if (cloudSynced) {
+                alert('Constancia guardada y sincronizada. Aparecerá en otros dispositivos al iniciar sesión con la misma cuenta.');
+            } else if (currentUser && cloudSyncError) {
+                alert(`Constancia guardada en este dispositivo, pero no se pudo sincronizar: ${cloudSyncError}`);
+            } else if (currentUser && navigator.onLine && cloudLoaded && !notebookSaved) {
+                alert('Constancia guardada en el archivo local independiente, pero el cuaderno no pudo guardarse para sincronizar.');
+            } else if (currentUser) {
+                alert('Constancia guardada en este dispositivo. Se sincronizará cuando haya conexión y la cuenta esté cargada.');
+            } else {
+                alert('Constancia guardada en este dispositivo. Para verla en otro, inicia sesión con una cuenta sincronizada.');
+            }
         }
 
         function showCertificateViewerSide(side) {
