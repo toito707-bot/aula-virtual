@@ -10697,17 +10697,16 @@
             }
 
             body.printing-study-plan-recognition #study-plan-recognition-print {
-                display: flex !important;
-                width: 279.4mm;
-                height: 215.9mm;
+                display: block !important;
+                width: 100%;
                 min-height: 0;
-                padding: 5mm;
+                padding: 0;
                 box-sizing: border-box;
             }
 
             .study-plan-recognition-sheet {
-                width: 50%;
-                height: 100%;
+                width: 100%;
+                height: 100vh;
                 min-height: 0;
                 padding: 9mm;
                 overflow: hidden;
@@ -10717,9 +10716,14 @@
                 print-color-adjust: exact;
             }
 
+            .certificate-front-sheet {
+                page-break-after: always;
+                break-after: page;
+            }
+
             .certificate-back-sheet {
-                break-before: auto;
-                page-break-before: auto;
+                page-break-before: always;
+                break-before: page;
                 font-size: 8pt;
             }
 
@@ -23899,6 +23903,14 @@ ${objectiveHtml}
             const previewBanner = isPreview
                 ? '<div class="certificate-preview-banner">VISTA PREVIA SIMULADA · SIN REGISTRO OFICIAL</div>'
                 : '';
+            const coursesSnapshot = Array.isArray(certificate.coursesSnapshot)
+                ? certificate.coursesSnapshot : [];
+            const isGeneralExamCertificate = String(certificate.criteriaSummary || '')
+                .includes('Aprobado por examen general de conocimientos');
+            const criteriaSummary = isGeneralExamCertificate
+                ? String(certificate.criteriaSummary || '').replace(/Clases completadas:\s*\d+\s+de\s+\d+\.?/gi, '').trim()
+                : String(certificate.criteriaSummary || 'No se registró un resumen de criterios para esta constancia.');
+            const examsPassed = coursesSnapshot.filter(course => course.passed && course.passedByFinalExam).length;
             const courseRows = (Array.isArray(certificate.coursesSnapshot) ? certificate.coursesSnapshot : [])
                 .map(course => `<tr>
                     <td>${safe(course.periodLabel || `Periodo ${course.period || 1}`)}</td>
@@ -23952,9 +23964,11 @@ ${objectiveHtml}
                 </div>
                 <section class="certificate-criteria">
                     <h3>Criterios de acreditación registrados</h3>
-                    <p>${safe(certificate.criteriaSummary || 'No se registró un resumen de criterios para esta constancia.')}</p>
-                    <p>Total de clases completadas: ${(Array.isArray(certificate.coursesSnapshot) ? certificate.coursesSnapshot : [])
-                        .reduce((sum, course) => sum + (Number(course.classesCompleted) || 0), 0)}.</p>
+                    <p>${safe(criteriaSummary)}</p>
+                    ${isGeneralExamCertificate
+                        ? `<p>Exámenes aprobados: ${examsPassed} de ${coursesSnapshot.length}.</p>`
+                        : `<p>Total de clases completadas: ${coursesSnapshot
+                            .reduce((sum, course) => sum + (Number(course.classesCompleted) || 0), 0)}.</p>`}
                 </section>
                 ${researchHTML}
                 <p class="study-plan-recognition-disclaimer">Registro personal de aprendizaje autodidacta; no equivale a título ni grado académico oficial.</p>
