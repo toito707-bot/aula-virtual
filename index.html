@@ -43136,6 +43136,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 const lessons = (Array.isArray(course.lessons) ? course.lessons : [])
                     .filter(lesson => lesson.pendingSyllabusImport !== true);
                 return [{
+                    item,
                     name: cleanStudyPlanCourseName(item.name),
                     key: normalizeCourseOptionText(cleanStudyPlanCourseName(item.name)),
                     course,
@@ -43171,18 +43172,64 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 throw new Error('No caben todas las clases en el plazo, días y rango general seleccionados. Agrega días, amplía el horario o elige más semanas.');
             }
             const preferences = document.getElementById('schedule-preferences').value.trim() || 'Sin preferencias adicionales.';
-            const subjectDetails = subjects.map(subject =>
-                `- ${subject.name} | profesor exacto: ${subject.teacher} | clases reales: ${subject.lessons.length}\n` +
-                subject.lessons.map((lesson, index) => `  ${index + 1}. ${lesson.title || `Clase ${index + 1}`}`).join('\n')
-            ).join('\n');
+            const student = notebook.studentProfile || {};
+            const dynamismLabels = {
+                off: 'sin pausas sorpresa',
+                low: 'pausas ocasionales',
+                normal: 'ritmo equilibrado',
+                high: 'pausas frecuentes'
+            };
+            const studentContext = [
+                `Nivel educativo: ${student.educationLevel || 'no indicado'}`,
+                `Estilo de estudio preferido: ${student.learningStyle || 'no indicado'}`,
+                `Preferencias para aprender: ${student.learningPreferences || 'no indicadas'}`,
+                `Ritmo y pausas preferidas: ${dynamismLabels[student.dynamismLevel] || 'no indicado'}`
+            ].join('\n');
+            const planContext = [
+                `Conocimientos previos considerados: ${plan.currentKnowledge || 'no indicados'}`,
+                `Nivel educativo del plan: ${[plan.educationLevel, plan.educationLevelDetail].filter(Boolean).join(' — ') || 'no indicado'}`,
+                `Profundidad objetivo: ${plan.targetDepth || 'no indicada'}`,
+                `Uso práctico previsto: ${plan.practicalUse || 'no indicado'}`
+            ].join('\n');
+            const subjectDetails = subjects.map(subject => {
+                const item = subject.item || {};
+                const profile = subject.course.profile || {};
+                const courseContext = [
+                    item.level || subject.course.level
+                        ? `nivel: ${[item.level || subject.course.level, item.levelDetail || subject.course.levelDetail].filter(Boolean).join(' — ')}`
+                        : '',
+                    item.learningStyle || subject.course.learningStyle
+                        ? `enfoque de enseñanza: ${item.learningStyle || subject.course.learningStyle}`
+                        : '',
+                    item.prerequisiteCourseName ? `materia previa del plan: ${item.prerequisiteCourseName}` : '',
+                    item.prerequisites || profile.prerequisites
+                        ? `prerrequisitos: ${item.prerequisites || profile.prerequisites}`
+                        : '',
+                    item.outcomes || profile.outcomes
+                        ? `resultados esperados: ${item.outcomes || profile.outcomes}`
+                        : '',
+                    item.progression || profile.progression
+                        ? `progresión: ${item.progression || profile.progression}`
+                        : '',
+                    item.scope || profile.scope ? `alcance: ${item.scope || profile.scope}` : ''
+                ].filter(Boolean);
+                return `- ${subject.name} | profesor exacto: ${subject.teacher} | clases reales: ${subject.lessons.length}` +
+                    `${courseContext.length ? `\n  Contexto de la materia: ${courseContext.join('; ')}` : ''}\n` +
+                    subject.lessons.map((lesson, index) => `  ${index + 1}. ${lesson.title || `Clase ${index + 1}`}`).join('\n');
+            }).join('\n');
             return `Diseña un horario académico para "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
 Duración de clase: ${duration} minutos. Plazo TOTAL: ${weeks} semanas. Días disponibles: ${days.join(', ')}.
 El rango de ${startTime} a ${endTime} aplica a todos los días seleccionados. Las restricciones adicionales pueden limitar días u horas concretas; interprétalas como indicaciones de disponibilidad y no programes en esos periodos.
 Preferencias/restricciones adicionales: ${preferences}
+CONTEXTO DEL ESTUDIANTE (úsalo únicamente para decidir ritmo, carga y pausas; no incluyas datos de identidad):
+${studentContext}
+CONTEXTO DEL PLAN:
+Objetivo general: ${plan.goalTopic || 'no indicado'}
+${planContext}
 Materias y temario real del periodo:
 ${subjectDetails}
-Decide tú cuántas clases y de qué materias corresponden a cada día y a cada semana, según el orden, la dificultad y la carga del programa y las restricciones del estudiante. No repartas mecánicamente una clase por hora ni intentes llenar toda la ventana; prioriza bloques de clases consecutivas y permite pausas razonables cuando las indicaciones lo pidan o la carga lo justifique. Evita pausas de exactamente 20 minutos. No programes fuera de los días/rango generales ni de las excepciones indicadas.
-Cada clase real debe aparecer exactamente UNA VEZ en todo el periodo de ${weeks} semanas. No repitas clases ni reinicies la secuencia al cambiar de semana. Numera las clases de cada materia progresivamente según el temario y distribúyelas cronológicamente entre las semanas. Usa exactamente los nombres y profesores del programa. No inventes clases, materias, profesores ni aulas.
+Decide cómo distribuir las clases por día y semana considerando el objetivo, los prerrequisitos, la progresión, la dificultad de los temas y el contexto del estudiante. Evita sobrecargar una jornada con demasiadas clases exigentes o de una misma materia; equilibra y alterna materias cuando sea pedagógicamente razonable, sin romper prerrequisitos ni el orden del temario. No repartas mecánicamente una clase por hora ni intentes llenar toda la ventana; prioriza bloques de clases consecutivas y permite pausas razonables según las preferencias y la carga. Evita pausas de exactamente 20 minutos. No programes fuera de los días/rango generales ni de las excepciones indicadas.
+El contexto solo orienta la distribución: incluye todas las materias y todas sus clases reales, cada una exactamente UNA VEZ en todo el periodo de ${weeks} semanas. No omitas, agregues, combines, renombres ni repitas clases. Numera las clases de cada materia progresivamente según el temario y distribúyelas cronológicamente entre las semanas. Usa exactamente los nombres y profesores del programa. No inventes clases, materias, profesores ni aulas.
 Devuelve exclusivamente el formato exacto siguiente, sin Markdown ni texto fuera de las etiquetas. Debe haber una fila por clase real, cada una con su semana:
 [[INICIO_HORARIO]]
 SEMANAS: ${weeks}
