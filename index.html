@@ -43215,7 +43215,13 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 ].filter(Boolean);
                 return `- ${subject.name} | profesor exacto: ${subject.teacher} | clases reales: ${subject.lessons.length}` +
                     `${courseContext.length ? `\n  Contexto de la materia: ${courseContext.join('; ')}` : ''}\n` +
-                    subject.lessons.map((lesson, index) => `  ${index + 1}. ${lesson.title || `Clase ${index + 1}`}`).join('\n');
+                    subject.lessons.map((lesson, index) => {
+                        const hierarchy = getLessonHierarchy(subject.course, lesson);
+                        const classNumber = String(index + 1).padStart(2, '0');
+                        return `  CLASE ${classNumber} | TEMA: ${lesson.title || `Clase ${index + 1}`}\n` +
+                            `    ${formatHierarchyLabel('Unidad', hierarchy.unit)}\n` +
+                            `    ${formatHierarchyLabel('Subunidad', hierarchy.subunit)}`;
+                    }).join('\n');
             }).join('\n');
             return `Diseña un horario académico para "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
 Duración de clase: ${duration} minutos. Plazo TOTAL: ${weeks} semanas. Días disponibles: ${days.join(', ')}.
@@ -43230,6 +43236,7 @@ Materias y temario real del periodo:
 ${subjectDetails}
 Decide cómo distribuir las clases por día y semana considerando el objetivo, los prerrequisitos, la progresión, la dificultad de los temas y el contexto del estudiante. Evita sobrecargar una jornada con demasiadas clases exigentes o de una misma materia; equilibra y alterna materias cuando sea pedagógicamente razonable, sin romper prerrequisitos ni el orden del temario. No repartas mecánicamente una clase por hora ni intentes llenar toda la ventana; prioriza bloques de clases consecutivas y permite pausas razonables según las preferencias y la carga. Evita pausas de exactamente 20 minutos. No programes fuera de los días/rango generales ni de las excepciones indicadas.
 El contexto solo orienta la distribución: incluye todas las materias y todas sus clases reales, cada una exactamente UNA VEZ en todo el periodo de ${weeks} semanas. No omitas, agregues, combines, renombres ni repitas clases. Numera las clases de cada materia progresivamente según el temario y distribúyelas cronológicamente entre las semanas. Usa exactamente los nombres y profesores del programa. No inventes clases, materias, profesores ni aulas.
+En cada materia, el identificador explícito "CLASE NN" es el número exacto que debes devolver en NUMERO_CLASE. No lo derives del formato de lista ni lo reinicies; conserva incluso los números de dos cifras. La unidad y subunidad solo aportan contexto para entender la relación entre temas: no cambies el orden ni inventes jerarquías cuando aparezcan como "sin asignar".
 Devuelve exclusivamente el formato exacto siguiente, sin Markdown ni texto fuera de las etiquetas. Debe haber una fila por clase real, cada una con su semana:
 [[INICIO_HORARIO]]
 SEMANAS: ${weeks}
