@@ -8710,53 +8710,32 @@
         }
 
         .study-schedule-days {
-            display: grid;
-            gap: 5px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
             padding: 9px;
             border: 1px solid #bba98e;
             border-radius: 7px;
             background: #f3eadb;
         }
 
-        .study-schedule-day-row {
-            display: grid;
-            grid-template-columns: minmax(100px, .8fr) repeat(2, minmax(120px, 1fr));
-            align-items: center;
-            gap: 8px;
-            padding: 4px 0;
-        }
-
-        .study-schedule-days .study-schedule-day-choice {
+        .study-schedule-days label {
             display: flex;
             align-items: center;
             gap: 5px;
+            min-height: 30px;
             color: #332719;
             font-size: .75rem;
         }
 
-        .study-schedule-day-row > label:not(.study-schedule-day-choice) {
+        .study-schedule-time-range {
             display: grid;
-            grid-template-columns: auto minmax(0, 1fr);
-            align-items: center;
-            gap: 5px;
-            color: #5b4634;
-            font-size: .72rem;
-        }
-
-        .study-schedule-day-row input:disabled {
-            opacity: .5;
+            grid-template-columns: repeat(2, minmax(120px, 1fr));
+            gap: 8px;
         }
 
         @media (max-width: 560px) {
-            .study-schedule-day-row {
-                grid-template-columns: minmax(75px, .7fr) repeat(2, minmax(100px, 1fr));
-                gap: 5px;
-            }
-
-            .study-schedule-day-row > label:not(.study-schedule-day-choice) {
-                grid-template-columns: 1fr;
-                gap: 2px;
-            }
+            .study-schedule-time-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
         .study-schedule-prompt {
@@ -8784,6 +8763,16 @@
         .study-schedule-heading h4,
         .study-schedule-heading p {
             margin: 3px 0;
+        }
+
+        .study-schedule-week-picker {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 4px 0;
+            color: #5b4634;
+            font-size: .78rem;
+            font-weight: 700;
         }
 
         .study-schedule-week {
@@ -17723,52 +17712,37 @@ body.auditorium-mode>.auditorium-room {
                     </label>
                     <label for="schedule-deadline">Plazo objetivo
                         <select id="schedule-deadline">
-                            <option value="3 días">3 días</option><option value="1 semana" selected>1 semana</option>
-                            <option value="15 días">15 días</option><option value="1 mes">1 mes</option>
+                            <option value="1" selected>1 semana</option>
+                            <option value="2">2 semanas</option>
+                            <option value="3">3 semanas</option>
+                            <option value="4">4 semanas</option>
                         </select>
                     </label>
                     <fieldset class="schedule-wide" style="border:0;padding:0;margin:0;">
-                        <legend style="margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Disponibilidad por día</legend>
+                        <legend style="margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Días disponibles</legend>
                         <div class="study-schedule-days">
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Lunes" onchange="toggleStudyScheduleDayAvailability(this)"> Lunes</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Martes" onchange="toggleStudyScheduleDayAvailability(this)"> Martes</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Miércoles" onchange="toggleStudyScheduleDayAvailability(this)"> Miércoles</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Jueves" onchange="toggleStudyScheduleDayAvailability(this)"> Jueves</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Viernes" onchange="toggleStudyScheduleDayAvailability(this)"> Viernes</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Sábado" onchange="toggleStudyScheduleDayAvailability(this)"> Sábado</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
-                            <div class="study-schedule-day-row">
-                                <label class="study-schedule-day-choice"><input type="checkbox" name="schedule-day" value="Domingo" onchange="toggleStudyScheduleDayAvailability(this)"> Domingo</label>
-                                <label>Desde<input type="time" data-schedule-start value="09:00" disabled></label>
-                                <label>Hasta<input type="time" data-schedule-end value="17:00" disabled></label>
-                            </div>
+                            <label><input type="checkbox" name="schedule-day" value="Lunes"> Lunes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Martes"> Martes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Miércoles"> Miércoles</label>
+                            <label><input type="checkbox" name="schedule-day" value="Jueves"> Jueves</label>
+                            <label><input type="checkbox" name="schedule-day" value="Viernes"> Viernes</label>
+                            <label><input type="checkbox" name="schedule-day" value="Sábado"> Sábado</label>
+                            <label><input type="checkbox" name="schedule-day" value="Domingo"> Domingo</label>
                         </div>
                     </fieldset>
+                    <div>
+                        <span style="display:block;margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Horario general para todos los días</span>
+                        <div class="study-schedule-time-range">
+                            <label for="schedule-start-time">Desde
+                                <input id="schedule-start-time" type="time" value="06:00">
+                            </label>
+                            <label for="schedule-end-time">Hasta
+                                <input id="schedule-end-time" type="time" value="22:00">
+                            </label>
+                        </div>
+                    </div>
                     <label class="schedule-wide" for="schedule-preferences">Preferencias / restricciones
-                        <textarea id="schedule-preferences" placeholder="Materias prioritarias, pausas y restricciones. Las clases se agrupan primero; las pausas respetan la cuadrícula y duran al menos dos bloques."></textarea>
+                        <textarea id="schedule-preferences" placeholder="La IA interpretará aquí restricciones por día, pausas, materias prioritarias y otras preferencias."></textarea>
                     </label>
                     <div class="schedule-wide">
                         <div class="advisor-actions">
@@ -19866,6 +19840,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     period: Math.max(1, Number.parseInt(schedule.period, 10) || 1),
                     periodLabel: typeof schedule.periodLabel === 'string' ? schedule.periodLabel : '',
                     weeks: Math.max(1, Number.parseInt(schedule.weeks, 10) || 1),
+                    scheduleFormatVersion: Number.parseInt(schedule.scheduleFormatVersion, 10) || 0,
                     note: typeof schedule.note === 'string' ? schedule.note : '',
                     availability: (Array.isArray(schedule.availability) ? schedule.availability : [])
                         .filter(window => window && typeof window === 'object' && !Array.isArray(window))
@@ -19878,6 +19853,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                         .filter(block => block && typeof block === 'object')
                         .map(block => ({
                             day: String(block.day || ''),
+                            week: Math.max(1, Number.parseInt(block.week, 10) || 1),
                             start: String(block.start || ''),
                             end: String(block.end || ''),
                             classNumber: Number.isInteger(Number(block.classNumber)) && Number(block.classNumber) > 0
@@ -43141,6 +43117,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
         let activeStudySchedulePlanId = '';
         let studyScheduleEditing = false;
         let activeStudyScheduleRepairUnavailable = false;
+        let activeStudyScheduleWeek = 1;
 
         function getStudySchedulePeriodData(plan, period) {
             const items = (Array.isArray(plan?.courses) ? plan.courses : [])
@@ -43177,55 +43154,44 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 throw new Error('Antes de crear el horario, cada materia del periodo debe estar creada y tener sus clases en el temario.');
             }
             const duration = Number(document.getElementById('schedule-class-duration').value);
-            const deadline = document.getElementById('schedule-deadline').value;
-            const availability = getStudyScheduleAvailabilityFromForm();
+            const weeks = Number(document.getElementById('schedule-deadline').value);
+            const days = Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
+                .map(input => input.value);
+            const startTime = document.getElementById('schedule-start-time').value;
+            const endTime = document.getElementById('schedule-end-time').value;
             if (![15, 20, 30, 45, 60].includes(duration)) throw new Error('Selecciona una duración de clase válida.');
-            if (!availability.length) throw new Error('Selecciona al menos un día disponible.');
-            if (availability.some(window =>
-                studyScheduleTimeToMinutes(window.start) < 0 ||
-                studyScheduleTimeToMinutes(window.end) <= studyScheduleTimeToMinutes(window.start)
-            )) {
-                throw new Error('Cada día seleccionado necesita un rango válido, con la hora de inicio anterior a la hora final.');
-            }
+            if (![1, 2, 3, 4].includes(weeks)) throw new Error('Selecciona un plazo de una a cuatro semanas.');
+            if (!days.length) throw new Error('Selecciona al menos un día disponible.');
+            const startMinute = studyScheduleTimeToMinutes(startTime);
+            const endMinute = studyScheduleTimeToMinutes(endTime);
+            if (startMinute < 0 || endMinute <= startMinute) throw new Error('El rango horario general no es válido.');
             const totalClasses = subjects.reduce((sum, subject) => sum + subject.lessons.length, 0);
-            const totalAvailableSlots = availability.reduce((sum, window) =>
-                sum + Math.max(0, Math.floor((studyScheduleTimeToMinutes(window.end) -
-                    getStudyScheduleFirstGridSlot(studyScheduleTimeToMinutes(window.start), duration)) / duration)), 0);
-            const eachDayHasRoom = availability.every(window =>
-                getStudyScheduleFirstGridSlot(studyScheduleTimeToMinutes(window.start), duration) + duration <=
-                studyScheduleTimeToMinutes(window.end)
-            );
-            if (!eachDayHasRoom || availability.length > totalClasses || totalClasses > totalAvailableSlots) {
-                throw new Error('No caben todas las clases en las ventanas disponibles. Agrega días o amplía el horario de alguno.');
+            const slotsPerDay = Math.floor((endMinute - startMinute) / duration);
+            if (totalClasses > days.length * slotsPerDay * weeks) {
+                throw new Error('No caben todas las clases en el plazo, días y rango general seleccionados. Agrega días, amplía el horario o elige más semanas.');
             }
-            const availabilityText = availability
-                .map(window => `${window.day}: ${window.start}–${window.end}`)
-                .join('; ');
             const preferences = document.getElementById('schedule-preferences').value.trim() || 'Sin preferencias adicionales.';
             const subjectDetails = subjects.map(subject =>
                 `- ${subject.name} | profesor exacto: ${subject.teacher} | clases reales: ${subject.lessons.length}\n` +
                 subject.lessons.map((lesson, index) => `  ${index + 1}. ${lesson.title || `Clase ${index + 1}`}`).join('\n')
             ).join('\n');
-            return `            Diseña un horario académico realista para el plan "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
-Duración estimada por clase: ${duration} minutos.
-Plazo objetivo: ${deadline}. Ventanas disponibles por día: ${availabilityText}.
-Preferencias/restricciones: ${preferences}
-Materias y clases reales de este periodo; no inventes ni omitas clases, materias o profesores:
+            return `Diseña un horario académico para "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
+Duración de clase: ${duration} minutos. Plazo TOTAL: ${weeks} semanas. Días disponibles: ${days.join(', ')}.
+El rango de ${startTime} a ${endTime} aplica a todos los días seleccionados. Las restricciones adicionales pueden limitar días u horas concretas; interprétalas como indicaciones de disponibilidad y no programes en esos periodos.
+Preferencias/restricciones adicionales: ${preferences}
+Materias y temario real del periodo:
 ${subjectDetails}
-Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas una clase en días distintos; la misma cuadrícula semanal se repite según el plazo indicado. Debe haber exactamente ${subjects.reduce((sum, subject) => sum + subject.lessons.length, 0)} bloques.
-Tú decides, según los temas, la dificultad y la carga real de las materias, cuántas clases conviene programar por día. No uses una cuota fija ni limites los grupos a un número predeterminado de clases.
-Distribuye cada materia a lo largo de varios días disponibles cuando tenga más de una clase; no pongas todas sus clases en un solo día si hay varios días disponibles. Mantén estrictamente el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Organiza las materias en bloques consecutivos cuando ayude a seguir cada tema.
-Usa EXCLUSIVAMENTE los días seleccionados y sus ventanas indicadas; no programes fuera de ellas. Programa al menos una clase en CADA día seleccionado. Decide cuántas clases poner cada día según el temario, la dificultad, la carga de las materias y las horas libres reales; no repartas una clase por hora ni intentes llenar toda la ventana.
-En cada día, inicia en el primer espacio de la cuadrícula global de ${duration} minutos anclada a las 00:00 que caiga dentro de la ventana disponible. Por ejemplo, con clases de 20 min solo puedes empezar a :00, :20 o :40; si la ventana empieza a las 14:30, la primera clase empieza a las 14:40. Prefiere agrupar las clases consecutivamente en uno o más bloques, sin pausas innecesarias. Si las preferencias lo piden o la carga larga del día lo justifica, puedes dejar una pausa de al menos dos bloques de clase y alineada a la cuadrícula; no dejes una pausa de una sola clase (por ejemplo, 20 minutos si cada clase dura 20). Cada clase dura exactamente ${duration} minutos, no debe traslaparse y debe terminar dentro de la ventana de ese día. Respeta las restricciones personales antes que cualquier preferencia general. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
-Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Cada número debe corresponder a la posición de esa clase en el programa, sin alterar su secuencia. En las filas muestra solo el número de clase, la materia y el profesor; no agregues el tema o título de la clase. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
+Decide tú cuántas clases y de qué materias corresponden a cada día y a cada semana, según el orden, la dificultad y la carga del programa y las restricciones del estudiante. No repartas mecánicamente una clase por hora ni intentes llenar toda la ventana; prioriza bloques de clases consecutivas y permite pausas razonables cuando las indicaciones lo pidan o la carga lo justifique. Evita pausas de exactamente 20 minutos. No programes fuera de los días/rango generales ni de las excepciones indicadas.
+Cada clase real debe aparecer exactamente UNA VEZ en todo el periodo de ${weeks} semanas. No repitas clases ni reinicies la secuencia al cambiar de semana. Numera las clases de cada materia progresivamente según el temario y distribúyelas cronológicamente entre las semanas. Usa exactamente los nombres y profesores del programa. No inventes clases, materias, profesores ni aulas.
+Devuelve exclusivamente el formato exacto siguiente, sin Markdown ni texto fuera de las etiquetas. Debe haber una fila por clase real, cada una con su semana:
 [[INICIO_HORARIO]]
-SEMANAS: <número entero>
-NOTA: <resumen breve de la estrategia o cómo repetirlo>
+SEMANAS: ${weeks}
+NOTA: <resumen de cómo se distribuyen las clases entre días y semanas>
 [[BLOQUES]]
-DIA | HORA_INICIO | HORA_FIN | NUMERO_CLASE | MATERIA | PROFESOR
+DIA | SEMANA | HORA_INICIO | HORA_FIN | NUMERO_CLASE | MATERIA | PROFESOR
 ...
 [[FIN_HORARIO]]
-Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva exactamente el nombre de materia y profesor, y respeta la lista de clases.`;
+Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–${endTime}; SEMANA debe ser un entero de 1 a ${weeks}.`;
         }
 
         function loadStudyScheduleSettings(schedule) {
@@ -43233,18 +43199,25 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             document.getElementById('schedule-class-duration').value = String(
                 [15, 20, 30, 45, 60].includes(savedDuration) ? savedDuration : 20
             );
-            document.getElementById('schedule-deadline').value = schedule?.deadline || '1 semana';
+            const savedWeeks = Number(schedule?.weeks);
+            document.getElementById('schedule-deadline').value = String([1, 2, 3, 4].includes(savedWeeks) ? savedWeeks : 1);
             document.getElementById('schedule-preferences').value = schedule?.preferences || '';
-            const availability = getSavedStudyScheduleAvailability(schedule);
-            document.querySelectorAll('.study-schedule-day-row').forEach(row => {
-                const dayInput = row.querySelector('input[name="schedule-day"]');
-                const saved = availability.find(window =>
-                    normalizeStudyScheduleDay(window.day) === normalizeStudyScheduleDay(dayInput.value)
+            const blockStarts = (schedule?.blocks || []).map(block => block.start).filter(Boolean).sort();
+            const blockEnds = (schedule?.blocks || []).map(block => block.end).filter(Boolean).sort();
+            const availability = Array.isArray(schedule?.availability) ? schedule.availability : [];
+            const availabilityStarts = availability.map(window => window.start).filter(Boolean).sort();
+            const availabilityEnds = availability.map(window => window.end).filter(Boolean).sort();
+            document.getElementById('schedule-start-time').value =
+                schedule?.startTime || availabilityStarts[0] || blockStarts[0] || '06:00';
+            document.getElementById('schedule-end-time').value =
+                schedule?.endTime || availabilityEnds[availabilityEnds.length - 1] || blockEnds[blockEnds.length - 1] || '22:00';
+            const savedDays = Array.isArray(schedule?.availableDays)
+                ? schedule.availableDays
+                : [...new Set((schedule?.blocks || []).map(block => block.day))];
+            document.querySelectorAll('input[name="schedule-day"]').forEach(input => {
+                input.checked = savedDays.some(day =>
+                    normalizeStudyScheduleDay(day) === normalizeStudyScheduleDay(input.value)
                 );
-                dayInput.checked = Boolean(saved);
-                row.querySelector('[data-schedule-start]').value = saved?.start || schedule?.startTime || '09:00';
-                row.querySelector('[data-schedule-end]').value = saved?.end || schedule?.endTime || '17:00';
-                toggleStudyScheduleDayAvailability(dayInput);
             });
         }
 
@@ -43268,100 +43241,45 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             return Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
         }
 
-        function getStudyScheduleFirstGridSlot(startMinute, duration) {
-            return Math.ceil(startMinute / duration) * duration;
-        }
-
-        function getStudyScheduleAvailabilityFromForm() {
-            return Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
-                .map(input => {
-                    const row = input.closest('.study-schedule-day-row');
-                    return {
-                        day: input.value,
-                        start: row.querySelector('[data-schedule-start]').value,
-                        end: row.querySelector('[data-schedule-end]').value
-                    };
-                });
-        }
-
-        function getSavedStudyScheduleAvailability(schedule) {
-            if (!schedule) return [];
-            const days = Array.isArray(schedule.availableDays)
-                ? schedule.availableDays.map(normalizeStudyScheduleDay).filter(Boolean)
-                : [...new Set((schedule.blocks || []).map(block => normalizeStudyScheduleDay(block.day)).filter(Boolean))];
-            const saved = Array.isArray(schedule.availability) ? schedule.availability : [];
-            return days.map(day => {
-                const entry = saved.find(window => normalizeStudyScheduleDay(window.day) === day);
-                return {
-                    day,
-                    start: entry?.start || schedule.startTime || '09:00',
-                    end: entry?.end || schedule.endTime || '17:00'
-                };
-            });
-        }
-
-        function toggleStudyScheduleDayAvailability(input) {
-            const row = input.closest('.study-schedule-day-row');
-            row.querySelectorAll('[data-schedule-start], [data-schedule-end]').forEach(timeInput => {
-                timeInput.disabled = !input.checked;
-            });
-        }
-
         function studyScheduleNeedsRepair(schedule, plan, period) {
             const subjects = getStudyScheduleSubjects(plan, period);
             if (!subjects.length || subjects.some(subject => !subject.lessons.length)) return false;
-            if ([
-                'Una sesión por clase real, agrupada en franjas consecutivas. El mismo ritmo semanal se repite durante el plazo.',
-                'Clases repartidas por toda la semana en grupos consecutivos de hasta 3; descanso de 10 min al cambiar de materia. La semana se repite según el plazo.'
-            ].includes(schedule.note)) {
-                return true;
-            }
+            if (schedule.scheduleFormatVersion !== 2) return true;
+            const weeks = Number(schedule.weeks);
+            if (![1, 2, 3, 4].includes(weeks)) return true;
             const expectedByKey = new Map(subjects.map(subject => [subject.key, subject]));
             const totalClasses = subjects.reduce((sum, subject) => sum + subject.lessons.length, 0);
             if ((schedule.blocks || []).length !== totalClasses) return true;
             const counts = new Map();
-            const dayBlocks = new Map();
-            const subjectDays = new Map();
+            const blocksByWeekDay = new Map();
+            const weeksWithClasses = new Set();
+            const selectedDays = new Set((Array.isArray(schedule.availableDays) ? schedule.availableDays : [])
+                .map(normalizeStudyScheduleDay).filter(Boolean));
             const duration = Number(schedule.classDuration) || 20;
             if (![15, 20, 30, 45, 60].includes(duration)) return true;
-            const availability = getSavedStudyScheduleAvailability(schedule);
-            if (!availability.length || availability.some(window =>
-                studyScheduleTimeToMinutes(window.start) < 0 ||
-                studyScheduleTimeToMinutes(window.end) <= studyScheduleTimeToMinutes(window.start)
-            )) return true;
-            const availabilityByDay = new Map(availability.map(window => [
-                normalizeStudyScheduleDay(window.day),
-                {
-                    ...window,
-                    startMinute: studyScheduleTimeToMinutes(window.start),
-                    endMinute: studyScheduleTimeToMinutes(window.end),
-                    firstSlotMinute: getStudyScheduleFirstGridSlot(
-                        studyScheduleTimeToMinutes(window.start),
-                        duration
-                    )
-                }
-            ]));
+            const startRange = studyScheduleTimeToMinutes(schedule.startTime);
+            const endRange = studyScheduleTimeToMinutes(schedule.endTime);
+            if (startRange < 0 || endRange <= startRange || !selectedDays.size) return true;
             for (const block of schedule.blocks || []) {
                 const subject = expectedByKey.get(normalizeCourseOptionText(block.subject));
                 const day = normalizeStudyScheduleDay(block.day);
+                const week = Number(block.week);
                 const start = studyScheduleTimeToMinutes(block.start);
                 const end = studyScheduleTimeToMinutes(block.end);
-                const dayAvailability = availabilityByDay.get(day);
-                if (!subject || !day || !dayAvailability ||
+                if (!subject || !selectedDays.has(day) || !Number.isInteger(week) || week < 1 || week > weeks ||
                     normalizeCourseOptionText(block.teacher) !== normalizeCourseOptionText(subject.teacher) ||
                     !Number.isInteger(block.classNumber) || block.classNumber < 1 ||
                     block.classNumber > subject.lessons.length ||
-                    end - start !== duration || start < dayAvailability.firstSlotMinute ||
-                    end > dayAvailability.endMinute || start < 0 || end < 0 ||
-                    start % duration !== 0) return true;
+                    end - start !== duration || start < startRange || end > endRange ||
+                    start < 0 || end < 0) return true;
                 const seen = counts.get(subject.key) || new Set();
                 if (seen.has(block.classNumber)) return true;
                 seen.add(block.classNumber);
                 counts.set(subject.key, seen);
-                if (!subjectDays.has(subject.key)) subjectDays.set(subject.key, new Set());
-                subjectDays.get(subject.key).add(day);
-                if (!dayBlocks.has(day)) dayBlocks.set(day, []);
-                dayBlocks.get(day).push({ start, end, subject: subject.key });
+                weeksWithClasses.add(week);
+                const groupKey = `${week}|${day}`;
+                if (!blocksByWeekDay.has(groupKey)) blocksByWeekDay.set(groupKey, []);
+                blocksByWeekDay.get(groupKey).push({ start, end });
             }
             for (const subject of subjects) {
                 const seen = counts.get(subject.key);
@@ -43370,19 +43288,19 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                     if (!seen.has(classNumber)) return true;
                 }
             }
-            for (const [day, blocks] of dayBlocks) {
+            if (weeksWithClasses.size !== weeks) return true;
+            for (const blocks of blocksByWeekDay.values()) {
                 blocks.sort((a, b) => a.start - b.start);
-                if (blocks[0].start !== availabilityByDay.get(day).firstSlotMinute) return true;
                 for (let index = 1; index < blocks.length; index++) {
                     const gap = blocks[index].start - blocks[index - 1].end;
-                    if (gap < 0 || (gap > 0 &&
-                        (gap < duration * 2 || gap % duration !== 0))) return true;
+                    if (gap < 0 || gap === 20) return true;
                 }
             }
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
                 .map((day, index) => [day, index]));
             const nextClassBySubject = new Map();
             for (const block of [...schedule.blocks].sort((a, b) =>
+                a.week - b.week ||
                 weekdayOrder.get(normalizeStudyScheduleDay(a.day)) - weekdayOrder.get(normalizeStudyScheduleDay(b.day)) ||
                 a.start.localeCompare(b.start)
             )) {
@@ -43391,18 +43309,12 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                 if (block.classNumber !== expected) return true;
                 nextClassBySubject.set(key, expected);
             }
-            const selectedDays = availability.map(window => normalizeStudyScheduleDay(window.day));
-            if (!selectedDays.length) return true;
-            if (selectedDays.some(day => !dayBlocks.has(day)) ||
-                Array.from(dayBlocks.keys()).some(day => !selectedDays.includes(day))) return true;
-            if (selectedDays.length > 1 && subjects.some(subject =>
-                subject.lessons.length > 1 && (subjectDays.get(subject.key)?.size || 0) < 2
-            )) return true;
             return false;
         }
 
         function changeStudySchedulePeriod() {
             studyScheduleEditing = false;
+            activeStudyScheduleWeek = 1;
             document.getElementById('schedule-prompt-details').hidden = true;
             document.getElementById('schedule-prompt-details').open = false;
             const plan = notebook.studyPlans.find(item => item.id === activeStudySchedulePlanId);
@@ -43436,7 +43348,7 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             if (!studyScheduleNeedsRepair(schedule, plan, period)) return schedule;
             activeStudyScheduleRepairUnavailable = true;
             document.getElementById('schedule-status').textContent =
-                'Este horario no respeta la distribución solicitada o el horario diario fijo. Pulsa «Editar / Regenerar» para repartir las clases entre los días seleccionados, mantener el orden del programa y alinear todos los bloques.';
+                'Este horario no respeta la distribución semanal o el rango horario general. Pulsa «Editar / Regenerar» para repartir las clases una sola vez en el plazo seleccionado y mantener el orden del programa.';
             return schedule;
         }
 
@@ -43446,6 +43358,7 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             activeStudySchedulePlanId = planId;
             studyScheduleEditing = false;
             activeStudyScheduleRepairUnavailable = false;
+            activeStudyScheduleWeek = 1;
             document.getElementById('schedule-status').textContent = '';
             const select = document.getElementById('schedule-period');
             select.replaceChildren();
@@ -43475,13 +43388,16 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             document.getElementById('schedule-print-button').hidden = !schedule || activeStudyScheduleRepairUnavailable;
             document.getElementById('study-schedule-form').hidden = Boolean(schedule) && !studyScheduleEditing;
             if (activeStudyScheduleRepairUnavailable) {
-                output.innerHTML = '<p class="info-box">Este horario anterior no respeta la distribución o el horario diario fijo. Pulsa «Editar / Regenerar» para repartir las clases entre los días seleccionados, conservar el orden del programa y quitar los desfases.</p>';
+                output.innerHTML = '<p class="info-box">Este horario anterior no respeta la distribución semanal o el rango general. Pulsa «Editar / Regenerar» para distribuir las clases una sola vez en el periodo y conservar el orden del programa.</p>';
                 return;
             }
             if (!schedule) {
                 output.innerHTML = '<p class="info-box">Todavía no hay horario para este periodo. Completa los datos y genera uno con IA interna o externa.</p>';
                 return;
             }
+            const weekCount = [1, 2, 3, 4].includes(Number(schedule.weeks)) ? Number(schedule.weeks) : 1;
+            activeStudyScheduleWeek = Math.min(Math.max(1, Number(activeStudyScheduleWeek) || 1), weekCount);
+            const weekBlocks = schedule.blocks.filter(block => Number(block.week) === activeStudyScheduleWeek);
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
                 .map((day, index) => [day, index]));
             const configuredDays = Array.isArray(schedule.availableDays)
@@ -43497,7 +43413,7 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                 colorBySubject.set(subject.key, `hsl(${(index * 137.508) % 360}, 42%, 34%)`);
             });
             const blockGroups = new Map();
-            schedule.blocks.forEach(block => {
+            weekBlocks.forEach(block => {
                 const subject = block.subject;
                 if (!blockGroups.has(subject)) blockGroups.set(subject, []);
                 blockGroups.get(subject).push(block);
@@ -43508,7 +43424,7 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                 blocks.filter(block => block.classNumber > 0 && block.classNumber <= progress.completed)
                     .forEach(block => completedBlockIds.add(block));
             });
-            const timeSlots = Array.from(new Set(schedule.blocks.map(block => `${block.start}|${block.end}`)))
+            const timeSlots = Array.from(new Set(weekBlocks.map(block => `${block.start}|${block.end}`)))
                 .map(slot => {
                     const [start, end] = slot.split('|');
                     return { start, end };
@@ -43518,7 +43434,7 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             const rows = timeSlots.map(({ start, end }) => `<tr>
                 <th class="study-schedule-time">${escapeHtml(start)}–${escapeHtml(end)}</th>
                 ${days.map(day => {
-                    const dayBlocks = schedule.blocks.filter(block =>
+                    const dayBlocks = weekBlocks.filter(block =>
                         normalizeStudyScheduleDay(block.day) === day && block.start === start && block.end === end
                     );
                     const cards = dayBlocks.map(block => {
@@ -43545,7 +43461,7 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                 const progress = getStudyPlanCourseProgress(subject.course);
                 return progress.total > 0 && progress.completed === progress.total;
             });
-            const hours = schedule.blocks.reduce((sum, block) => {
+            const hours = weekBlocks.reduce((sum, block) => {
                 const start = block.start.split(':').map(Number);
                 const end = block.end.split(':').map(Number);
                 return sum + Math.max(0, ((end[0] * 60 + end[1]) - (start[0] * 60 + start[1])) / 60);
@@ -43553,10 +43469,21 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             const label = schedule.periodLabel || getStudyPlanPeriodLabel(plan.structure, period);
             output.innerHTML = `<header class="study-schedule-heading">
                 <h4>${escapeHtml(plan.goalTopic || 'Plan de Estudio')} · ${escapeHtml(label)}</h4>
-                <p>Ritmo semanal · Repetir ${schedule.weeks} ${schedule.weeks === 1 ? 'semana' : 'semanas'}</p>
-                <p>${escapeHtml(schedule.note)} · ${schedule.blocks.length} bloques · ${hours.toFixed(1)} h semanales</p>
+                <label class="study-schedule-week-picker">Semana
+                    <select id="schedule-view-week" onchange="changeStudyScheduleWeek(this.value)">
+                        ${Array.from({ length: weekCount }, (_, index) =>
+                            `<option value="${index + 1}"${index + 1 === activeStudyScheduleWeek ? ' selected' : ''}>${index + 1} de ${weekCount}</option>`
+                        ).join('')}
+                    </select>
+                </label>
+                <p>${escapeHtml(schedule.note)} · ${weekBlocks.length} clases · ${hours.toFixed(1)} h en esta semana</p>
             </header><div class="study-schedule-week">${grid}</div>
             ${allComplete ? '<p class="study-schedule-completion" role="status">✅ Periodo completado según las clases marcadas como vistas.</p>' : ''}`;
+        }
+
+        function changeStudyScheduleWeek(value) {
+            activeStudyScheduleWeek = Number(value) || 1;
+            renderStudySchedule();
         }
 
         function parseStudyScheduleResponse(raw) {
@@ -43570,10 +43497,9 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             if (!weeksMatch || Number(weeksMatch[1]) < 1 || !noteMatch || !blockMatch) {
                 throw new Error('Faltan SEMANAS, NOTA o el bloque [[BLOQUES]], o el número de semanas es inválido.');
             }
-            const deadline = document.getElementById('schedule-deadline').value;
-            const expectedWeeks = deadline === '1 mes' ? 4 : deadline === '15 días' ? 2 : 1;
-            if (Number(weeksMatch[1]) !== expectedWeeks) {
-                throw new Error(`El plazo seleccionado requiere ${expectedWeeks} ${expectedWeeks === 1 ? 'semana' : 'semanas'} en SEMANAS.`);
+            const weeks = Number(document.getElementById('schedule-deadline').value);
+            if (![1, 2, 3, 4].includes(weeks) || Number(weeksMatch[1]) !== weeks) {
+                throw new Error('El número de SEMANAS debe coincidir con el plazo seleccionado (de 1 a 4).');
             }
             const lines = blockMatch[1].split(/\r?\n/).map(line => line.trim()).filter(Boolean)
                 .filter(line => !/^DIA\s*\|/i.test(line) && line !== '...');
@@ -43584,122 +43510,105 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             const period = Number(document.getElementById('schedule-period').value) || 1;
             const expectedSubjects = getStudyScheduleSubjects(plan, period);
             const expectedByKey = new Map(expectedSubjects.map(subject => [subject.key, subject]));
-            const classCountBySubject = new Map();
+            const classNumbersBySubject = new Map();
             const classDuration = Number(document.getElementById('schedule-class-duration').value);
             if (![15, 20, 30, 45, 60].includes(classDuration)) {
                 throw new Error('Selecciona una duración de clase válida antes de validar el horario.');
             }
-            const availability = getStudyScheduleAvailabilityFromForm();
-            const availabilityByDay = new Map(availability.map(window => [
-                normalizeStudyScheduleDay(window.day),
-                {
-                    ...window,
-                    startMinute: studyScheduleTimeToMinutes(window.start),
-                    endMinute: studyScheduleTimeToMinutes(window.end),
-                    firstSlotMinute: getStudyScheduleFirstGridSlot(
-                        studyScheduleTimeToMinutes(window.start),
-                        classDuration
-                    )
-                }
-            ]));
-            if (!availability.length || availability.some(window =>
-                window.startMinute < 0 || window.endMinute <= window.startMinute
-            )) {
-                throw new Error('Cada día seleccionado necesita un rango de disponibilidad válido.');
-            }
-            const allowedDays = new Set(availability.map(window => normalizeStudyScheduleDay(window.day)));
+            const selectedDays = Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
+                .map(input => normalizeStudyScheduleDay(input.value));
+            if (!selectedDays.length) throw new Error('Selecciona al menos un día disponible.');
+            const allowedDays = new Set(selectedDays);
+            const rangeStart = studyScheduleTimeToMinutes(document.getElementById('schedule-start-time').value);
+            const rangeEnd = studyScheduleTimeToMinutes(document.getElementById('schedule-end-time').value);
+            if (rangeStart < 0 || rangeEnd <= rangeStart) throw new Error('El rango horario general no es válido.');
             const toMinutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3));
             const blocks = lines.map((line, index) => {
                 const parts = line.split('|').map(value => value.trim());
-                if (parts.length !== 6 && parts.length !== 7) {
-                    throw new Error(`La línea ${index + 1} debe tener seis columnas (o siete si proviene del formato anterior).`);
+                if (parts.length !== 7) {
+                    throw new Error(`La línea ${index + 1} debe tener siete columnas, incluida SEMANA.`);
                 }
-                const [day, start, end, rawClassNumber, rawSubject, teacher] = parts;
-                const room = parts[6] || '';
+                const [day, rawWeek, start, end, rawClassNumber, rawSubject, teacher] = parts;
                 const expectedSubject = expectedByKey.get(normalizeCourseOptionText(rawSubject));
+                const week = Number(rawWeek);
                 const classNumber = Number(rawClassNumber);
                 const startMinute = timePattern.test(start) ? toMinutes(start) : -1;
                 const endMinute = timePattern.test(end) ? toMinutes(end) : -1;
                 const canonicalDay = normalizeStudyScheduleDay(day);
-                const dayAvailability = availabilityByDay.get(canonicalDay);
                 if (!dayNames.has(day.toLowerCase()) || !canonicalDay || !timePattern.test(start) || !timePattern.test(end) ||
-                    !dayAvailability || endMinute - startMinute !== classDuration ||
-                    startMinute < dayAvailability.firstSlotMinute || endMinute > dayAvailability.endMinute ||
-                    startMinute % classDuration !== 0 ||
-                    !allowedDays.has(canonicalDay) || !Number.isInteger(classNumber) || classNumber < 1 ||
+                    !allowedDays.has(canonicalDay) || !Number.isInteger(week) || week < 1 || week > weeks ||
+                    endMinute - startMinute !== classDuration || startMinute < rangeStart || endMinute > rangeEnd ||
+                    !Number.isInteger(classNumber) || classNumber < 1 ||
                     !expectedSubject || normalizeCourseOptionText(teacher) !== normalizeCourseOptionText(expectedSubject.teacher)) {
                     throw new Error(`La línea ${index + 1} tiene franja, duración, número de clase o datos no válidos.`);
                 }
-                const expectedClassNumber = (classCountBySubject.get(expectedSubject.key) || 0) + 1;
-                if (classNumber !== expectedClassNumber || classNumber > expectedSubject.lessons.length) {
-                    throw new Error(`${expectedSubject.name} debe llevar las clases ${expectedClassNumber} a ${expectedSubject.lessons.length} en orden, una sola vez.`);
+                if (classNumber > expectedSubject.lessons.length) {
+                    throw new Error(`${expectedSubject.name} solo tiene ${expectedSubject.lessons.length} clases en el temario.`);
                 }
-                classCountBySubject.set(expectedSubject.key, expectedClassNumber);
+                const seen = classNumbersBySubject.get(expectedSubject.key) || new Set();
+                if (seen.has(classNumber)) throw new Error(`${expectedSubject.name}, clase ${classNumber}, aparece más de una vez en el periodo.`);
+                seen.add(classNumber);
+                classNumbersBySubject.set(expectedSubject.key, seen);
                 return {
                     day: canonicalDay,
+                    week,
                     start,
                     end,
                     classNumber,
                     subject: expectedSubject.name,
-                    teacher: expectedSubject.teacher,
-                    room
+                    teacher: expectedSubject.teacher
                 };
             });
             expectedSubjects.forEach(subject => {
-                if (classCountBySubject.get(subject.key) !== subject.lessons.length) {
+                const seen = classNumbersBySubject.get(subject.key);
+                if (!seen || seen.size !== subject.lessons.length ||
+                    Array.from({ length: subject.lessons.length }, (_, index) => index + 1).some(classNumber => !seen.has(classNumber))) {
                     throw new Error(`El horario debe incluir exactamente las ${subject.lessons.length} clases reales de ${subject.name}.`);
                 }
             });
-            const blocksByDay = new Map();
-            const subjectDays = new Map();
+            const blocksByWeekDay = new Map();
+            const weeksWithClasses = new Set();
             blocks.forEach(block => {
-                if (!blocksByDay.has(block.day)) blocksByDay.set(block.day, []);
-                blocksByDay.get(block.day).push(block);
-                if (!subjectDays.has(normalizeCourseOptionText(block.subject))) {
-                    subjectDays.set(normalizeCourseOptionText(block.subject), new Set());
-                }
-                subjectDays.get(normalizeCourseOptionText(block.subject)).add(block.day);
+                const key = `${block.week}|${block.day}`;
+                if (!blocksByWeekDay.has(key)) blocksByWeekDay.set(key, []);
+                blocksByWeekDay.get(key).push(block);
+                weeksWithClasses.add(block.week);
             });
-            for (const [day, dayBlocks] of blocksByDay) {
+            if (weeksWithClasses.size !== weeks) {
+                throw new Error('Debe haber clases distribuidas en cada una de las semanas seleccionadas.');
+            }
+            for (const [key, dayBlocks] of blocksByWeekDay) {
+                const [, day] = key.split('|');
                 dayBlocks.sort((a, b) => a.start.localeCompare(b.start));
-                const dayAvailability = availabilityByDay.get(day);
-                if (toMinutes(dayBlocks[0].start) !== dayAvailability.firstSlotMinute) {
-                    throw new Error(`Las clases de ${day} deben comenzar en el primer espacio fijo disponible.`);
-                }
                 for (let index = 1; index < dayBlocks.length; index += 1) {
                     const gap = toMinutes(dayBlocks[index].start) - toMinutes(dayBlocks[index - 1].end);
                     if (gap < 0) throw new Error(`Las clases de ${day} no pueden traslaparse.`);
-                    if (gap > 0 && (gap < classDuration * 2 || gap % classDuration !== 0)) {
-                        throw new Error(`La pausa de ${day} debe durar al menos dos clases y respetar los horarios fijos; no uses un intermedio de una sola clase.`);
+                    if (gap === 20) {
+                        throw new Error(`La pausa entre clases de ${day} no puede ser de 20 minutos.`);
                     }
                 }
             }
-            expectedSubjects.forEach(subject => {
-                const daysForSubject = subjectDays.get(subject.key);
-                if (subject.lessons.length > 1 && allowedDays.size > 1 &&
-                    (!daysForSubject || daysForSubject.size < 2)) {
-                    throw new Error(`Reparte las clases de ${subject.name} entre varios días; no pongas toda la materia en uno solo.`);
-                }
-            });
-            allowedDays.forEach(day => {
-                if (!blocksByDay.has(normalizeStudyScheduleDay(day))) {
-                    throw new Error(`El día seleccionado ${day} debe tener al menos una clase.`);
-                }
-            });
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
                 .map((day, index) => [day, index]));
             const chronologicalCounts = new Map();
             for (const block of [...blocks].sort((a, b) =>
-                weekdayOrder.get(a.day) - weekdayOrder.get(b.day) || a.start.localeCompare(b.start)
+                a.week - b.week ||
+                weekdayOrder.get(a.day) - weekdayOrder.get(b.day) ||
+                a.start.localeCompare(b.start)
             )) {
                 const key = normalizeCourseOptionText(block.subject);
                 const expected = (chronologicalCounts.get(key) || 0) + 1;
                 if (block.classNumber !== expected) {
-                    throw new Error(`${block.subject} debe numerar sus sesiones en el mismo orden cronológico del horario.`);
+                    throw new Error(`${block.subject} debe conservar el orden progresivo de sus clases entre semanas.`);
                 }
                 chronologicalCounts.set(key, expected);
             }
-            return { weeks: Number(weeksMatch[1]), note: noteMatch[1].trim(), blocks };
+            const orderedBlocks = [...blocks].sort((a, b) =>
+                a.week - b.week ||
+                weekdayOrder.get(a.day) - weekdayOrder.get(b.day) ||
+                a.start.localeCompare(b.start)
+            );
+            return { weeks, note: noteMatch[1].trim(), blocks: orderedBlocks };
         }
 
         function saveStudyScheduleResponse(raw) {
@@ -43707,8 +43616,12 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
             if (!plan) throw new Error('El Plan de Estudio ya no está disponible.');
             const period = Number(document.getElementById('schedule-period').value) || 1;
             const data = parseStudyScheduleResponse(raw);
-            const availability = getStudyScheduleAvailabilityFromForm();
+            const availableDays = Array.from(document.querySelectorAll('input[name="schedule-day"]:checked'))
+                .map(input => input.value);
+            const startTime = document.getElementById('schedule-start-time').value;
+            const endTime = document.getElementById('schedule-end-time').value;
             const record = {
+                scheduleFormatVersion: 2,
                 planId: plan.id,
                 period,
                 periodLabel: getStudyPlanPeriodLabel(plan.structure, period),
@@ -43717,10 +43630,9 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                 blocks: data.blocks,
                 classDuration: Number(document.getElementById('schedule-class-duration').value),
                 deadline: document.getElementById('schedule-deadline').value,
-                availableDays: availability.map(window => window.day),
-                availability,
-                startTime: availability[0]?.start || '',
-                endTime: availability[0]?.end || '',
+                availableDays,
+                startTime,
+                endTime,
                 preferences: document.getElementById('schedule-preferences').value.trim(),
                 updatedAt: new Date().toISOString()
             };
@@ -43835,14 +43747,28 @@ Usa únicamente estas ventanas: ${availabilityText}. Usa horas HH:MM, conserva e
                 return;
             }
             const title = `${plan.goalTopic || 'Plan de Estudio'} · ${schedule.periodLabel}`;
-            const template = document.getElementById('study-schedule-output').cloneNode(true);
-            template.querySelectorAll('.study-schedule-completion').forEach(node => node.remove());
-            const rowCount = template.querySelectorAll('.study-schedule-grid tbody tr').length;
+            const output = document.getElementById('study-schedule-output');
+            const previousWeek = activeStudyScheduleWeek;
+            const weekCount = Math.max(1, Number.parseInt(schedule.weeks, 10) || 1);
+            const templates = [];
+            try {
+                for (let week = 1; week <= weekCount; week += 1) {
+                    activeStudyScheduleWeek = week;
+                    renderStudySchedule();
+                    const rendered = output.cloneNode(true);
+                    rendered.querySelectorAll('.study-schedule-completion, .study-schedule-week-picker').forEach(node => node.remove());
+                    templates.push(rendered);
+                }
+            } finally {
+                activeStudyScheduleWeek = previousWeek;
+                renderStudySchedule();
+            }
+            const rowCount = Math.max(1, ...templates.map(template =>
+                template.querySelectorAll('.study-schedule-grid tbody tr').length
+            ));
             const printScale = Math.min(1, 20 / Math.max(20, rowCount));
             const printRowHeight = 165 / Math.max(1, rowCount * printScale);
-            const weekCount = Math.max(1, Number.parseInt(schedule.weeks, 10) || 1);
-            const printWeeks = Array.from({ length: weekCount }, (_, index) => {
-                const rendered = template.cloneNode(true);
+            const printWeeks = templates.map((rendered, index) => {
                 const rhythm = rendered.querySelector('.study-schedule-heading p');
                 if (rhythm) rhythm.textContent = `Semana ${index + 1} de ${weekCount}`;
                 const pageBreak = index < weekCount - 1
