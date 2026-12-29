@@ -22303,7 +22303,21 @@ ${objectiveHtml}
             applyLobbyWallPage();
         }
 
-        function enterStudyPlanRoom(planId, period = 1) {
+        function getStudyPlanEntryPeriod(plan) {
+            const periodCount = getStudyPlanPeriodCount(plan);
+            const planCourses = Array.isArray(plan.courses) ? plan.courses : [];
+            for (let period = 1; period <= periodCount; period++) {
+                const periodItems = planCourses.filter(item => (Number(item.period) || 1) === period);
+                const hasPendingCourse = periodItems.some(item => {
+                    const course = getStudyPlanItemCourse(plan, item);
+                    return !course || !getCourseAcademicStatus(course).passed;
+                });
+                if (hasPendingCourse) return period;
+            }
+            return periodCount;
+        }
+
+        function enterStudyPlanRoom(planId) {
             const plan = notebook.studyPlans.find(item => item.id === planId);
             if (!plan) return;
             activeStudyPlanRoomId = planId;
@@ -22313,7 +22327,7 @@ ${objectiveHtml}
             room?.setAttribute('aria-hidden', 'false');
             room?.focus({ preventScroll: true });
             document.getElementById('subject-lobby')?.setAttribute('aria-hidden', 'true');
-            renderStudyPlanRoom(planId, period);
+            renderStudyPlanRoom(planId, getStudyPlanEntryPeriod(plan));
         }
 
         function exitStudyPlanRoom() {
