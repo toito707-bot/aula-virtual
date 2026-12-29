@@ -43141,7 +43141,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 `- ${subject.name} | profesor exacto: ${subject.teacher} | clases reales: ${subject.lessons.length}\n` +
                 subject.lessons.map((lesson, index) => `  ${index + 1}. ${lesson.title || `Clase ${index + 1}`}`).join('\n')
             ).join('\n');
-            return `Diseña un horario académico realista para el plan "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
+            return `            Diseña un horario académico realista para el plan "${plan.goalTopic}", ${getStudyPlanPeriodLabel(plan.structure, period)}.
 Duración estimada por clase: ${duration} minutos.
 Plazo objetivo: ${deadline}. Días disponibles: ${days.join(', ')}. Rango horario: ${startTime}–${endTime}.
 Preferencias/restricciones: ${preferences}
@@ -43150,8 +43150,8 @@ ${subjectDetails}
 Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas una clase en días distintos; la misma cuadrícula semanal se repite según el plazo indicado. Debe haber exactamente ${subjects.reduce((sum, subject) => sum + subject.lessons.length, 0)} bloques.
 Tú decides, según los temas, la dificultad y la carga real de las materias, cuántas clases conviene programar por día. No uses una cuota fija ni limites los grupos a un número predeterminado de clases.
 Distribuye cada materia a lo largo de varios días disponibles; no pongas todas sus clases en un solo día. Mantén el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Puedes agrupar sesiones consecutivas de una materia cuando tenga sentido y alternar después con otra materia.
-Usa EXCLUSIVAMENTE los días que seleccionó el estudiante y no programes nada en los días no seleccionados. Los días disponibles son opciones permitidas, no una cuota: no es obligatorio ocuparlos todos. Decide qué días usar y cuántas clases poner en cada uno según los temas, la dificultad y el plazo objetivo.
-Cada franja de clase dura exactamente ${duration} minutos. Programa las materias en bloques continuos: cada clase empieza justo cuando termina la anterior, también al cambiar de materia. No insertes descansos intermedios ni huecos dispersos dentro del bloque de estudio; no traslapes clases. Ejemplo para 20 minutos: 07:00–07:20, 07:20–07:40, 07:40–08:00. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
+Usa EXCLUSIVAMENTE los días que seleccionó el estudiante y programa al menos una clase en CADA día seleccionado. No omitas ningún día marcado y no programes nada en los días no seleccionados. Distribuye las clases entre todos los días seleccionados según la carga real, el plazo objetivo y las preferencias.
+Cada franja de clase dura exactamente ${duration} minutos y debe quedar dentro del rango ${startTime}–${endTime}. Ajusta los horarios al rango indicado y a las preferencias/restricciones; puedes dejar intervalos razonables entre clases si la distribución lo requiere, pero evita huecos largos o dispersos sin motivo. No traslapes clases. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
 Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
@@ -43248,9 +43248,8 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             }
             for (const blocks of dayBlocks.values()) {
                 blocks.sort((a, b) => a.start - b.start);
-                for (let index = 0; index < blocks.length; index++) {
-                    const block = blocks[index];
-                    if (index > 0 && block.start !== blocks[index - 1].end) return true;
+                for (let index = 1; index < blocks.length; index++) {
+                    if (blocks[index].start < blocks[index - 1].end) return true;
                 }
             }
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -43269,6 +43268,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 ? schedule.availableDays.map(normalizeStudyScheduleDay).filter(Boolean)
                 : Array.from(dayBlocks.keys());
             if (!selectedDays.length) return true;
+            if (selectedDays.some(day => !dayBlocks.has(day))) return true;
             if (selectedDays.length > 1 && subjects.some(subject =>
                 subject.lessons.length > 1 && (subjectDays.get(subject.key)?.size || 0) < 2
             )) return true;
@@ -43327,8 +43327,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             for (let period = 1; period <= count; period++) {
                 select.add(new Option(getStudyPlanPeriodLabel(plan.structure, period), String(period)));
             }
-            const firstExisting = (notebook.schedules || []).find(schedule => schedule.planId === planId);
-            select.value = String(firstExisting?.period || 1);
+            select.value = String(getStudyPlanEntryPeriod(plan));
             const selectedSchedule = prepareStudySchedulePeriod(plan, Number(select.value));
             loadStudyScheduleSettings(selectedSchedule);
             document.getElementById('schedule-response').value = '';
