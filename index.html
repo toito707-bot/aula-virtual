@@ -45528,12 +45528,41 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             feedbackBox.textContent = feedbackText;
             feedbackBox.style.display = '';
             renderMathSmart(feedbackBox);
-            document.getElementById('btn-dyn-continue').style.display = correct ? 'none' : '';
+            const continueButton = document.getElementById('btn-dyn-continue');
+            let replayButton = document.getElementById('btn-dyn-replay');
+            if (!replayButton) {
+                replayButton = document.createElement('button');
+                replayButton.id = 'btn-dyn-replay';
+                replayButton.className = 'btn btn-amber-outline';
+                replayButton.type = 'button';
+                replayButton.textContent = '↩ Oír explicación de nuevo';
+                replayButton.addEventListener('click', replayDynamicQuestionAnchor);
+                continueButton.parentElement.insertBefore(replayButton, continueButton);
+            }
+            replayButton.style.display = correct ? 'none' : '';
+            continueButton.style.display = correct ? 'none' : '';
             const spokenFeedbackText = feedbackText.replace(/^[✅❌]\s*/, '');
             speakWithTeacher(textToClassSpeech(spokenFeedbackText), {
                 pointToBoard: false,
                 onEnd: correct ? resumeAfterDynamicQuestion : undefined
             });
+        }
+
+        function replayDynamicQuestionAnchor() {
+            const anchor = dynamicNormalizePlain(currentDynamicQuestion?.anchor || '');
+            const blockIndex = classBlocks.findIndex(block =>
+                dynamicNormalizePlain(String(block || '').replace(/\*\*/g, '')).includes(anchor)
+            );
+            if (!anchor || blockIndex < 0) return;
+            cancelCurrentSpeech();
+            document.getElementById('dynamic-question-drawer').classList.remove('open');
+            currentDynamicQuestion = null;
+            dynamicResumePending = false;
+            classIndex = blockIndex;
+            classPlaying = true;
+            classIsPaused = false;
+            renderClassBoard(false);
+            playCurrentClassBlock();
         }
 
         function showDynamicHint() {
