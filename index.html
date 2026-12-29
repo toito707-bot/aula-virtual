@@ -44819,7 +44819,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             if (status) status.style.color = copied ? '#6ee7b7' : '#fda4af';
         }
 
-        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema. Cada ANCLA debe ser exactamente un concepto destacado en negritas en el párrafo que explica la respuesta, no una mención previa. La introducción, los objetivos, los títulos, los avances y las menciones de temas que se explicarán después no son contenido enseñado y no deben servir de ancla ni llevar negritas para preguntas. Ubica cada pregunta después del párrafo que explica su respuesta; el sistema puede preguntarla al terminar de explicar ese párrafo. Cada pregunta debe poder responderse con la información ya presentada hasta ese punto; usa en CORRECTA el vocabulario de la explicación, de modo que aparezca ahí la respuesta o al menos dos palabras clave distintivas de ella (una si es una respuesta de un solo concepto). No anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén varias preguntas distintas por concepto y subtema para que el sistema pueda aprovechar el banco sin repetir.';
+        const DYNAMIC_BANK_CADENCE_PROMPT_INSTRUCTIONS = 'El banco dinámico debe proponer preguntas que evalúen solo ideas desarrolladas explícitamente en el mismo subtema. Cada ANCLA debe ser exactamente un concepto destacado en negritas en el párrafo que explica la respuesta, no una mención previa. La introducción, los objetivos, los títulos, los avances y las menciones de temas que se explicarán después no son contenido enseñado y no deben servir de ancla ni llevar negritas para preguntas. Crea 2 o 3 preguntas distintas por subtema principal, priorizando sus párrafos explicativos; no rellenes con duplicados ni con preguntas sobre detalles menores. Ubica cada pregunta después del párrafo que explica su respuesta; el sistema puede preguntarla al terminar de explicar ese párrafo. Cada pregunta debe poder responderse con la información ya presentada hasta ese punto; usa en CORRECTA exactamente el vocabulario de la explicación, de modo que aparezca ahí la respuesta o al menos dos palabras clave distintivas de ella (una si es una respuesta de un solo concepto). Comprueba que cada palabra clave distintiva de CORRECTA esté escrita explícitamente en el párrafo anclado, y que la explicación de RETRO_MAL indique qué parte de ese mismo párrafo revisar. No anticipes fórmulas, reglas, relaciones ni aplicaciones explicadas después. Mantén preguntas suficientes para que el sistema pueda aprovechar el banco sin repetir.';
         const PHASE1_BOLD_PROMPT_INSTRUCTIONS = 'Resalta en **negritas** todos los conceptos, definiciones, reglas y términos importantes que expliques o desgloses en la clase; usa términos concretos, no párrafos completos. Este resaltado facilita identificar lo enseñado y seguirlo en el Modo escucha.';
 
         function buildStrictPhasePrompt(phase) {
@@ -45528,9 +45528,12 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
             feedbackBox.textContent = feedbackText;
             feedbackBox.style.display = '';
             renderMathSmart(feedbackBox);
-            document.getElementById('btn-dyn-continue').style.display = '';
+            document.getElementById('btn-dyn-continue').style.display = correct ? 'none' : '';
             const spokenFeedbackText = feedbackText.replace(/^[✅❌]\s*/, '');
-            speakWithTeacher(textToClassSpeech(spokenFeedbackText), { pointToBoard: false });
+            speakWithTeacher(textToClassSpeech(spokenFeedbackText), {
+                pointToBoard: false,
+                onEnd: correct ? resumeAfterDynamicQuestion : undefined
+            });
         }
 
         function showDynamicHint() {
