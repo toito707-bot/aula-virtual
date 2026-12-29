@@ -17726,7 +17726,7 @@ body.auditorium-mode>.auditorium-room {
                         </div>
                     </div>
                     <label class="schedule-wide" for="schedule-preferences">Preferencias / restricciones
-                        <textarea id="schedule-preferences" placeholder="Descansos, días a evitar, prioridad..."></textarea>
+                        <textarea id="schedule-preferences" placeholder="Materias prioritarias, días a evitar o preferencias... (sin descansos entre clases)"></textarea>
                     </label>
                     <div class="schedule-wide">
                         <div class="advisor-actions">
@@ -43136,6 +43136,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (![15, 20, 30, 45, 60].includes(duration)) throw new Error('Selecciona una duración de clase válida.');
             if (!days.length) throw new Error('Selecciona al menos un día disponible.');
             if (!startTime || !endTime || startTime >= endTime) throw new Error('El rango horario no es válido.');
+            const totalClasses = subjects.reduce((sum, subject) => sum + subject.lessons.length, 0);
+            const availableMinutesPerDay = Number(endTime.slice(0, 2)) * 60 + Number(endTime.slice(3)) -
+                (Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3)));
+            if (days.length > totalClasses || totalClasses * duration > days.length * availableMinutesPerDay) {
+                throw new Error('No caben todas las clases en secuencia continua dentro de los días y el rango elegidos. Agrega días o amplía el rango horario.');
+            }
             const preferences = document.getElementById('schedule-preferences').value.trim() || 'Sin preferencias adicionales.';
             const subjectDetails = subjects.map(subject =>
                 `- ${subject.name} | profesor exacto: ${subject.teacher} | clases reales: ${subject.lessons.length}\n` +
@@ -43149,10 +43155,10 @@ Materias y clases reales de este periodo; no inventes ni omitas clases, materias
 ${subjectDetails}
 Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas una clase en días distintos; la misma cuadrícula semanal se repite según el plazo indicado. Debe haber exactamente ${subjects.reduce((sum, subject) => sum + subject.lessons.length, 0)} bloques.
 Tú decides, según los temas, la dificultad y la carga real de las materias, cuántas clases conviene programar por día. No uses una cuota fija ni limites los grupos a un número predeterminado de clases.
-Distribuye cada materia a lo largo de varios días disponibles; no pongas todas sus clases en un solo día. Mantén el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Puedes agrupar sesiones consecutivas de una materia cuando tenga sentido y alternar después con otra materia.
+Distribuye cada materia a lo largo de varios días disponibles cuando tenga más de una clase; no pongas todas sus clases en un solo día si hay varios días disponibles. Mantén estrictamente el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Organiza las materias en bloques consecutivos cuando ayude a seguir cada tema.
 Usa EXCLUSIVAMENTE los días que seleccionó el estudiante y programa al menos una clase en CADA día seleccionado. No omitas ningún día marcado y no programes nada en los días no seleccionados. Distribuye las clases entre todos los días seleccionados según la carga real, el plazo objetivo y las preferencias.
-Cada franja de clase dura exactamente ${duration} minutos y debe quedar dentro del rango ${startTime}–${endTime}. Ajusta los horarios al rango indicado y a las preferencias/restricciones; puedes dejar intervalos razonables entre clases si la distribución lo requiere, pero evita huecos largos o dispersos sin motivo. No traslapes clases. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
-Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
+Cada franja de clase dura exactamente ${duration} minutos y debe quedar dentro del rango ${startTime}–${endTime}. En cada día, las clases deben ser CONTINUAS: la hora de fin de cada bloque debe ser exactamente la hora de inicio del siguiente. No incluyas descansos, recesos ni huecos, ni siquiera de 20 minutos; tampoco traslapes clases. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
+Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Cada número debe corresponder a la posición de esa clase en el programa, sin alterar su secuencia. En las filas muestra solo el número de clase, la materia y el profesor; no agregues el tema o título de la clase. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
 NOTA: <resumen breve de la estrategia o cómo repetirlo>
@@ -43249,7 +43255,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             for (const blocks of dayBlocks.values()) {
                 blocks.sort((a, b) => a.start - b.start);
                 for (let index = 1; index < blocks.length; index++) {
-                    if (blocks[index].start < blocks[index - 1].end) return true;
+                    if (blocks[index].start !== blocks[index - 1].end) return true;
                 }
             }
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
@@ -43268,7 +43274,8 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 ? schedule.availableDays.map(normalizeStudyScheduleDay).filter(Boolean)
                 : Array.from(dayBlocks.keys());
             if (!selectedDays.length) return true;
-            if (selectedDays.some(day => !dayBlocks.has(day))) return true;
+            if (selectedDays.some(day => !dayBlocks.has(day)) ||
+                Array.from(dayBlocks.keys()).some(day => !selectedDays.includes(day))) return true;
             if (selectedDays.length > 1 && subjects.some(subject =>
                 subject.lessons.length > 1 && (subjectDays.get(subject.key)?.size || 0) < 2
             )) return true;
@@ -43363,14 +43370,12 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 : schedule.blocks.map(block => block.day);
             const days = [...new Set(configuredDays.map(normalizeStudyScheduleDay).filter(Boolean))]
                 .sort((a, b) => weekdayOrder.get(a) - weekdayOrder.get(b));
-            const palette = ['#8b5e3c', '#456b58', '#725b8f', '#a45b46', '#4b7185', '#9a7738', '#80585c'];
-            const entries = getStudySchedulePeriodData(plan, period);
+            const subjects = getStudyScheduleSubjects(plan, period);
             const stateBySubject = new Map();
             const colorBySubject = new Map();
-            entries.forEach(({ item, course }, index) => {
-                const name = cleanStudyPlanCourseName(item.name);
-                stateBySubject.set(name, getStudyPlanCourseProgress(course));
-                colorBySubject.set(name, palette[index % palette.length]);
+            subjects.forEach((subject, index) => {
+                stateBySubject.set(subject.name, getStudyPlanCourseProgress(subject.course));
+                colorBySubject.set(subject.key, `hsl(${(index * 137.508) % 360}, 42%, 34%)`);
             });
             const blockGroups = new Map();
             schedule.blocks.forEach(block => {
@@ -43405,7 +43410,9 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                         </article>`;
                     }).join('');
                     const firstBlock = dayBlocks[0];
-                    const color = firstBlock ? colorBySubject.get(firstBlock.subject) || '#6b5b4b' : '';
+                    const color = firstBlock
+                        ? colorBySubject.get(normalizeCourseOptionText(firstBlock.subject)) || '#6b5b4b'
+                        : '';
                     const cellClasses = [
                         'study-schedule-cell',
                         firstBlock ? 'has-class' : '',
@@ -43415,8 +43422,8 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 }).join('')}
             </tr>`).join('');
             const grid = `<table class="study-schedule-grid" aria-label="Horario semanal"><colgroup><col class="study-schedule-time-column">${days.map(() => '<col>').join('')}</colgroup>${header}<tbody>${rows}</tbody></table>`;
-            const allComplete = entries.length > 0 && entries.every(({ course }) => {
-                const progress = getStudyPlanCourseProgress(course);
+            const allComplete = subjects.length > 0 && subjects.every(subject => {
+                const progress = getStudyPlanCourseProgress(subject.course);
                 return progress.total > 0 && progress.completed === progress.total;
             });
             const hours = schedule.blocks.reduce((sum, block) => {
@@ -43524,6 +43531,11 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 if (subject.lessons.length > 1 && allowedDays.size > 1 &&
                     (!daysForSubject || daysForSubject.size < 2)) {
                     throw new Error(`Reparte las clases de ${subject.name} entre varios días; no pongas toda la materia en uno solo.`);
+                }
+            });
+            allowedDays.forEach(day => {
+                if (!blocksByDay.has(normalizeStudyScheduleDay(day))) {
+                    throw new Error(`El día seleccionado ${day} debe tener al menos una clase.`);
                 }
             });
             const weekdayOrder = new Map(['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
