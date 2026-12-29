@@ -17715,9 +17715,9 @@ body.auditorium-mode>.auditorium-room {
                         </div>
                     </fieldset>
                     <div>
-                        <span style="display:block;margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Rango horario</span>
+                        <span style="display:block;margin-bottom:5px;color:#5b4634;font-size:.8rem;font-weight:700;">Horario diario fijo</span>
                         <div class="study-schedule-time-range">
-                            <label for="schedule-start-time">Desde
+                            <label for="schedule-start-time">Inicio fijo
                                 <input id="schedule-start-time" type="time" value="06:00">
                             </label>
                             <label for="schedule-end-time">Hasta
@@ -43139,8 +43139,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const totalClasses = subjects.reduce((sum, subject) => sum + subject.lessons.length, 0);
             const availableMinutesPerDay = Number(endTime.slice(0, 2)) * 60 + Number(endTime.slice(3)) -
                 (Number(startTime.slice(0, 2)) * 60 + Number(startTime.slice(3)));
-            if (days.length > totalClasses || totalClasses * duration > days.length * availableMinutesPerDay) {
-                throw new Error('No caben todas las clases en secuencia continua dentro de los días y el rango elegidos. Agrega días o amplía el rango horario.');
+            const slotsPerDay = Math.floor(availableMinutesPerDay / duration);
+            if (days.length > totalClasses || totalClasses > days.length * slotsPerDay) {
+                throw new Error('No caben todas las clases en horarios fijos y continuos dentro de los días elegidos. Agrega días o amplía el rango horario.');
             }
             const preferences = document.getElementById('schedule-preferences').value.trim() || 'Sin preferencias adicionales.';
             const subjectDetails = subjects.map(subject =>
@@ -43157,7 +43158,7 @@ Cada clase real debe aparecer exactamente UNA VEZ en toda la semana. No repitas 
 Tú decides, según los temas, la dificultad y la carga real de las materias, cuántas clases conviene programar por día. No uses una cuota fija ni limites los grupos a un número predeterminado de clases.
 Distribuye cada materia a lo largo de varios días disponibles cuando tenga más de una clase; no pongas todas sus clases en un solo día si hay varios días disponibles. Mantén estrictamente el orden del temario: la clase 1 ocurre antes que la 2, y así sucesivamente, aunque continúen en otro día. Organiza las materias en bloques consecutivos cuando ayude a seguir cada tema.
 Usa EXCLUSIVAMENTE los días que seleccionó el estudiante y programa al menos una clase en CADA día seleccionado. No omitas ningún día marcado y no programes nada en los días no seleccionados. Distribuye las clases entre todos los días seleccionados según la carga real, el plazo objetivo y las preferencias.
-Cada franja de clase dura exactamente ${duration} minutos y debe quedar dentro del rango ${startTime}–${endTime}. En cada día, las clases deben ser CONTINUAS: la hora de fin de cada bloque debe ser exactamente la hora de inicio del siguiente. No incluyas descansos, recesos ni huecos, ni siquiera de 20 minutos; tampoco traslapes clases. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
+Cada franja de clase dura exactamente ${duration} minutos. Usa un horario diario fijo: en TODOS los días seleccionados, la primera clase empieza exactamente a las ${startTime}. Alinea todos los bloques a la misma cuadrícula de ${duration} minutos desde esa hora (por ejemplo, con inicio 09:00 y duración 20, solo 09:00, 09:20, 09:40, 10:00...). En cada día, la hora de fin de cada bloque debe ser exactamente la hora de inicio del siguiente. No incluyas descansos, recesos, huecos ni horas de inicio desplazadas; tampoco traslapes clases. El último bloque debe terminar a más tardar a las ${endTime}. Ordena las filas cronológicamente por día de lunes a domingo y luego por hora.
 Asigna los números de clase en orden ascendente según el temario real: la primera sesión de Matemáticas es 1, luego 2, 3, etc.; no saltes del 1 al 15 ni reinicies la numeración en otro día. Cada número debe corresponder a la posición de esa clase en el programa, sin alterar su secuencia. En las filas muestra solo el número de clase, la materia y el profesor; no agregues el tema o título de la clase. Usa exactamente el nombre y profesor indicados. No incluyas salón, aula, laboratorio ni espacios inventados. Calcula semanas para cubrir el plazo (un mes equivale a 4 semanas; 15 días a 2 semanas; una semana o menos a 1 semana). Devuelve exclusivamente este formato exacto, sin Markdown ni texto fuera de las etiquetas. Una fila por cada clase real:
 [[INICIO_HORARIO]]
 SEMANAS: <número entero>
@@ -43226,6 +43227,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             };
             const startRange = toMinutes(startTime);
             const endRange = toMinutes(endTime);
+            if (startRange < 0 || endRange <= startRange) return true;
             for (const block of schedule.blocks || []) {
                 const subject = expectedByKey.get(normalizeCourseOptionText(block.subject));
                 const day = normalizeStudyScheduleDay(block.day);
@@ -43235,7 +43237,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                     !Number.isInteger(block.classNumber) || block.classNumber < 1 ||
                     block.classNumber > subject.lessons.length ||
                     end - start !== duration || start < startRange || end > endRange ||
-                    start < 0 || end < 0) return true;
+                    start < 0 || end < 0 || (start - startRange) % duration !== 0) return true;
                 const seen = counts.get(subject.key) || new Set();
                 if (seen.has(block.classNumber)) return true;
                 seen.add(block.classNumber);
@@ -43254,6 +43256,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             }
             for (const blocks of dayBlocks.values()) {
                 blocks.sort((a, b) => a.start - b.start);
+                if (blocks[0].start !== startRange) return true;
                 for (let index = 1; index < blocks.length; index++) {
                     if (blocks[index].start !== blocks[index - 1].end) return true;
                 }
@@ -43317,7 +43320,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             if (!studyScheduleNeedsRepair(schedule, plan, period)) return schedule;
             activeStudyScheduleRepairUnavailable = true;
             document.getElementById('schedule-status').textContent =
-                'Este horario no cumple la distribución solicitada. Pulsa «Editar / Regenerar» para que la IA decida la carga diaria, distribuya las materias entre los días seleccionados y conserve el orden de las clases.';
+                'Este horario no respeta la distribución solicitada o el horario diario fijo. Pulsa «Editar / Regenerar» para repartir las clases entre los días seleccionados, mantener el orden del programa y alinear todos los bloques.';
             return schedule;
         }
 
@@ -43356,7 +43359,7 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             document.getElementById('schedule-print-button').hidden = !schedule || activeStudyScheduleRepairUnavailable;
             document.getElementById('study-schedule-form').hidden = Boolean(schedule) && !studyScheduleEditing;
             if (activeStudyScheduleRepairUnavailable) {
-                output.innerHTML = '<p class="info-box">Este horario anterior no sigue la distribución solicitada. Pulsa «Editar / Regenerar» para que la IA decida la carga diaria y reparta las materias entre los días seleccionados.</p>';
+                output.innerHTML = '<p class="info-box">Este horario anterior no respeta la distribución o el horario diario fijo. Pulsa «Editar / Regenerar» para repartir las clases entre los días seleccionados, conservar el orden del programa y quitar los desfases.</p>';
                 return;
             }
             if (!schedule) {
@@ -43482,7 +43485,9 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
                 const rangeEndMinute = timePattern.test(rangeEnd) ? toMinutes(rangeEnd) : -1;
                 const canonicalDay = normalizeStudyScheduleDay(day);
                 if (!dayNames.has(day.toLowerCase()) || !canonicalDay || !timePattern.test(start) || !timePattern.test(end) ||
+                    !timePattern.test(rangeStart) || !timePattern.test(rangeEnd) ||
                     endMinute - startMinute !== classDuration || startMinute < rangeStartMinute ||
+                    (startMinute - rangeStartMinute) % classDuration !== 0 ||
                     endMinute > rangeEndMinute ||
                     !allowedDays.has(canonicalDay.toLowerCase()) || !Number.isInteger(classNumber) || classNumber < 1 ||
                     !expectedSubject || normalizeCourseOptionText(teacher) !== normalizeCourseOptionText(expectedSubject.teacher)) {
@@ -43520,6 +43525,9 @@ Usa únicamente estos días: ${days.join(', ')} y no salgas del rango ${startTim
             });
             for (const [day, dayBlocks] of blocksByDay) {
                 dayBlocks.sort((a, b) => a.start.localeCompare(b.start));
+                if (dayBlocks[0].start !== rangeStart) {
+                    throw new Error(`Las clases de ${day} deben comenzar todas a la hora fija ${rangeStart}.`);
+                }
                 if (dayBlocks.some((block, index) =>
                     index > 0 && block.start !== dayBlocks[index - 1].end
                 )) {
