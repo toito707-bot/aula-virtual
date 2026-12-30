@@ -35964,6 +35964,55 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
 
+            const savedChallengeAttempts = Array.isArray(lesson.challengeAttempts)
+                ? lesson.challengeAttempts
+                : [];
+            const savedAttemptPercentages = savedChallengeAttempts
+                .map(attempt => attempt?.percentage)
+                .filter(value => value !== null && value !== undefined && value !== '')
+                .map(Number)
+                .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+            const bestSavedPercentage = savedAttemptPercentages.length
+                ? Math.max(...savedAttemptPercentages)
+                : null;
+            if (bestSavedPercentage !== null) {
+                const bonus = bestSavedPercentage / 100 * 0.1;
+                const badge = document.createElement('p');
+                badge.className = 'phase2-quiz-score';
+                badge.textContent = `🏅 Mejor intento guardado: ${bestSavedPercentage}% (+${bonus.toFixed(2)} décimas al hito)`;
+                root.appendChild(badge);
+            }
+            if (lesson.currentChallengeGraded === true) {
+                const sheet = document.createElement('div');
+                sheet.className = 'phase2-quiz-sheet';
+                const paper = document.createElement('section');
+                paper.className = 'phase2-quiz-paper phase2-quiz-results';
+                const heading = document.createElement('h3');
+                heading.textContent = 'Este reto ya fue calificado';
+                const best = document.createElement('p');
+                best.textContent = bestSavedPercentage === null
+                    ? 'Aún no hay un intento guardado para mostrar.'
+                    : `Mejor intento guardado: ${bestSavedPercentage}% (+${(bestSavedPercentage / 100 * 0.1).toFixed(2)} décimas al hito).`;
+                paper.append(heading, best);
+                if (lesson.lastChallengeResult) {
+                    const last = document.createElement('p');
+                    const lastPercentage = Number(lesson.lastChallengeResult.percentage);
+                    last.textContent = `Último resultado: ${Number.isFinite(lastPercentage) ? `${lastPercentage}%` : 'calificado'}${Number.isFinite(Number(lesson.lastChallengeResult.pointsEarned)) && lesson.lastChallengeResult.total ? ` (${lesson.lastChallengeResult.pointsEarned} de ${lesson.lastChallengeResult.total} puntos)` : ''}.`;
+                    paper.appendChild(last);
+                }
+                const notice = document.createElement('p');
+                notice.textContent = 'Este reto ya fue calificado. Para intentar mejorar tu calificación y tu bono, cambia de reto.';
+                const renew = document.createElement('button');
+                renew.type = 'button';
+                renew.className = 'btn btn-amber-outline';
+                renew.textContent = '🔄 Cambiar Reto';
+                renew.addEventListener('click', openPhase2ChallengeRenewal);
+                paper.append(notice, renew);
+                sheet.appendChild(paper);
+                root.appendChild(sheet);
+                return;
+            }
+
             const validation = validatePhase2ChallengeFormat(lesson.phase2, lesson.answerKey);
             if (!validation.valid) {
                 const sheet = document.createElement('div');
@@ -35984,17 +36033,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
             const questions = parsePhase2Challenge(lesson);
-            const savedChallengeAttempts = Array.isArray(lesson.challengeAttempts)
-                ? lesson.challengeAttempts
-                : [];
-            const savedAttemptPercentages = savedChallengeAttempts
-                .map(attempt => attempt?.percentage)
-                .filter(value => value !== null && value !== undefined && value !== '')
-                .map(Number)
-                .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
-            const bestSavedPercentage = savedAttemptPercentages.length
-                ? Math.max(...savedAttemptPercentages)
-                : null;
             const activeCourse = getActiveCourse();
             const bonusMilestone = getCourseEvaluationPlan(activeCourse).find(item =>
                 item.kind !== 'Final' && (item.unitIds || []).includes(lesson.unitId))
@@ -36145,6 +36183,7 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                 if (!Array.isArray(lesson.challengeAttempts)) lesson.challengeAttempts = [];
                 lesson.challengeAttempts.push(attempt);
                 lesson.lastChallengeResult = attempt;
+                lesson.currentChallengeGraded = true;
                 lesson.lastGrade = `Reto completado: ${pointsEarned.toFixed(2)} de ${questions.length} puntos (${percentage}%).`;
                 const saved = saveNotebookToBrowser(true);
 
@@ -36544,6 +36583,12 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
             const phase2 = String(lesson.phase2 || '');
             const challengeStart = findPhase2ChallengeStart(phase2);
             const stepsTwoAndThree = (challengeStart >= 0 ? phase2.slice(0, challengeStart) : phase2).trim();
+            const previousChallenge = challengeStart >= 0
+                ? phase2.slice(challengeStart).replace(/\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/gi, '').trim()
+                : '';
+            const previousChallengeExcerpt = previousChallenge.length > 2200
+                ? `${previousChallenge.slice(0, 2200).trimEnd()}…`
+                : previousChallenge;
             const phase1Ideas = getLessonContextDigest(lesson) || lesson.phase1 || '';
             const classDoubts = Array.isArray(lesson.doubts) && lesson.doubts.length
                 ? lesson.doubts.map(formatDoubtForSummary).join('\n\n')
@@ -36567,6 +36612,10 @@ ${customInstructions ? `INSTRUCCIÓN PERSONALIZADA DEL ESTUDIANTE:\n${customInst
 
 CONTEXTO ACTUAL — PASOS 2 Y 3 (úsalo como fundamento; no lo repitas):
 ${stepsTwoAndThree || '(No hay texto guardado de los Pasos 2 y 3.)'}
+
+RETO ANTERIOR — REFERENCIA EXCLUSIVA PARA EVITAR REPETICIÓN (no lo reutilices):
+${previousChallengeExcerpt || '(No hay un Paso 4 anterior guardado.)'}
+No repitas ni reformules el mismo caso ni las mismas preguntas. Crea un caso y cinco preguntas genuinamente distintos, manteniendo las mismas ideas clave de la Fase 1 y exactamente el formato de salida indicado abajo.
 
 PREGUNTAS Y DUDAS REGISTRADAS EN ESTA CLASE (APOYO COMPLEMENTARIO):
 ${classDoubts}
@@ -36678,6 +36727,7 @@ EXPLICACIONES:
             const previousPhase2 = lesson.phase2;
             const previousAnswerKey = lesson.answerKey;
             const previousLastGrade = lesson.lastGrade;
+            const previousCurrentChallengeGraded = lesson.currentChallengeGraded;
             const prefix = String(previousPhase2).slice(0, existingChallengeStart).trimEnd();
             const nextPhase2 = `${prefix ? `${prefix}\n\n` : ''}${newChallenge}`;
             const fullValidation = validatePhase2ChallengeFormat(nextPhase2, extracted.extractedKey);
@@ -36688,12 +36738,14 @@ EXPLICACIONES:
             lesson.phase2 = nextPhase2;
             lesson.answerKey = extracted.extractedKey.trim();
             lesson.lastGrade = '';
+            lesson.currentChallengeGraded = false;
             const feedbackBox = document.getElementById('grade-feedback-box');
             feedbackBox.replaceChildren();
             if (!saveNotebookToBrowser(true)) {
                 lesson.phase2 = previousPhase2;
                 lesson.answerKey = previousAnswerKey;
                 lesson.lastGrade = previousLastGrade;
+                lesson.currentChallengeGraded = previousCurrentChallengeGraded;
                 feedbackBox.innerHTML = previousLastGrade || '';
                 renderMathSmart(feedbackBox);
                 status.textContent = 'No se pudo guardar el nuevo reto; se restauró la versión anterior.';
