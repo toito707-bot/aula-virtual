@@ -14717,10 +14717,6 @@ body.auditorium-mode>.auditorium-room {
                 display: none;
             }
 
-            body:not(.expanded-cinema) .room-action-buttons > #ptab-doubts {
-                display: inline-flex;
-            }
-
             body:not(.expanded-cinema) #board-lesson-btn {
                 min-width: 0;
                 max-width: 100%;
@@ -14768,6 +14764,13 @@ body.auditorium-mode>.auditorium-room {
             .mobile-board-menu > * {
                 min-width: 0;
                 max-width: 100%;
+            }
+
+            #mobile-board-menu:not([hidden]) > #btn-room-expand,
+            #mobile-board-menu:not([hidden]) > #btn-board-listening-mode,
+            #mobile-board-menu:not([hidden]) > #btn-mark-done,
+            #mobile-board-menu:not([hidden]) > #btn-room-exit {
+                display: inline-flex !important;
             }
 
             .mobile-board-menu > [hidden] {
