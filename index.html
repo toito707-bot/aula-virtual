@@ -1666,9 +1666,12 @@
         .board-header {
             display: flex;
             align-items: center;
+            align-content: flex-start;
             justify-content: space-between;
             gap: 8px;
             padding: 7px 12px;
+            height: auto;
+            min-height: 0;
             background: rgba(0, 0, 0, 0.24);
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             flex-shrink: 0;
@@ -4454,7 +4457,7 @@
         }
 
         .board-tools-menu {
-            position: relative;
+            position: static;
             flex: 0 0 auto;
         }
 
@@ -4468,21 +4471,26 @@
         }
 
         .board-tools-menu[open] > .bh-right {
-            position: absolute;
-            z-index: 20;
-            top: calc(100% + 5px);
-            right: 0;
+            position: static;
             display: flex;
             flex-direction: row;
             flex-wrap: nowrap;
             align-items: center;
-            width: min(440px, calc(100vw - 32px));
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
             overflow-x: auto;
             padding: 8px;
             border: 1px solid var(--border);
             border-radius: 9px;
             background: var(--bg-header);
             box-shadow: 0 8px 22px rgba(0, 0, 0, .45);
+        }
+
+        .board-tools-menu[open] {
+            flex: 1 0 100%;
+            width: 100%;
+            min-width: 0;
         }
 
         .room-action-buttons .b-btn,
