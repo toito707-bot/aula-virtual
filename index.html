@@ -1656,7 +1656,7 @@
         }
 
         .board-canvas {
-            flex: 0 0 auto;
+            flex: 1 1 auto;
             height: auto;
             background: var(--board-bg-grad);
             border-radius: 10px;
@@ -14699,6 +14699,23 @@ body.auditorium-mode>.auditorium-room {
             display: none;
         }
 
+        @media (min-width: 621px) and (max-width: 880px) {
+            body.classroom-mode:not(.expanded-cinema) .board-frame {
+                height: max(480px, min(76dvh, 760px));
+            }
+
+            #lesson-context {
+                flex-shrink: 1;
+                min-height: 40px;
+                max-height: 18dvh;
+                overflow-y: auto;
+            }
+
+            #board-content {
+                min-height: 150px;
+            }
+        }
+
         @media (max-width: 768px) {
             body:not(.expanded-cinema) .board-header {
                 flex-wrap: nowrap;
@@ -14778,6 +14795,17 @@ body.auditorium-mode>.auditorium-room {
 
             .mobile-board-menu > [hidden] {
                 display: none;
+            }
+
+            #lesson-context {
+                flex-shrink: 1;
+                min-height: 40px;
+                max-height: 18dvh;
+                overflow-y: auto;
+            }
+
+            #board-content {
+                min-height: 160px;
             }
 
             .bottom-bar {
