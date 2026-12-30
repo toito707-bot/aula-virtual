@@ -16045,16 +16045,21 @@ body.auditorium-mode>.auditorium-room {
                                 style="display:none;"></span></button>
                         <button class="phase-tab" id="ptab-doubts" title="Mis Dudas de esta clase"
                             onclick="openDoubtsLogDrawer()">💡 (<span id="doubts-count-chip">0</span>)</button>
+                        <button class="b-btn" id="btn-investigate-more" type="button"
+                            onclick="openResearchReadingPanel()" hidden>📚 Investigar más</button>
+                        <button class="b-btn" id="btn-room-expand" onclick="toggleExpandCinema()"
+                            title="Ocultar controles y ampliar el pizarrón">🖼️ Modo pizarrón</button>
+                        <button class="b-btn" id="btn-board-listening-mode" type="button"
+                            onclick="toggleBoardListeningMode()" aria-pressed="false">👩‍🏫 Modo escucha</button>
+                        <button class="b-btn" onclick="toggleLessonCompleted()" id="btn-mark-done"
+                            title="Marcar esta clase como completada">⬜ Marcar vista</button>
+                        <button class="b-btn" id="btn-room-exit" onclick="exitClassroom()">🚪 Salir</button>
                     </div>
                     <details class="board-tools-menu">
                         <summary class="b-btn" aria-label="Abrir herramientas de clase">☰ Más</summary>
                         <div class="bh-right">
                         <button class="b-btn" id="btn-room-bruno-help" onclick="openBrunoHelp()"
                             title="Consultar la ayuda de la escuela con Bruno">❓ Ayuda</button>
-                        <button class="b-btn" id="btn-room-expand" onclick="toggleExpandCinema()"
-                            title="Ocultar controles y ampliar el pizarrón">🖼️ Modo pizarrón</button>
-                        <button class="b-btn" id="btn-board-listening-mode" type="button"
-                            onclick="toggleBoardListeningMode()" aria-pressed="false">👩‍🏫 Modo escucha</button>
                         <button class="b-btn" id="btn-room-ai" onclick="openModal('modal-api')"
                             title="Configurar Gemini y Groq" aria-label="Configuración de IA">⚙️ IA</button>
                         <button class="b-btn" id="btn-room-grade-research" type="button"
@@ -16062,15 +16067,10 @@ body.auditorium-mode>.auditorium-room {
                             hidden>📝 Calificar investigación</button>
                         <button class="b-btn" type="button" data-local-ai-toggle onclick="toggleLocalAiEnabled()"
                             aria-pressed="false" title="Activar o desactivar GPT4All local">🖥️ Local: OFF</button>
-                        <button class="b-btn" id="btn-room-exit" onclick="exitClassroom()">🚪 Salir</button>
                         <span class="key-status-chip" id="hidden-key-chip"
                             title="Esta clase tiene respuestas ocultas guardadas para calificarte incluso sin internet">
                             🔐 Clave lista (Califica Offline/Online)
                         </span>
-                        <button class="b-btn" onclick="toggleLessonCompleted()" id="btn-mark-done"
-                            title="Marcar esta clase como completada">
-                            ⬜ Marcar vista
-                        </button>
                         <button class="b-btn" onclick="adjustBoardFont(-0.08)" title="Letra más pequeña">A-</button>
                         <button class="b-btn" onclick="adjustBoardFont(0.08)" title="Letra más grande">A+</button>
 
@@ -16081,7 +16081,8 @@ body.auditorium-mode>.auditorium-room {
                         <button class="swatch swatch-white" id="sw-white" onclick="setBoardTheme('white')"
                             title="Pizarrón negro (tema oscuro)"></button>
 
-                        <button class="btn btn-grade" style="padding:4px 10px; font-size:0.75rem;"
+                        <button class="btn btn-grade" id="btn-grade-exercise"
+                            style="padding:4px 10px; font-size:0.75rem;"
                             onclick="openGradeDrawer()"
                             title="Califica tu ejercicio Offline (con clave oculta de Gemini) o en línea con IA">
                             📝 Calificar Ejercicio
@@ -16992,6 +16993,17 @@ body.auditorium-mode>.auditorium-room {
             </div>
         </div>
     </footer>
+
+    <div class="modal-backdrop" id="modal-research-reading">
+        <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-research-reading-title">
+            <header class="modal-header">
+                <h3 id="modal-research-reading-title">📚 Investigar más</h3>
+                <button class="btn" type="button" onclick="closeModal('modal-research-reading')"
+                    aria-label="Cerrar">✕</button>
+            </header>
+            <div class="modal-body" id="research-reading-content"></div>
+        </section>
+    </div>
 
     <div class="modal-backdrop" id="modal-admin-users">
         <div class="modal-card" style="width:min(760px, 100%);">
@@ -29847,6 +29859,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('ptab-1').classList.toggle('active', phase === 1);
             document.getElementById('ptab-2').classList.toggle('active', phase === 2);
             document.getElementById('ptab-3').classList.toggle('active', phase === 3);
+            document.getElementById('btn-investigate-more').hidden =
+                phase !== 1 || classResearchBlocks.length === 0;
+            document.getElementById('btn-grade-exercise').hidden = phase !== 2;
             updateExpandedClassActions(les, c);
             document.getElementById('btn-renew-phase2-challenge').hidden =
                 phase !== 2 || c.courseMode === 'research';
@@ -34419,6 +34434,29 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             phase2GradeDrawerOriginalParent = null;
             phase2GradeDrawerOriginalNextSibling = null;
+        }
+
+        function openResearchReadingPanel() {
+            if (!classResearchBlocks.length) return;
+            const content = document.getElementById('research-reading-content');
+            content.replaceChildren();
+            classResearchBlocks.forEach(text => {
+                const block = document.createElement('div');
+                block.className = 'chalk-final-research-block';
+                block.innerHTML = formatMarkdownLine(
+                    normalizeExternalMathMarkup(resolveStudentName(text)),
+                    true
+                );
+                content.appendChild(block);
+                const recommendation = parseVideoRecommendationLine(text);
+                const course = getActiveCourse();
+                const lesson = getActiveLesson();
+                if (recommendation && course && lesson) {
+                    content.appendChild(createVideoRecommendationCard(recommendation, course, lesson));
+                }
+            });
+            renderMathSmart(content);
+            openModal('modal-research-reading');
         }
 
         function openResearchGradePanel() {
