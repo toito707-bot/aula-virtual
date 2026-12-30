@@ -2348,9 +2348,24 @@
         }
 
         .chalk-final-research-section {
-            margin: 20px 14px 14px;
-            padding: 14px 14px 6px;
+            margin: 8px 14px 10px;
+            padding: 7px 10px;
             border-top: 1px solid rgba(226, 232, 240, 0.3);
+        }
+
+        .chalk-final-research-section > summary {
+            width: fit-content;
+            padding: 5px 10px;
+            border: 1px solid rgba(125, 211, 252, 0.5);
+            border-radius: 7px;
+            color: #bae6fd;
+            cursor: pointer;
+            font-size: .78rem;
+            font-weight: 700;
+        }
+
+        .chalk-final-research-content {
+            padding-top: 8px;
         }
 
         .chalk-final-research-block {
@@ -4423,8 +4438,26 @@
         .transport-group {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 4px;
             flex-wrap: wrap;
+        }
+
+        #controls-class .btn {
+            padding: 4px 7px;
+            font-size: .7rem;
+            white-space: nowrap;
+        }
+
+        .room-action-buttons,
+        .bh-right {
+            gap: 4px;
+        }
+
+        .room-action-buttons .b-btn,
+        .bh-right .b-btn,
+        .bh-right .btn {
+            padding: 3px 7px;
+            font-size: .68rem;
         }
 
         .progress-track-wrap {
@@ -33019,9 +33052,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             let firstResearchBlock = null;
             if (shouldShowResearchSection) {
-                const section = document.createElement('section');
+                const section = document.createElement('details');
                 section.className = 'chalk-final-research-section';
                 section.setAttribute('aria-label', 'Para profundizar y seguir investigando');
+                section.open = false;
+                const summary = document.createElement('summary');
+                summary.textContent = '📚 Recomendaciones para saber más';
+                section.appendChild(summary);
+                const content = document.createElement('div');
+                content.className = 'chalk-final-research-content';
                 classResearchBlocks.forEach((text, index) => {
                     const block = document.createElement('div');
                     block.className = 'chalk-final-research-block';
@@ -33029,15 +33068,16 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         normalizeExternalMathMarkup(resolveStudentName(text)),
                         true
                     );
-                    section.appendChild(block);
+                    content.appendChild(block);
                     if (index === 0) firstResearchBlock = block;
                     const recommendation = parseVideoRecommendationLine(text);
                     const course = getActiveCourse();
                     const lesson = getActiveLesson();
                     if (recommendation && course && lesson) {
-                        section.appendChild(createVideoRecommendationCard(recommendation, course, lesson));
+                        content.appendChild(createVideoRecommendationCard(recommendation, course, lesson));
                     }
                 });
+                section.appendChild(content);
                 board.appendChild(section);
                 renderMathSmart(section);
             }
