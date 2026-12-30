@@ -3032,6 +3032,13 @@
             margin-top: 12px;
         }
 
+        .phase2-wrap-safe {
+            min-width: 0;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            white-space: normal;
+        }
+
         .phase2-quiz-reminder,
         .phase2-quiz-save-warning {
             margin: 9px 0 0;
@@ -4638,7 +4645,7 @@
         @media (max-width: 620px) {
             #backpack-panel {
                 inset: 64px 10px auto auto;
-                width: min(250px, calc(100vw - 170px));
+                width: min(380px, calc(100vw - 24px));
                 height: min(500px, 52vh);
                 min-width: 0;
                 min-height: 0;
@@ -35977,6 +35984,24 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
             const questions = parsePhase2Challenge(lesson);
+            const savedChallengeAttempts = Array.isArray(lesson.challengeAttempts)
+                ? lesson.challengeAttempts
+                : [];
+            const savedAttemptPercentages = savedChallengeAttempts
+                .map(attempt => attempt?.percentage)
+                .filter(value => value !== null && value !== undefined && value !== '')
+                .map(Number)
+                .filter(value => Number.isFinite(value) && value >= 0 && value <= 100);
+            const bestSavedPercentage = savedAttemptPercentages.length
+                ? Math.max(...savedAttemptPercentages)
+                : null;
+            const activeCourse = getActiveCourse();
+            const bonusMilestone = getCourseEvaluationPlan(activeCourse).find(item =>
+                item.kind !== 'Final' && (item.unitIds || []).includes(lesson.unitId))
+                || getCourseEvaluationPlan(activeCourse).find(item => item.kind === 'Final');
+            const bestSavedClassBonus = bestSavedPercentage === null
+                ? 0
+                : bestSavedPercentage / 100 * 0.1;
 
             const savedDraft = Array.isArray(lesson.phase2Draft) ? lesson.phase2Draft : [];
             const answers = questions.map((_, questionIndex) =>
@@ -36143,7 +36168,7 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                     const bestPercentage = Math.max(previousBestPercentage, percentage);
                     const classBonus = bestPercentage / 100 * 0.1;
                     const bonusCard = document.createElement('p');
-                    bonusCard.className = 'phase2-quiz-reminder';
+                    bonusCard.className = 'phase2-quiz-reminder phase2-wrap-safe';
                     bonusCard.style.cssText = 'margin:10px 0; padding:10px 12px; border:1px solid rgba(251,191,36,.55); border-radius:10px; background:rgba(251,191,36,.12); font-weight:700;';
                     if (bestPercentage === 100) {
                         bonusCard.textContent = `🏅 Máximo por clase logrado para ${milestone.title}: +${classBonus.toFixed(2)} décimas (100% de +0.10 posible).`;
@@ -36280,6 +36305,13 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                 });
                 headingRow.append(heading, closeButton);
                 paper.appendChild(headingRow);
+                if (bestSavedPercentage !== null) {
+                    const bestAttemptBadge = document.createElement('p');
+                    bestAttemptBadge.className = 'phase2-quiz-reminder phase2-wrap-safe';
+                    bestAttemptBadge.style.cssText = 'margin:8px 0; padding:7px 10px; border:1px solid rgba(251,191,36,.5); border-radius:9px; background:rgba(251,191,36,.1); font-weight:700;';
+                    bestAttemptBadge.textContent = `🏅 Mejor intento guardado: ${bestSavedPercentage}% (+${bestSavedClassBonus.toFixed(2)} décimas${bonusMilestone ? ' al hito' : ''})`;
+                    paper.appendChild(bestAttemptBadge);
+                }
 
                 const progress = document.createElement('progress');
                 progress.className = 'phase2-quiz-progress';
@@ -36386,10 +36418,10 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                 navigation.className = 'phase2-quiz-actions';
                 const saveDraftButton = document.createElement('button');
                 saveDraftButton.type = 'button';
-                saveDraftButton.className = 'btn';
+                saveDraftButton.className = 'btn phase2-wrap-safe';
                 saveDraftButton.textContent = '💾 Guardar borrador';
                 const draftStatus = document.createElement('span');
-                draftStatus.className = 'phase2-quiz-reminder';
+                draftStatus.className = 'phase2-quiz-reminder phase2-wrap-safe';
                 draftStatus.setAttribute('role', 'status');
                 draftStatus.setAttribute('aria-live', 'polite');
                 saveDraftButton.addEventListener('click', () => {
@@ -36451,12 +36483,12 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                         navigation.appendChild(aiFinish);
                     }
                     const externalPromptStatus = document.createElement('span');
-                    externalPromptStatus.className = 'phase2-quiz-reminder';
+                    externalPromptStatus.className = 'phase2-quiz-reminder phase2-wrap-safe';
                     externalPromptStatus.setAttribute('role', 'status');
                     externalPromptStatus.setAttribute('aria-live', 'polite');
                     const externalGrade = document.createElement('button');
                     externalGrade.type = 'button';
-                    externalGrade.className = 'btn';
+                    externalGrade.className = 'btn phase2-wrap-safe';
                     externalGrade.textContent = '📋 Copiar para calificar en Gemini externo';
                     externalGrade.style.fontSize = '0.78rem';
                     externalGrade.style.padding = '6px 9px';
@@ -42521,15 +42553,15 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
             },
             {
                 keywords: ['biblioteca', 'pdf', 'libro', 'articulo', 'revista', 'prestamo', 'préstamo'],
-                answer: 'Entra a Biblioteca desde su puerta. En «Registrar libro o artículo» crea la ficha y, si quieres, sube el PDF. En «Estantería» busca y abre la ficha; en «Sala de Lectura» consulta el texto, añade notas o crea investigaciones. La ficha de un PDF permanece en este navegador; el respaldo .txt no contiene el archivo PDF. Los préstamos se gestionan desde la ficha del documento y puedes vincularla a una materia/clase.'
+                answer: 'Entra a Biblioteca desde su puerta o, dentro del salón, abre «Más» → 📚 Biblioteca. Para volver sin salir de la clase ni despedirte del profesor, pulsa «← Volver a la clase». En «Registrar libro o artículo» crea la ficha y, si quieres, sube el PDF. En «Estantería» busca y abre la ficha; en «Sala de Lectura» consulta el texto, añade notas o crea investigaciones. La ficha de un PDF permanece en este navegador; el respaldo .txt no contiene el archivo PDF. Los préstamos se gestionan desde la ficha del documento y puedes vincularla a una materia/clase.'
             },
             {
                 keywords: ['dinamismo', 'pregunta sorpresa', 'banco', 'levantar la mano', 'duda', 'clase anterior', 'conectar clase'],
-                answer: 'El dinamismo usa el banco de preguntas guardado para la clase: configura su frecuencia en la barra y el profesor hará pausas sin llamar a la IA. Para dudas, opiniones o citas, pulsa «Levantar la Mano»: puedes responder con IA interna, copiar el prompt para una externa o guardar solo una nota. En «Conectar o preguntar sobre una clase anterior», busca y selecciona una clase previa y pulsa «Relacionar» para adjuntarla al prompt y a la bitácora.'
+                answer: 'El dinamismo usa el banco de preguntas guardado para la clase: configura su frecuencia en la barra y el profesor hará pausas sin llamar a la IA. La Manita «Levantar la Mano» aparece únicamente dentro del salón; puedes responder con IA interna, copiar el prompt para una externa o guardar solo una nota. En «Conectar o preguntar sobre una clase anterior», busca y selecciona una clase previa y pulsa «Relacionar» para adjuntarla al prompt y a la bitácora.'
             },
             {
-                keywords: ['fase 1', 'fase 2', 'fase 3', 'pizarron', 'dictado', 'reto', 'reproducir la clase'],
-                answer: 'En el salón, las pestañas de fase organizan el contenido: Fase 1 es la clase magistral, Fase 2 es síntesis y reto, y Fase 3 es resumen/dictado. Puedes reproducir la clase con los controles inferiores, pausar y reanudar, marcarla vista y editar contenido. Los prompts de cada fase se pueden generar con IA interna o copiar para una IA externa.'
+                keywords: ['fase 1', 'fase 2', 'fase 3', 'pizarron', 'dictado', 'reto', 'reproducir la clase', 'borrador', 'gemini externo'],
+                answer: 'En el salón, las pestañas organizan Fase 1 (clase), Fase 2 (síntesis y reto) y Fase 3 (resumen/dictado). La Pregunta 1 de Fase 2 puede pedir razonamiento aplicado, investigación breve de 1–2 párrafos o un ejercicio práctico. Puedes pausar y retomar el cuestionario con «💾 Guardar borrador» y su autoguardado; las respuestas abiertas se califican según la modalidad y sus criterios, con IA interna o con «📋 Copiar para calificar en Gemini externo». El mejor porcentaje de cada clase aporta hasta +0.1 décima al hito, sin bajar por intentos posteriores menores y con tope de +0.5 décimas por hito; la nota original del examen no cambia.'
             },
             {
                 keywords: ['configurar ia', 'configuracion de ia', 'llave api', 'api key', 'groq', 'modelo gemini', 'ia interna'],
@@ -42545,7 +42577,7 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
             },
             {
                 keywords: ['mochila', 'apuntes', 'nota de clase', 'guardar notas'],
-                answer: 'Dentro del salón abre 🎒 Mochila para consultar o guardar apuntes asociados a tus clases. También puedes registrar dudas desde «Levantar la Mano» y consultar tus dudas después; la Biblioteca conserva fichas de libros, documentos e investigaciones.'
+                answer: '🎒 Mochila está disponible en el salón, Biblioteca, Lobby, Plan de Estudio, Dirección y Auditorio para consultar o guardar apuntes y libros. La Manita para preguntar al profesor aparece únicamente dentro del salón. La Biblioteca conserva fichas de libros, documentos e investigaciones.'
             },
             {
                 keywords: ['extraer texto', 'leer formulas', 'leer tablas', 'formula matematica', 'tabla de datos', 'sala de lectura', 'ocr', 'documento escaneado'],
@@ -42634,10 +42666,10 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
 - Modo Idiomas: en el perfil de cada materia selecciona japonés, inglés, francés, alemán u otro idioma disponible. Las clases pueden incluir pronunciación escrita y botones 🔊 en el pizarrón para escuchar las frases con voz del idioma objetivo.
 - Cuentas y nube: solicita una cuenta nueva desde la pantalla inicial; las cuentas de estudiantes requieren aprobación del administrador. Con internet, cada cuenta carga y sincroniza automáticamente su cuaderno en su archivo de GitHub Gist. Sin conexión sigue disponible la copia local del navegador.
 - Llaves de IA: agrega llaves Gemini (https://aistudio.google.com/apikey) o Groq en ⚙️ IA. Puedes guardar varias, activar o desactivar cada una y ordenar los intentos con Subir/Bajar; la app prueba las activas de arriba hacia abajo. GPT4All local, si se activa, se intenta primero en solicitudes de texto. Las llaves se guardan en localStorage de este dispositivo y el guardado del cuaderno las excluye; no se suben al Gist.
-- Salón: conserva fases 1 (clase), 2 (reto) y 3 (resumen/dictado), con reproducción, pausa, edición, preguntas sorpresa de un banco local y examen. Copiar prompts a una IA externa no usa créditos de esta app; la opción IA interna usa los proveedores y llaves activas de ⚙️ IA.
-- Levantar la Mano: registra dudas, opiniones, referencias de Mochila/Biblioteca y clases anteriores; ofrece respuesta interna, prompt externo o nota sin respuesta. Se incluye en Mis Dudas y el resumen.
-- Biblioteca: registra libros, artículos, revistas y apuntes; admite PDF local, búsqueda, lectura, notas e investigación. La ficha puede prestarse a una clase. Los PDF permanecen en el navegador; un PDF escaneado requiere OCR para extraer texto.
-- Mochila: guarda apuntes y referencias a clases.
+- Salón: conserva fases 1 (clase), 2 (reto) y 3 (resumen/dictado), con reproducción, pausa, edición, preguntas sorpresa de un banco local y examen. En Fase 2, la Pregunta 1 puede pedir razonamiento aplicado, investigación breve de 1–2 párrafos o un ejercicio práctico. «💾 Guardar borrador» y el autoguardado permiten pausar, consultar libros/notas y retomar. Las respuestas abiertas se califican según la modalidad y sus criterios; puedes usar IA interna o «📋 Copiar para calificar en Gemini externo». El mejor porcentaje por clase aporta hasta +0.1 décima al hito; los intentos menores posteriores no reducen el bono y el tope es +0.5 décimas por hito. El bono no modifica la nota original del examen.
+- Levantar la Mano: la Manita aparece únicamente dentro del salón para registrar dudas, opiniones, referencias de Mochila/Biblioteca y clases anteriores; ofrece respuesta interna, prompt externo o nota sin respuesta. Se incluye en Mis Dudas y el resumen.
+- Biblioteca: entra desde su puerta o, dentro del salón, desde «Más» → 📚 Biblioteca. «← Volver a la clase» regresa al mismo salón sin despedir al profesor. Registra libros, artículos, revistas y apuntes; admite PDF local, búsqueda, lectura, notas e investigación. La ficha puede prestarse a una clase. Los PDF permanecen en el navegador; un PDF escaneado requiere OCR para extraer texto.
+- Mochila: está disponible en el Salón, Biblioteca, Lobby, Plan de Estudio, Dirección y Auditorio para guardar apuntes y referencias a clases.
 - Exámenes: se crean por alcance; importar desde IA externa y calificar preguntas con clave se hace localmente.
 - Perfil: Mi Perfil permite editar nombre, apellidos, género para la conjugación, nivel, estilo de aprendizaje, intereses y dinamismo.
 - Respaldo: autoguardado del cuaderno en el navegador; Administrar temarios permite vincular, descargar y volver a abrir un .txt. El .txt contiene JSON estructurado; no incluye los PDF.
