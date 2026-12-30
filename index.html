@@ -746,6 +746,7 @@
         body.classroom-mode .board-frame {
             width: 100%;
             min-width: 0;
+            overflow: visible;
         }
 
         body.classroom-mode .bh-left>button:not(#board-lesson-btn) {
@@ -786,10 +787,13 @@
 
         body.classroom-mode .workspace,
         body.expanded-cinema .workspace,
-        body.classroom-mode .board-frame,
         body.expanded-cinema .board-frame {
             min-height: 0;
             overflow: hidden;
+        }
+
+        body.classroom-mode .board-frame {
+            min-height: 0;
         }
 
         body.classroom-mode .board-scroll,
@@ -1661,12 +1665,13 @@
             min-height: 0;
             color: var(--board-text);
             position: relative;
-            overflow: hidden;
+            overflow: visible;
         }
 
         .board-header {
             display: flex;
             position: relative;
+            z-index: 50;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
@@ -1678,6 +1683,7 @@
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             flex-shrink: 0;
             flex-wrap: nowrap;
+            overflow: visible;
         }
 
         .board-listening-layer {
@@ -4481,7 +4487,7 @@
             top: calc(100% + 6px);
             right: 0;
             left: 0;
-            z-index: 60;
+            z-index: 100;
             display: flex !important;
             flex-direction: row;
             flex-wrap: wrap;
