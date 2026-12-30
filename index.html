@@ -3825,6 +3825,131 @@
             background: white;
         }
 
+        #notebook-window {
+            display: none;
+            position: fixed;
+            inset: 5vh 5vw;
+            z-index: 12000;
+            width: 90vw;
+            height: 90vh;
+            min-width: 500px;
+            min-height: 380px;
+            max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 24px);
+            flex-direction: column;
+            overflow: hidden;
+            resize: both;
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            background: #fffdf7;
+            color: #1e293b;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, .35);
+        }
+
+        #notebook-window.open {
+            display: flex;
+        }
+
+        .notebook-window-header {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 10px;
+            color: #f8fafc;
+            background: #475569;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .notebook-window-tools {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .notebook-window-tools .btn,
+        .notebook-window-tools select {
+            min-height: 30px;
+            padding: 4px 7px;
+        }
+
+        #backpack-notebook-save-status {
+            min-width: 64px;
+            color: #dcfce7;
+            font-size: .76rem;
+        }
+
+        .notebook-sheet {
+            position: relative;
+            display: flex;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            background: #fffdf7;
+        }
+
+        #notebook-window #backpack-note-text {
+            position: relative;
+            z-index: 1;
+            display: block;
+            flex: 1 1 auto;
+            width: 100%;
+            min-width: 0;
+            min-height: 0;
+            resize: none;
+            padding: 22px 26px;
+            border: 0;
+            border-radius: 0;
+            outline: none;
+            color: var(--notebook-ink, #1e293b) !important;
+            background-color: #fffdf7 !important;
+            font: 1rem/1.8 system-ui, sans-serif;
+            caret-color: #1e293b;
+        }
+
+        #backpack-note-text[data-sheet-style="ruled"] {
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(1.8em - 1px), #cbd5e1 1.8em) !important;
+            background-attachment: local;
+        }
+
+        #backpack-note-text[data-sheet-style="grid"] {
+            background-image: linear-gradient(#e2e8f0 1px, transparent 1px), linear-gradient(90deg, #e2e8f0 1px, transparent 1px) !important;
+            background-size: 24px 24px;
+        }
+
+        #backpack-note-text[data-sheet-style="blank"] {
+            background-image: none !important;
+        }
+
+        .notebook-sheet-drawings {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .notebook-sheet-drawings .backpack-inserted-drawing {
+            pointer-events: auto;
+        }
+
+        #notebook-window #backpack-note-math-preview {
+            position: absolute;
+            z-index: 4;
+            right: 12px;
+            bottom: 12px;
+            max-width: min(520px, 85%);
+            max-height: 28%;
+            overflow: auto;
+            color: #1e293b;
+            background: rgba(255, 253, 247, .96);
+        }
+
         #backpack-panel #backpack-note-text,
         #backpack-panel .backpack-book-viewer {
             flex: 1 1 auto;
@@ -4516,6 +4641,26 @@
                 max-height: calc(100vh - 74px);
                 resize: none;
                 border-radius: 15px;
+            }
+
+            #notebook-window {
+                inset: 12px;
+                width: calc(100vw - 24px);
+                height: calc(100vh - 24px);
+                min-width: 0;
+                min-height: 0;
+                resize: none;
+            }
+
+            .notebook-window-header {
+                align-items: flex-start;
+                flex-direction: column;
+                cursor: default;
+                touch-action: auto;
+            }
+
+            .notebook-window-tools {
+                justify-content: flex-start;
             }
 
             #backpack-panel .backpack-header {
@@ -16789,52 +16934,18 @@ body.auditorium-mode>.auditorium-room {
                     oninput="renderBackpackNoteList()"
                     style="flex:1; min-width:150px;">
             </div>
-            <div class="backpack-note-list" id="backpack-note-list"></div>
-            <label for="backpack-note-title">Título de la libreta</label>
-            <input type="text" id="backpack-note-title" placeholder="Mi libreta"
-                oninput="scheduleSaveCurrentBackpackNote()" disabled>
-            <div class="backpack-cover-controls">
-                <label for="backpack-cover-course">Materia de portada</label>
+            <div class="backpack-cover-controls" id="backpack-cover-editor" hidden>
+                <label for="backpack-cover-title">Título</label>
+                <input type="text" id="backpack-cover-title" placeholder="Mi libreta">
+                <label for="backpack-cover-course">Materia</label>
                 <select id="backpack-cover-course" onchange="updateBackpackNoteCover()"></select>
                 <label for="backpack-cover-color">Color</label>
-                <input type="color" id="backpack-cover-color" value="#4d6b53" onchange="updateBackpackNoteCover()">
+                <input type="color" id="backpack-cover-color" value="#4d6b53">
+                <button class="btn" type="button" onclick="updateBackpackNoteCover()">Guardar portada</button>
+                <button class="btn" type="button" onclick="deleteCurrentBackpackNote()">Eliminar libreta</button>
             </div>
-            <div class="backpack-sheet-controls">
-                <label for="backpack-sheet-select">Hoja</label>
-                <select id="backpack-sheet-select" onchange="selectBackpackSheet(this.value)" disabled></select>
-                <button class="btn" type="button" onclick="createBackpackSheet()" id="backpack-add-sheet" disabled>＋ Nueva hoja</button>
-                <button class="btn" type="button" onclick="deleteBackpackSheet()" id="backpack-delete-sheet" disabled>Eliminar hoja</button>
-                <label for="backpack-sheet-style">Estilo</label>
-                <select id="backpack-sheet-style" onchange="updateBackpackSheetStyle(this.value)" disabled>
-                    <option value="ruled">Rayada</option>
-                    <option value="grid">Cuadriculada</option>
-                    <option value="blank">Blanca</option>
-                </select>
-            </div>
-            <label for="backpack-note-text">Contenido de la hoja</label>
-            <div class="voice-dictation-control-row">
-                <textarea id="backpack-note-text" class="voice-dictation-input" rows="4" autocomplete="off"
-                    autocorrect="off" spellcheck="true" data-form-type="other"
-                    placeholder="Escribe sin detener la clase. Los cambios se guardan automáticamente."
-                    oninput="autoResizeVoiceField(this); renderBackpackNotePreview(this.value); scheduleSaveCurrentBackpackNote()" disabled></textarea>
-                <button class="btn" id="backpack-note-dictation-button" type="button" aria-label="Dictar en el apunte"
-                    onclick="toggleContinuousVoiceDictation('backpack-note-text', this)" disabled>🎤</button>
-            </div>
-            <div class="backpack-sheet-drawings" id="backpack-sheet-drawings"></div>
-            <div class="backpack-actions">
-                <label for="backpack-drawing-select">Dibujo guardado de esta materia</label>
-                <select id="backpack-drawing-select"></select>
-                <button class="btn" type="button" onclick="insertBackpackDrawing()">＋ Insertar dibujo</button>
-            </div>
-            <div id="backpack-note-math-preview" class="backpack-note-math-preview" hidden></div>
-            <div id="backpack-note-text-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
-                🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
-            </div>
-            <div class="backpack-note-actions">
-                <button class="btn" id="backpack-delete-note" type="button" onclick="deleteCurrentBackpackNote()"
-                    disabled>🗑 Eliminar</button>
-                <span id="backpack-note-status" class="backpack-status" aria-live="polite"></span>
-            </div>
+            <div class="backpack-note-list" id="backpack-note-list"></div>
+            <span id="backpack-note-status" class="backpack-status" aria-live="polite"></span>
         </section>
         <section class="backpack-content" id="backpack-books">
             <div class="backpack-actions">
@@ -16862,6 +16973,34 @@ body.auditorium-mode>.auditorium-room {
                 <span id="backpack-book-status" class="backpack-status" aria-live="polite"></span>
             </div>
         </section>
+    </aside>
+    <aside id="notebook-window" aria-label="Cuaderno de la materia" aria-hidden="true">
+        <div class="notebook-window-header" id="notebook-window-drag-handle">
+            <strong id="notebook-window-title">Cuaderno</strong>
+            <div class="notebook-window-tools">
+                <select id="backpack-sheet-select" onchange="selectBackpackSheet(this.value)" aria-label="Seleccionar hoja"></select>
+                <button class="btn" type="button" onclick="createBackpackSheet()">＋ Nueva hoja</button>
+                <button class="btn" id="backpack-delete-sheet" type="button" onclick="deleteBackpackSheet()">Eliminar hoja</button>
+                <select id="backpack-sheet-style" onchange="updateBackpackSheetStyle(this.value)" aria-label="Estilo de hoja">
+                    <option value="ruled">Rayada</option>
+                    <option value="grid">Cuadriculada</option>
+                    <option value="blank">Blanca</option>
+                </select>
+                <input type="color" id="backpack-letter-color" value="#1e293b" aria-label="Color de letra" onchange="updateBackpackLetterColor(this.value)">
+                <select id="backpack-drawing-select" aria-label="Dibujo guardado"></select>
+                <button class="btn" type="button" onclick="insertBackpackDrawing()">Insertar dibujo</button>
+                <button class="btn btn-cyan" type="button" onclick="saveBackpackNotebookNow()">Guardar</button>
+                <span id="backpack-notebook-save-status" role="status" aria-live="polite"></span>
+                <button class="btn" type="button" onclick="closeBackpackNotebook()">Cerrar</button>
+            </div>
+        </div>
+        <div class="notebook-sheet" id="backpack-notebook-sheet">
+            <textarea id="backpack-note-text" autocomplete="off" spellcheck="true"
+                placeholder="Escribe aquí tu libreta..."
+                oninput="renderBackpackNotePreview(this.value); scheduleSaveCurrentBackpackNote()"></textarea>
+            <div class="notebook-sheet-drawings" id="backpack-sheet-drawings"></div>
+        </div>
+        <div id="backpack-note-math-preview" class="backpack-note-math-preview" hidden></div>
     </aside>
     <button id="class-drawing-toggle" type="button" aria-label="Dibujar" title="Dibujar"
         aria-expanded="false" onclick="toggleClassDrawingPanel()">🎨</button>
@@ -27751,20 +27890,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function clearBackpackNoteEditor() {
             backpackDrawingUrls.forEach(url => URL.revokeObjectURL(url));
             backpackDrawingUrls.clear();
-            document.getElementById('backpack-note-title').value = '';
             document.getElementById('backpack-note-text').value = '';
-            document.getElementById('backpack-note-title').disabled = true;
-            document.getElementById('backpack-note-text').disabled = true;
-            document.getElementById('backpack-note-dictation-button').disabled = true;
-            document.getElementById('backpack-delete-note').disabled = true;
-            document.getElementById('backpack-sheet-select').disabled = true;
-            document.getElementById('backpack-sheet-style').disabled = true;
-            document.getElementById('backpack-add-sheet').disabled = true;
-            document.getElementById('backpack-delete-sheet').disabled = true;
-            document.getElementById('backpack-cover-course').disabled = true;
-            document.getElementById('backpack-cover-color').disabled = true;
             document.getElementById('backpack-sheet-select').replaceChildren();
             document.getElementById('backpack-sheet-drawings').replaceChildren();
+            document.getElementById('backpack-cover-editor').hidden = true;
         }
 
         function renderBackpackSheetSelector(note) {
@@ -27787,6 +27916,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const sheet = note.sheets.find(item => item.id === sheetId);
             document.getElementById('backpack-note-text').value = sheet.text;
             document.getElementById('backpack-sheet-style').value = sheet.style;
+            document.getElementById('backpack-delete-sheet').disabled = note.sheets.length <= 1;
             renderBackpackNotePreview(sheet.text);
             renderBackpackSheetDrawings();
             saveNotebookToBrowser(true);
@@ -27839,15 +27969,115 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
             if (!note) return;
             const courseId = document.getElementById('backpack-cover-course').value;
-            const title = document.getElementById('backpack-note-title').value.trim() || note.title;
+            const title = document.getElementById('backpack-cover-title').value.trim() || note.title;
             const color = document.getElementById('backpack-cover-color').value;
             note.courseId = courseId;
-            note.cover = { title, courseId, color };
+            note.cover = { ...note.cover, title, courseId, color };
             note.title = title;
-            saveNotebookToBrowser(true);
+            selectedBackpackCourseId = courseId;
+            if (!saveNotebookToBrowser(true)) {
+                document.getElementById('backpack-note-status').textContent = 'No se pudo guardar la portada.';
+                return;
+            }
+            document.getElementById('backpack-cover-editor').hidden = true;
+            document.getElementById('backpack-course-select').value = courseId;
             renderBackpackNoteList();
             renderBackpackDrawingOptions();
         }
+
+        function editBackpackCover(noteId) {
+            const note = notebook.notes.find(item => item.id === noteId);
+            if (!note) return;
+            selectedBackpackNoteId = note.id;
+            selectedBackpackCourseId = backpackNoteCourseId(note);
+            populateBackpackCourseSelects();
+            document.getElementById('backpack-cover-title').value = note.title;
+            document.getElementById('backpack-cover-course').value = selectedBackpackCourseId;
+            document.getElementById('backpack-cover-color').value = note.cover?.color || '#4d6b53';
+            document.getElementById('backpack-cover-editor').hidden = false;
+        }
+
+        function updateBackpackLetterColor(color) {
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            if (!note || !/^#[0-9a-f]{6}$/i.test(color)) return;
+            note.cover = { ...note.cover, letterColor: color };
+            document.getElementById('backpack-note-text').style.setProperty('--notebook-ink', color);
+        }
+
+        function saveBackpackNotebookNow() {
+            const saved = saveSelectedBackpackNote();
+            const status = document.getElementById('backpack-notebook-save-status');
+            status.textContent = saved ? 'Guardado' : 'No se pudo guardar';
+            if (saved) setTimeout(() => { status.textContent = ''; }, 1800);
+        }
+
+        function closeBackpackNotebook() {
+            if (!saveSelectedBackpackNote()) {
+                document.getElementById('backpack-notebook-save-status').textContent = 'No se pudo guardar';
+                return;
+            }
+            document.getElementById('notebook-window').classList.remove('open');
+            document.getElementById('notebook-window').setAttribute('aria-hidden', 'true');
+        }
+
+        let notebookWindowDrag = null;
+
+        function beginNotebookWindowDrag(event) {
+            if (event.button !== 0 || window.matchMedia('(max-width: 620px)').matches ||
+                event.target instanceof Element && event.target.closest('button, input, select, textarea')) return;
+            const panel = document.getElementById('notebook-window');
+            const header = document.getElementById('notebook-window-drag-handle');
+            const rect = panel.getBoundingClientRect();
+            panel.style.inset = 'auto';
+            panel.style.right = 'auto';
+            panel.style.bottom = 'auto';
+            panel.style.left = `${rect.left}px`;
+            panel.style.top = `${rect.top}px`;
+            notebookWindowDrag = {
+                pointerId: event.pointerId,
+                offsetX: event.clientX - rect.left,
+                offsetY: event.clientY - rect.top
+            };
+            header.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        }
+
+        function moveNotebookWindowDrag(event) {
+            if (!notebookWindowDrag || notebookWindowDrag.pointerId !== event.pointerId) return;
+            const panel = document.getElementById('notebook-window');
+            const rect = panel.getBoundingClientRect();
+            panel.style.left = `${Math.max(12, Math.min(window.innerWidth - rect.width - 12, event.clientX - notebookWindowDrag.offsetX))}px`;
+            panel.style.top = `${Math.max(12, Math.min(window.innerHeight - rect.height - 12, event.clientY - notebookWindowDrag.offsetY))}px`;
+        }
+
+        function endNotebookWindowDrag(event) {
+            if (!notebookWindowDrag || notebookWindowDrag.pointerId !== event.pointerId) return;
+            const header = document.getElementById('notebook-window-drag-handle');
+            if (header.hasPointerCapture(event.pointerId)) header.releasePointerCapture(event.pointerId);
+            notebookWindowDrag = null;
+        }
+
+        function clampNotebookWindowToViewport() {
+            const panel = document.getElementById('notebook-window');
+            if (!panel.classList.contains('open')) return;
+            const rect = panel.getBoundingClientRect();
+            const width = Math.min(rect.width, Math.max(1, window.innerWidth - 24));
+            const height = Math.min(rect.height, Math.max(1, window.innerHeight - 24));
+            panel.style.width = `${width}px`;
+            panel.style.height = `${height}px`;
+            panel.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
+            panel.style.top = `${Math.max(12, Math.min(rect.top, window.innerHeight - height - 12))}px`;
+            panel.style.right = 'auto';
+            panel.style.bottom = 'auto';
+            panel.style.inset = 'auto';
+        }
+
+        const notebookWindowHeader = document.getElementById('notebook-window-drag-handle');
+        notebookWindowHeader.addEventListener('pointerdown', beginNotebookWindowDrag);
+        notebookWindowHeader.addEventListener('pointermove', moveNotebookWindowDrag);
+        notebookWindowHeader.addEventListener('pointerup', endNotebookWindowDrag);
+        notebookWindowHeader.addEventListener('pointercancel', endNotebookWindowDrag);
+        window.addEventListener('resize', clampNotebookWindowToViewport);
 
         function renderBackpackDrawingOptions() {
             const select = document.getElementById('backpack-drawing-select');
@@ -28011,10 +28241,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 meta.className = 'backpack-note-meta';
                 meta.textContent = `${course?.name || 'Materia'} · ${note.sheets.length} hoja(s)`;
                 noteLabel.append(title, meta);
+                openButton.style.background = note.cover?.color || '#4d6b53';
+                openButton.style.color = note.cover?.letterColor || '#fff';
                 openButton.appendChild(noteLabel);
                 openButton.title = locations.join('\n') || 'Apunte compartido';
                 openButton.addEventListener('click', () => openBackpackNote(note.id));
                 row.appendChild(openButton);
+                const editButton = document.createElement('button');
+                editButton.className = 'btn';
+                editButton.type = 'button';
+                editButton.textContent = 'Editar portada';
+                editButton.addEventListener('click', () => editBackpackCover(note.id));
+                row.appendChild(editButton);
                 list.appendChild(row);
             });
         }
@@ -28026,27 +28264,25 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             selectedBackpackNoteId = note.id;
             selectedBackpackCourseId = backpackNoteCourseId(note);
             populateBackpackCourseSelects();
-            document.getElementById('backpack-note-title').value = note.title;
-            document.getElementById('backpack-cover-course').value = selectedBackpackCourseId;
-            document.getElementById('backpack-cover-color').value = note.cover?.color || '#4d6b53';
             const sheet = note.sheets.find(item => item.id === note.activeSheetId) || note.sheets[0];
             selectedBackpackSheetId = sheet.id;
             document.getElementById('backpack-note-text').value = sheet.text;
-            document.getElementById('backpack-note-title').style.borderTop = `5px solid ${note.cover?.color || '#4d6b53'}`;
+            document.getElementById('notebook-window-title').textContent =
+                `${note.title || 'Libreta'} · ${notebook.courses.find(course => course.id === selectedBackpackCourseId)?.name || 'Materia'}`;
+            const letterColor = note.cover?.letterColor || '#1e293b';
+            document.getElementById('backpack-letter-color').value = letterColor;
+            document.getElementById('backpack-note-text').style.setProperty('--notebook-ink', letterColor);
             renderBackpackNotePreview(sheet.text);
-            document.getElementById('backpack-note-title').disabled = false;
-            document.getElementById('backpack-note-text').disabled = false;
-            document.getElementById('backpack-note-dictation-button').disabled = false;
-            document.getElementById('backpack-delete-note').disabled = false;
-            document.getElementById('backpack-cover-course').disabled = false;
-            document.getElementById('backpack-cover-color').disabled = false;
-            document.getElementById('backpack-sheet-select').disabled = false;
-            document.getElementById('backpack-sheet-style').disabled = false;
-            document.getElementById('backpack-add-sheet').disabled = false;
             document.getElementById('backpack-delete-sheet').disabled = note.sheets.length <= 1;
             document.getElementById('backpack-note-status').textContent = '';
             renderBackpackSheetSelector(note);
             renderBackpackNoteList();
+            toggleBackpackPanel(false);
+            const notebookWindow = document.getElementById('notebook-window');
+            notebookWindow.classList.add('open');
+            notebookWindow.setAttribute('aria-hidden', 'false');
+            clampNotebookWindowToViewport();
+            document.getElementById('backpack-note-text').focus();
         }
 
         function renderBackpackNotePreview(value) {
@@ -28096,13 +28332,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             document.getElementById('backpack-search').value = '';
             openBackpackNote(note.id);
-            document.getElementById('backpack-note-text').focus();
-            document.getElementById('backpack-note-status').textContent = `Guardado en ${course.name}${lesson?.title ? ` · ${lesson.title}` : ''}.`;
+            document.getElementById('backpack-notebook-save-status').textContent =
+                `Guardado en ${course.name}${lesson?.title ? ` · ${lesson.title}` : ''}.`;
         }
 
         function scheduleSaveCurrentBackpackNote() {
             if (!selectedBackpackNoteId) return;
-            document.getElementById('backpack-note-status').textContent = 'Guardando…';
+            document.getElementById('backpack-notebook-save-status').textContent = 'Guardando…';
             clearTimeout(backpackNoteSaveTimer);
             backpackNoteSaveTimer = setTimeout(saveSelectedBackpackNote, 400);
         }
@@ -28111,23 +28347,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             clearTimeout(backpackNoteSaveTimer);
             const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
             if (!note) return false;
-            note.title = document.getElementById('backpack-note-title').value.trim() || 'Apunte sin título';
             const sheet = note.sheets.find(item => item.id === selectedBackpackSheetId);
             if (sheet) {
                 sheet.text = document.getElementById('backpack-note-text').value;
                 note.text = sheet.text;
             }
             note.cover = {
-                title: note.title,
-                courseId: document.getElementById('backpack-cover-course').value || backpackNoteCourseId(note),
-                color: document.getElementById('backpack-cover-color').value || '#4d6b53'
+                ...note.cover,
+                letterColor: document.getElementById('backpack-note-text').style.getPropertyValue('--notebook-ink').trim() || '#1e293b'
             };
-            note.courseId = note.cover.courseId;
             note.updatedAt = new Date().toISOString();
             const saved = saveNotebookToBrowser(true);
-            document.getElementById('backpack-note-status').textContent = saved
-                ? 'Guardado automáticamente.'
-                : 'No se pudo guardar; revisa el espacio disponible del navegador.';
+            document.getElementById('backpack-notebook-save-status').textContent = saved ? 'Guardado' : 'No se pudo guardar';
             if (saved) renderBackpackNoteList();
             return saved;
         }
@@ -28145,6 +28376,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             selectedBackpackSheetId = '';
             clearBackpackNoteEditor();
             renderBackpackNotePreview('');
+            document.getElementById('notebook-window').classList.remove('open');
+            document.getElementById('notebook-window').setAttribute('aria-hidden', 'true');
             document.getElementById('backpack-note-status').textContent = 'Apunte eliminado.';
             renderBackpackNoteList();
         }
