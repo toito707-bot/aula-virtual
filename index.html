@@ -3331,7 +3331,12 @@
             cursor: pointer;
         }
 
-        body.classroom-mode #backpack-toggle {
+        body.classroom-mode #backpack-toggle,
+        body.lobby-mode #backpack-toggle,
+        body.study-plan-mode #backpack-toggle,
+        body.director-mode #backpack-toggle,
+        body.library-mode #backpack-toggle,
+        body.auditorium-mode #backpack-toggle {
             display: flex;
         }
 
@@ -6030,6 +6035,16 @@
 
         body.library-mode>.library-room {
             display: flex;
+        }
+
+        body.classroom-library-overlay>.library-room {
+            display: flex;
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            min-height: 100vh;
+            min-height: 100dvh;
+            overflow-y: auto;
         }
 
         .lobby-heading {
@@ -15045,9 +15060,12 @@ body.auditorium-mode>.auditorium-room {
             <header class="library-header">
                 <h2>📚 Biblioteca e Investigación · Sala de Lectura</h2>
                 <div class="advisor-actions">
+                    <button class="btn btn-cyan" id="library-return-to-class" type="button"
+                        onclick="closeLibraryOverlayToClassroom()" hidden>← Volver a la clase</button>
                     <button class="btn" type="button" onclick="openBrunoHelp()">❓ Ayuda (Bruno)</button>
                     <button class="btn btn-cyan" type="button" onclick="openResearchWorks()">📝 Trabajos de Investigación</button>
-                    <button class="btn" type="button" onclick="exitLibraryRoom()">↩ Volver al pasillo</button>
+                    <button class="btn" id="library-exit-to-lobby" type="button"
+                        onclick="exitLibraryRoom()">↩ Volver al pasillo</button>
                 </div>
             </header>
             <section class="library-welcome">
@@ -16396,6 +16414,8 @@ body.auditorium-mode>.auditorium-room {
                             title="Pausa la clase, resuelve y guarda tu duda en esta clase">
                             ✋ Levantar la Mano
                         </button>
+                        <button class="btn" type="button" onclick="openLibraryOverlayFromClassroom()"
+                            title="Abrir la Biblioteca sin salir de la clase">📚 Biblioteca</button>
                         </div>
                     </details>
                     </div>
@@ -23176,6 +23196,29 @@ ${objectiveHtml}
             ensureClaraStudyAvatar();
             scheduleClaraBlink();
             speakWithClara(greeting);
+        }
+
+        function openLibraryOverlayFromClassroom() {
+            if (!classroomEntered || !document.body.classList.contains('classroom-mode')) return;
+            const room = document.getElementById('library-room');
+            const returnButton = document.getElementById('library-return-to-class');
+            document.body.classList.add('classroom-library-overlay');
+            room.setAttribute('aria-hidden', 'false');
+            returnButton.hidden = false;
+            document.getElementById('library-exit-to-lobby').hidden = true;
+            populateLibraryCourseSelects();
+            renderLibraryShelf();
+            renderLibraryItemOptions();
+            ensureClaraStudyAvatar();
+            scheduleClaraBlink();
+        }
+
+        function closeLibraryOverlayToClassroom() {
+            if (!document.body.classList.contains('classroom-library-overlay')) return;
+            document.getElementById('library-return-to-class').hidden = true;
+            document.getElementById('library-exit-to-lobby').hidden = false;
+            document.getElementById('library-room').setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('classroom-library-overlay');
         }
 
         function exitLibraryRoom() {
