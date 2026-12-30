@@ -1670,8 +1670,8 @@
             justify-content: space-between;
             gap: 8px;
             padding: 7px 12px;
-            height: auto !important;
-            min-height: 0 !important;
+            height: auto;
+            min-height: 0;
             max-height: none;
             background: rgba(0, 0, 0, 0.24);
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -4471,9 +4471,14 @@
             display: none;
         }
 
+        .board-tools-menu > .bh-right {
+            display: none !important;
+        }
+
         .board-tools-menu[open] > .bh-right {
             position: static;
             display: flex;
+            flex: 0 0 100%;
             flex-direction: row;
             flex-wrap: nowrap;
             align-items: center;
@@ -4495,10 +4500,7 @@
         }
 
         .board-tools-menu[open] > summary {
-            position: absolute;
-            top: 0;
-            right: 12px;
-            z-index: 1;
+            position: static;
         }
 
         body.classroom-mode #mobile-hand-toggle {
@@ -9990,7 +9992,7 @@
         body.classroom-mode #mobile-hand-toggle {
             position: fixed;
             right: 12px;
-            top: calc(50% + 42px);
+            top: calc(50% + 34px);
             z-index: 70;
             width: 48px;
             height: 48px;
@@ -10342,23 +10344,8 @@
         }
 
         @media (min-width:769px) {
-            #mobile-hand-toggle,
-            body.classroom-mode #mobile-hand-toggle {
-                display: none !important;
-            }
-
             body.classroom-mode .bh-right button[onclick="raiseHand()"] {
-                position: fixed;
-                top: calc(50% + 34px);
-                right: 12px;
-                bottom: auto;
-                left: auto;
-                transform: none;
-                z-index: 70;
-                padding: 8px 10px;
-                border-radius: 12px 0 0 12px;
-                white-space: nowrap;
-                box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+                display: none !important;
             }
         }
 
@@ -11306,7 +11293,6 @@
         }
 
         body.expanded-cinema #mobile-hand-toggle {
-            top: calc(50% + 42px);
             right: 12px;
             transform: none;
         }
@@ -14408,6 +14394,10 @@ body.auditorium-mode>.auditorium-room {
             body:not(.expanded-cinema) .room-action-buttons > :not(#ptab-1):not(#ptab-2):not(#ptab-3),
             body:not(.expanded-cinema) .bh-right {
                 display: none;
+            }
+
+            body:not(.expanded-cinema) .room-action-buttons > #ptab-doubts {
+                display: inline-flex;
             }
 
             body:not(.expanded-cinema) #board-lesson-btn {
