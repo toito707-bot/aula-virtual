@@ -21704,6 +21704,12 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const description = document.createElement('div');
             description.textContent = `Cubre ${includedUnits.map(unit => `Unidad ${unit.code || unit.name}`).join(' y ') || 'unidades sin asignar'} · ${relatedLessons.length} clases`;
             content.appendChild(description);
+            const accumulatedBonus = getMilestonePhase2Bonus(course, milestone.id);
+            if (accumulatedBonus > 0) {
+                const bonusSummary = document.createElement('small');
+                bonusSummary.textContent = `🏅 Bono Fase 2 acumulado: +${accumulatedBonus.toFixed(2)} / 0.50`;
+                content.appendChild(bonusSummary);
+            }
             if (milestone.kind === 'Final') {
                 const finalNote = document.createElement('small');
                 finalNote.textContent = 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
@@ -21719,7 +21725,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (evaluation && evaluation.score !== null) {
                 const { score, bonus } = getMilestoneScoreBreakdown(course, evaluation);
                 gradeBadge.textContent = `${score >= 6 ? '✅ Aprobado' : '⚠️ No aprobado'} · ${score.toFixed(1)} / 10${bonus > 0
-                    ? ` (nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono)`
+                    ? ` (Nota: ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${score.toFixed(2)})`
                     : ''}`;
                 gradeBadge.style.background = score >= 6 ? 'rgba(34,197,94,.16)' : 'rgba(245,158,11,.16)';
                 gradeBadge.style.color = score >= 6 ? '#166534' : '#92400e';
@@ -21808,7 +21814,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 miniSheet.setAttribute('aria-label', `Calificación del hito: ${score.toFixed(1)} de 10`);
                 const miniGrade = document.createElement('strong');
                 miniGrade.textContent = score.toFixed(1);
-                if (bonus > 0) miniGrade.title = `Nota original ${evaluation.score.toFixed(1)} + bono ${bonus.toFixed(2)}`;
+                if (bonus > 0) miniGrade.title = `Nota: ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${score.toFixed(2)}`;
                 miniGrade.style.color = score >= 6 ? '#15803d' : '#b91c1c';
                 miniSheet.appendChild(miniGrade);
                 card.appendChild(miniSheet);
@@ -22011,11 +22017,29 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (!applicableMilestones.length) return;
             const evaluationFor = milestone =>
                 academicStatus.evaluations.find(item => item.milestoneId === milestone.id);
+            const milestoneBonuses = applicableMilestones
+                .map(item => ({ milestone: item, bonus: getMilestonePhase2Bonus(course, item.id) }))
+                .filter(item => item.bonus > 0);
+            const bonusSummary = milestoneBonuses.length === 1
+                ? ` · Bono Fase 2 acumulado: +${milestoneBonuses[0].bonus.toFixed(2)} / 0.50`
+                : milestoneBonuses.length > 1
+                    ? ` · Bonos Fase 2: ${milestoneBonuses.map(item =>
+                        `${item.milestone.title} +${item.bonus.toFixed(2)} / 0.50`).join('; ')}`
+                    : '';
+            const gradeBreakdownSummary = milestoneBonuses.map(({ milestone: item, bonus }) => {
+                const evaluation = evaluationFor(item);
+                if (!evaluation || evaluation.score === null) return '';
+                const effectiveScore = getEffectiveMilestoneScore(course, evaluation);
+                return `${item.title}: Nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${effectiveScore.toFixed(2)}`;
+            }).filter(Boolean);
+            const gradeBreakdownSuffix = gradeBreakdownSummary.length
+                ? ` · ${gradeBreakdownSummary.join('; ')}`
+                : '';
             if (applicableMilestones.every(milestone => {
                 const evaluation = evaluationFor(milestone);
                 return evaluation && getEffectiveMilestoneScore(course, evaluation) >= 6;
             })) {
-                indicator.textContent = '🎓 Todos los hitos aplicables acreditados';
+                indicator.textContent = `🎓 Todos los hitos aplicables acreditados${bonusSummary}${gradeBreakdownSuffix}`;
                 return;
             }
             const milestone = applicableMilestones.find(item => {
@@ -22030,6 +22054,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             indicator.textContent = milestone.kind === 'Final'
                 ? `📅 Examen Final disponible para acreditación directa`
                 : `📅 Próximo examen: ${milestone.title} (al concluir la clase "${closingLesson?.title || 'sin clases asignadas'}")`;
+            indicator.textContent += `${bonusSummary}${gradeBreakdownSuffix}`;
             if (milestone.kind !== 'Final' && cutoffIndex !== currentIndex) return;
 
             access.style.display = 'block';
@@ -22038,6 +22063,16 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 ? '📊 Examen Final disponible'
                 : `📊 Llegó el momento: ${milestone.title}`;
             access.appendChild(title);
+            const currentMilestoneBonus = getMilestonePhase2Bonus(course, milestone.id);
+            if (currentMilestoneBonus > 0) {
+                const bonusNotice = document.createElement('p');
+                const evaluation = evaluationFor(milestone);
+                const scoreBreakdown = evaluation && evaluation.score !== null
+                    ? ` · Nota: ${evaluation.score.toFixed(1)} + ${currentMilestoneBonus.toFixed(2)} bono = ${getEffectiveMilestoneScore(course, evaluation).toFixed(2)}`
+                    : '';
+                bonusNotice.textContent = `🏅 Bono Fase 2 acumulado: +${currentMilestoneBonus.toFixed(2)} / 0.50${scoreBreakdown}`;
+                access.appendChild(bonusNotice);
+            }
             if (milestone.kind !== 'Final' && !lesson.completed) {
                 const notice = document.createElement('p');
                 notice.textContent = `📌 Al marcar esta clase como vista se habilitará el acceso directo para presentar: ${milestone.title}`;
@@ -36077,6 +36112,10 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                     pointsEarned: Number(pointsEarned.toFixed(2)),
                     percentage
                 };
+                const previousBestPercentage = (Array.isArray(lesson.challengeAttempts) ? lesson.challengeAttempts : [])
+                    .map(previousAttempt => Number(previousAttempt?.percentage))
+                    .filter(value => Number.isFinite(value) && value >= 0 && value <= 100)
+                    .reduce((best, value) => Math.max(best, value), 0);
                 delete lesson.phase2Draft;
                 if (!Array.isArray(lesson.challengeAttempts)) lesson.challengeAttempts = [];
                 lesson.challengeAttempts.push(attempt);
@@ -36096,6 +36135,25 @@ Responde en español, pregunta por pregunta, con crédito parcial cuando corresp
                 score.className = 'phase2-quiz-score';
                 score.textContent = `Obtuviste ${pointsEarned.toFixed(2)} de ${questions.length} puntos (${percentage}%).`;
                 paper.append(heading, score);
+                const course = getActiveCourse();
+                const milestone = getCourseEvaluationPlan(course).find(item =>
+                    item.kind !== 'Final' && item.unitIds.includes(lesson.unitId))
+                    || getCourseEvaluationPlan(course).find(item => item.kind === 'Final');
+                if (milestone) {
+                    const bestPercentage = Math.max(previousBestPercentage, percentage);
+                    const classBonus = bestPercentage / 100 * 0.1;
+                    const bonusCard = document.createElement('p');
+                    bonusCard.className = 'phase2-quiz-reminder';
+                    bonusCard.style.cssText = 'margin:10px 0; padding:10px 12px; border:1px solid rgba(251,191,36,.55); border-radius:10px; background:rgba(251,191,36,.12); font-weight:700;';
+                    if (bestPercentage === 100) {
+                        bonusCard.textContent = `🏅 Máximo por clase logrado para ${milestone.title}: +${classBonus.toFixed(2)} décimas (100% de +0.10 posible).`;
+                    } else if (percentage < previousBestPercentage) {
+                        bonusCard.textContent = `Conservas tu mejor bono para ${milestone.title}: +${classBonus.toFixed(2)} décimas (${bestPercentage}%).`;
+                    } else {
+                        bonusCard.textContent = `🏅 Bono para ${milestone.title}: +${classBonus.toFixed(2)} décimas (mejor intento: ${bestPercentage}% de +0.10 posible).`;
+                    }
+                    paper.appendChild(bonusCard);
+                }
 
                 const topicsToReview = new Set();
                 questions.forEach((question, questionIndex) => {
