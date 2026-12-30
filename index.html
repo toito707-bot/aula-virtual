@@ -1665,13 +1665,14 @@
 
         .board-header {
             display: flex;
+            position: relative;
             align-items: center;
-            align-content: flex-start;
             justify-content: space-between;
             gap: 8px;
             padding: 7px 12px;
-            height: auto;
-            min-height: 0;
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none;
             background: rgba(0, 0, 0, 0.24);
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
             flex-shrink: 0;
@@ -4488,9 +4489,24 @@
         }
 
         .board-tools-menu[open] {
-            flex: 1 0 100%;
+            flex: 0 0 100%;
             width: 100%;
             min-width: 0;
+        }
+
+        .board-tools-menu[open] > summary {
+            position: absolute;
+            top: 0;
+            right: 12px;
+            z-index: 1;
+        }
+
+        body.classroom-mode #mobile-hand-toggle {
+            display: flex !important;
+        }
+
+        body.classroom-mode .bh-right button[onclick="raiseHand()"] {
+            display: none !important;
         }
 
         .room-action-buttons .b-btn,
