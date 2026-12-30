@@ -3281,10 +3281,10 @@
             top: 50%;
             transform: translateY(-50%);
             z-index: 70;
-            border: 1px solid #60a5fa;
+            border: 1px solid #cbd5e1;
             border-radius: 12px 0 0 12px;
-            background: #10233f;
-            color: #eaf4ff;
+            background: #334155;
+            color: #f8fafc;
             padding: 12px 10px;
             font-size: 1.15rem;
             cursor: pointer;
@@ -3686,18 +3686,149 @@
             position: fixed;
             inset: 14px 14px 14px auto;
             width: min(390px, calc(100vw - 28px));
+            height: min(620px, calc(100vh - 28px));
+            min-width: 300px;
+            min-height: 320px;
+            max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 24px);
+            resize: both;
             z-index: 90;
             flex-direction: column;
             overflow: hidden;
-            border: 1px solid #456080;
+            border: 1px solid #cbd5e1;
             border-radius: 15px;
-            background: #0b1424;
-            color: #e2e8f0;
+            background: #f8fafc;
+            color: #334155;
             box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72);
         }
 
         #backpack-panel.open {
             display: flex;
+        }
+
+        #backpack-panel.is-dragging iframe {
+            pointer-events: none;
+        }
+
+        .backpack-header {
+            flex-shrink: 0;
+            color: #f8fafc;
+            background: #475569;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+
+        #backpack-panel.is-dragging .backpack-header {
+            cursor: grabbing;
+        }
+
+        #backpack-panel .backpack-tabs {
+            flex-shrink: 0;
+            background: #f4f1ea;
+            border-color: #cbd5e1;
+        }
+
+        #backpack-panel .backpack-tab.active {
+            background: #4d6b53;
+            border-color: #4d6b53;
+            color: #fff;
+        }
+
+        #backpack-panel .backpack-note-item,
+        #backpack-panel .backpack-book-item {
+            background: #f4f1ea;
+            border-color: #cbd5e1;
+        }
+
+        #backpack-panel .btn {
+            border-color: #cbd5e1;
+            background: #f4f1ea;
+            color: #334155;
+        }
+
+        #backpack-panel .btn:hover {
+            background: #e2e8f0;
+        }
+
+        #backpack-panel .btn-cyan,
+        #backpack-panel .backpack-tab.active {
+            background: #4d6b53;
+            border-color: #4d6b53;
+            color: #fff;
+        }
+
+        #backpack-panel .backpack-note-item.selected {
+            border-color: #4d6b53;
+        }
+
+        #backpack-panel .backpack-note-meta,
+        #backpack-panel .backpack-status {
+            color: #475569;
+        }
+
+        #backpack-panel .backpack-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        #backpack-panel .backpack-cover-controls,
+        #backpack-panel .backpack-sheet-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 7px;
+            padding: 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background: #f4f1ea;
+        }
+
+        #backpack-panel .backpack-sheet-drawings {
+            position: relative;
+            min-height: 100px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            background-color: #fff;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #cbd5e1 28px);
+        }
+
+        #backpack-panel #backpack-note-text[data-sheet-style="ruled"] {
+            background-color: #fff;
+            background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 27px, #cbd5e1 28px);
+            background-attachment: local;
+            line-height: 28px;
+        }
+
+        #backpack-panel .backpack-sheet-drawings[data-style="grid"],
+        #backpack-panel #backpack-note-text[data-sheet-style="grid"] {
+            background-image: linear-gradient(#cbd5e1 1px, transparent 1px), linear-gradient(90deg, #cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        #backpack-panel .backpack-sheet-drawings[data-style="blank"],
+        #backpack-panel #backpack-note-text[data-sheet-style="blank"] {
+            background-image: none;
+        }
+
+        #backpack-panel .backpack-inserted-drawing {
+            position: absolute;
+            width: 140px;
+            max-width: 90%;
+            height: auto;
+            touch-action: none;
+            cursor: move;
+            user-select: none;
+            border: 1px solid #cbd5e1;
+            background: white;
+        }
+
+        #backpack-panel #backpack-note-text,
+        #backpack-panel .backpack-book-viewer {
+            flex: 1 1 auto;
+            min-height: 0;
         }
 
         #scientific-calculator-panel {
@@ -4379,7 +4510,17 @@
                 inset: 64px 10px auto auto;
                 width: min(250px, calc(100vw - 170px));
                 height: min(500px, 52vh);
+                min-width: 0;
+                min-height: 0;
+                max-width: calc(100vw - 20px);
+                max-height: calc(100vh - 74px);
+                resize: none;
                 border-radius: 15px;
+            }
+
+            #backpack-panel .backpack-header {
+                touch-action: auto;
+                cursor: default;
             }
 
             #scientific-calculator-panel {
@@ -16628,30 +16769,49 @@ body.auditorium-mode>.auditorium-room {
     <button id="mobile-hand-toggle" type="button" aria-label="Levantar la mano y preguntar"
         title="Levantar la mano" onclick="raiseHand()">✋</button>
     <aside id="backpack-panel" aria-label="Mochila compartida">
-        <div class="backpack-header">
+        <div class="backpack-header" id="backpack-drag-handle">
             <strong>🎒 Mochila compartida</strong>
             <button class="btn" type="button" onclick="toggleBackpackPanel(false)"
                 aria-label="Cerrar mochila">✕</button>
         </div>
         <div class="backpack-tabs">
             <button class="btn backpack-tab active" id="backpack-notes-tab" type="button"
-                onclick="selectBackpackTab('notes')">📓 Apuntes</button>
+                onclick="selectBackpackTab('notes')">📓 Libreta</button>
             <button class="btn backpack-tab" id="backpack-books-tab" type="button"
                 onclick="selectBackpackTab('books')">📚 Libros PDF</button>
         </div>
         <section class="backpack-content active" id="backpack-notes">
             <div class="backpack-actions">
-                <button class="btn btn-cyan" type="button" onclick="createBackpackNote()">＋ Apunte de esta
-                    clase</button>
-                <input type="search" id="backpack-search" placeholder="Buscar apuntes de cualquier materia"
+                <label for="backpack-course-select">Materia</label>
+                <select id="backpack-course-select" onchange="selectBackpackCourse(this.value)"></select>
+                <button class="btn btn-cyan" type="button" onclick="createBackpackNote()">＋ Nueva libreta</button>
+                <input type="search" id="backpack-search" placeholder="Buscar libretas de cualquier materia"
                     oninput="renderBackpackNoteList()"
-                    style="flex:1; min-width:150px; background:#080f1d; color:#e2e8f0; border:1px solid #29415f; border-radius:8px; padding:7px;">
+                    style="flex:1; min-width:150px;">
             </div>
             <div class="backpack-note-list" id="backpack-note-list"></div>
-            <label for="backpack-note-title">Título del apunte</label>
-            <input type="text" id="backpack-note-title" placeholder="Idea importante de la clase"
+            <label for="backpack-note-title">Título de la libreta</label>
+            <input type="text" id="backpack-note-title" placeholder="Mi libreta"
                 oninput="scheduleSaveCurrentBackpackNote()" disabled>
-            <label for="backpack-note-text">Notas</label>
+            <div class="backpack-cover-controls">
+                <label for="backpack-cover-course">Materia de portada</label>
+                <select id="backpack-cover-course" onchange="updateBackpackNoteCover()"></select>
+                <label for="backpack-cover-color">Color</label>
+                <input type="color" id="backpack-cover-color" value="#4d6b53" onchange="updateBackpackNoteCover()">
+            </div>
+            <div class="backpack-sheet-controls">
+                <label for="backpack-sheet-select">Hoja</label>
+                <select id="backpack-sheet-select" onchange="selectBackpackSheet(this.value)" disabled></select>
+                <button class="btn" type="button" onclick="createBackpackSheet()" id="backpack-add-sheet" disabled>＋ Nueva hoja</button>
+                <button class="btn" type="button" onclick="deleteBackpackSheet()" id="backpack-delete-sheet" disabled>Eliminar hoja</button>
+                <label for="backpack-sheet-style">Estilo</label>
+                <select id="backpack-sheet-style" onchange="updateBackpackSheetStyle(this.value)" disabled>
+                    <option value="ruled">Rayada</option>
+                    <option value="grid">Cuadriculada</option>
+                    <option value="blank">Blanca</option>
+                </select>
+            </div>
+            <label for="backpack-note-text">Contenido de la hoja</label>
             <div class="voice-dictation-control-row">
                 <textarea id="backpack-note-text" class="voice-dictation-input" rows="4" autocomplete="off"
                     autocorrect="off" spellcheck="true" data-form-type="other"
@@ -16660,13 +16820,17 @@ body.auditorium-mode>.auditorium-room {
                 <button class="btn" id="backpack-note-dictation-button" type="button" aria-label="Dictar en el apunte"
                     onclick="toggleContinuousVoiceDictation('backpack-note-text', this)" disabled>🎤</button>
             </div>
+            <div class="backpack-sheet-drawings" id="backpack-sheet-drawings"></div>
+            <div class="backpack-actions">
+                <label for="backpack-drawing-select">Dibujo guardado de esta materia</label>
+                <select id="backpack-drawing-select"></select>
+                <button class="btn" type="button" onclick="insertBackpackDrawing()">＋ Insertar dibujo</button>
+            </div>
             <div id="backpack-note-math-preview" class="backpack-note-math-preview" hidden></div>
             <div id="backpack-note-text-recording-status" class="voice-dictation-status" role="status" aria-live="polite" hidden>
                 🔴 Grabando voz — pulsa el micrófono rojo para detener manualmente
             </div>
             <div class="backpack-note-actions">
-                <button class="btn" id="backpack-link-note" type="button" onclick="linkBackpackNoteToCurrentClass()"
-                    disabled>🔗 Relacionar con esta clase</button>
                 <button class="btn" id="backpack-delete-note" type="button" onclick="deleteCurrentBackpackNote()"
                     disabled>🗑 Eliminar</button>
                 <span id="backpack-note-status" class="backpack-status" aria-live="polite"></span>
@@ -16674,13 +16838,17 @@ body.auditorium-mode>.auditorium-room {
         </section>
         <section class="backpack-content" id="backpack-books">
             <div class="backpack-actions">
+                <label for="backpack-library-select">Vincular desde Biblioteca a esta materia</label>
+                <select id="backpack-library-select"></select>
+                <button class="btn btn-cyan" type="button" onclick="linkBackpackLibraryBook()">＋ Vincular libro</button>
+            </div>
+            <div class="backpack-actions">
                 <label class="btn btn-cyan" for="backpack-pdf-input" style="cursor:pointer;">＋ Agregar PDF</label>
                 <input type="file" id="backpack-pdf-input" accept="application/pdf,.pdf" multiple hidden
                     onchange="addBackpackPdfs(this.files)">
             </div>
             <div class="syllabus-paper-note" style="font-size:0.78rem;">Todos tus libros permanecen en la Mochila.
-                Vincula un libro a la clase actual para que aparezca primero aquí. Los PDF se guardan en este navegador
-                y no se envían a la IA.</div>
+                Los libros de Biblioteca se vinculan por materia; los PDF locales se guardan en este navegador.</div>
             <div class="backpack-book-list" id="backpack-book-list"></div>
             <div id="backpack-pdf-empty" class="backpack-status">Selecciona un PDF para leerlo durante la clase.</div>
             <iframe id="backpack-pdf-viewer" class="backpack-book-viewer" title="Visor de libros PDF"
@@ -20219,7 +20387,36 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 if (!Array.isArray(note.relatedLessons)) note.relatedLessons = [];
                 if (typeof note.title !== 'string') note.title = 'Apunte sin título';
                 if (typeof note.text !== 'string') note.text = '';
+                if (!Array.isArray(note.sheets)) note.sheets = [];
+                note.sheets = note.sheets
+                    .filter(sheet => sheet && typeof sheet === 'object')
+                    .map((sheet, index) => ({
+                        id: typeof sheet.id === 'string' && sheet.id ? sheet.id : createUniqueId('sheet'),
+                        title: typeof sheet.title === 'string' ? sheet.title : `Hoja ${index + 1}`,
+                        text: typeof sheet.text === 'string' ? sheet.text : '',
+                        style: ['grid', 'ruled', 'blank'].includes(sheet.style) ? sheet.style : 'ruled',
+                        drawings: Array.isArray(sheet.drawings) ? sheet.drawings.filter(item => item && typeof item.mediaId === 'string') : []
+                    }));
+                if (!note.sheets.length) {
+                    note.sheets.push({
+                        id: createUniqueId('sheet'),
+                        title: 'Hoja 1',
+                        text: note.text,
+                        style: 'ruled',
+                        drawings: []
+                    });
+                }
+                if (typeof note.activeSheetId !== 'string' || !note.sheets.some(sheet => sheet.id === note.activeSheetId)) {
+                    note.activeSheetId = note.sheets[0].id;
+                }
+                note.courseId = typeof note.courseId === 'string' ? note.courseId : '';
+                note.cover = note.cover && typeof note.cover === 'object'
+                    ? { title: String(note.cover.title || note.title), courseId: String(note.cover.courseId || note.courseId), color: /^#[0-9a-f]{6}$/i.test(note.cover.color || '') ? note.cover.color : '#4d6b53' }
+                    : { title: note.title, courseId: note.courseId, color: '#4d6b53' };
             });
+            data.backpackLibraryLinks = Array.isArray(data.backpackLibraryLinks)
+                ? data.backpackLibraryLinks.filter(link => link && typeof link.courseId === 'string' && typeof link.libraryItemId === 'string')
+                : [];
             const introducedTeachers = new Set(
                 (Array.isArray(data.introducedTeacherKeys) ? data.introducedTeacherKeys : [])
                     .filter(key => Boolean(TEACHERS[key]))
@@ -21351,7 +21548,14 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     const nextTitle = prompt('Nombre del hito de evaluación:', descriptiveTitle);
                     if (nextTitle?.trim()) {
                         milestone.title = nextTitle.trim();
-                        saveNotebookToBrowser(true);
+                        if (!saveNotebookToBrowser(true)) {
+                            note.sheets.pop();
+                            note.activeSheetId = note.sheets[note.sheets.length - 1].id;
+                            selectedBackpackSheetId = note.activeSheetId;
+                            document.getElementById('backpack-note-text').value = note.sheets[note.sheets.length - 1].text;
+                            renderBackpackSheetSelector(note);
+                            document.getElementById('backpack-note-status').textContent = 'No se pudo guardar la nueva hoja.';
+                        }
                         renderSyllabusModalList();
                     }
                 }
@@ -21494,7 +21698,13 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             [plan[index], plan[target]] = [plan[target], plan[index]];
             normalizeCourseEvaluationPlan(course);
             course.academicStatus = normalizeCourseAcademicStatus(course.academicStatus, course.evaluationPlan);
-            saveNotebookToBrowser(true);
+            if (!saveNotebookToBrowser(true)) {
+                note.sheets.splice(index, 0, removed);
+                note.activeSheetId = removed.id;
+                selectedBackpackSheetId = removed.id;
+                renderBackpackSheetSelector(note);
+                document.getElementById('backpack-note-status').textContent = 'No se pudo guardar la eliminación de la hoja.';
+            }
             renderSyllabusModalList();
             renderExamMilestoneCalendar(course);
             const activeLesson = getActiveLesson();
@@ -26364,6 +26574,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         let selectedBackpackNoteId = null;
+        let selectedBackpackCourseId = '';
+        let selectedBackpackSheetId = '';
+        const backpackDrawingUrls = new Set();
+        let backpackDrawingDrag = null;
         let backpackNoteSaveTimer = null;
         let backpackDbPromise = null;
         let openedBackpackPdfId = null;
@@ -27341,9 +27555,143 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             panel.classList.toggle('open', shouldOpen);
             document.getElementById('backpack-toggle').setAttribute('aria-expanded', String(shouldOpen));
             if (shouldOpen) {
+                restoreBackpackWindowState();
+                clampBackpackToViewport();
+                populateBackpackCourseSelects();
+                renderBackpackLibraryOptions();
                 renderBackpackNoteList();
                 if (document.getElementById('backpack-books').classList.contains('active')) renderBackpackBooks();
             }
+        }
+
+        const BACKPACK_WINDOW_STATE_KEY = 'backpack_window_state';
+        let backpackDragState = null;
+
+        function readBackpackWindowState() {
+            try {
+                const raw = localStorage.getItem(BACKPACK_WINDOW_STATE_KEY);
+                const state = raw ? JSON.parse(raw) : null;
+                return state && Number.isFinite(state.x) && Number.isFinite(state.y)
+                    ? state
+                    : null;
+            } catch (error) {
+                console.warn('No se pudo leer la posición de la Mochila:', error);
+                return null;
+            }
+        }
+
+        function restoreBackpackWindowState() {
+            const state = readBackpackWindowState();
+            if (!state) return;
+            const panel = document.getElementById('backpack-panel');
+            panel.style.inset = 'auto';
+            panel.style.right = 'auto';
+            panel.style.bottom = 'auto';
+            panel.style.left = `${state.x}px`;
+            panel.style.top = `${state.y}px`;
+            if (Number.isFinite(state.width)) panel.style.width = `${state.width}px`;
+            if (Number.isFinite(state.height)) panel.style.height = `${state.height}px`;
+        }
+
+        function saveBackpackWindowState() {
+            const panel = document.getElementById('backpack-panel');
+            const rect = panel.getBoundingClientRect();
+            try {
+                localStorage.setItem(BACKPACK_WINDOW_STATE_KEY, JSON.stringify({
+                    x: rect.left,
+                    y: rect.top,
+                    width: rect.width,
+                    height: rect.height
+                }));
+            } catch (error) {
+                console.warn('No se pudo guardar la posición de la Mochila:', error);
+            }
+        }
+
+        function clampBackpackToViewport() {
+            const panel = document.getElementById('backpack-panel');
+            if (!panel.classList.contains('open')) return;
+            const margin = 12;
+            const rect = panel.getBoundingClientRect();
+            const maxWidth = Math.max(1, window.innerWidth - margin * 2);
+            const maxHeight = Math.max(1, window.innerHeight - margin * 2);
+            if (rect.width > maxWidth) panel.style.width = `${maxWidth}px`;
+            if (rect.height > maxHeight) panel.style.height = `${maxHeight}px`;
+            const bounded = panel.getBoundingClientRect();
+            const left = Math.max(margin, Math.min(bounded.left, window.innerWidth - margin - bounded.width));
+            const top = Math.max(margin, Math.min(bounded.top, window.innerHeight - margin - bounded.height));
+            panel.style.inset = 'auto';
+            panel.style.right = 'auto';
+            panel.style.bottom = 'auto';
+            panel.style.left = `${left}px`;
+            panel.style.top = `${top}px`;
+        }
+
+        function beginBackpackDrag(event) {
+            if (event.button !== 0 || window.matchMedia('(max-width: 620px)').matches ||
+                event.target instanceof Element && event.target.closest('button, input, textarea, select, a')) return;
+            const panel = document.getElementById('backpack-panel');
+            const handle = document.getElementById('backpack-drag-handle');
+            const rect = panel.getBoundingClientRect();
+            panel.style.inset = 'auto';
+            panel.style.right = 'auto';
+            panel.style.bottom = 'auto';
+            panel.style.left = `${rect.left}px`;
+            panel.style.top = `${rect.top}px`;
+            backpackDragState = {
+                pointerId: event.pointerId,
+                offsetX: event.clientX - rect.left,
+                offsetY: event.clientY - rect.top,
+                previousUserSelect: document.body.style.userSelect
+            };
+            panel.classList.add('is-dragging');
+            document.body.style.userSelect = 'none';
+            handle.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        }
+
+        function moveBackpackDrag(event) {
+            if (!backpackDragState || backpackDragState.pointerId !== event.pointerId) return;
+            const panel = document.getElementById('backpack-panel');
+            const rect = panel.getBoundingClientRect();
+            const left = Math.max(12, Math.min(window.innerWidth - rect.width - 12,
+                event.clientX - backpackDragState.offsetX));
+            const top = Math.max(12, Math.min(window.innerHeight - rect.height - 12,
+                event.clientY - backpackDragState.offsetY));
+            panel.style.left = `${left}px`;
+            panel.style.top = `${top}px`;
+            event.preventDefault();
+        }
+
+        function endBackpackDrag(event) {
+            if (!backpackDragState || backpackDragState.pointerId !== event.pointerId) return;
+            const handle = document.getElementById('backpack-drag-handle');
+            if (handle.hasPointerCapture(event.pointerId)) handle.releasePointerCapture(event.pointerId);
+            document.getElementById('backpack-panel').classList.remove('is-dragging');
+            document.body.style.userSelect = backpackDragState.previousUserSelect;
+            backpackDragState = null;
+            clampBackpackToViewport();
+            saveBackpackWindowState();
+        }
+
+        const backpackDragHandle = document.getElementById('backpack-drag-handle');
+        backpackDragHandle.addEventListener('pointerdown', beginBackpackDrag);
+        backpackDragHandle.addEventListener('pointermove', moveBackpackDrag);
+        backpackDragHandle.addEventListener('pointerup', endBackpackDrag);
+        backpackDragHandle.addEventListener('pointercancel', endBackpackDrag);
+        window.addEventListener('resize', () => {
+            clampBackpackToViewport();
+            if (document.getElementById('backpack-panel').classList.contains('open')) {
+                saveBackpackWindowState();
+            }
+        });
+        if (window.ResizeObserver) {
+            new ResizeObserver(() => {
+                const panel = document.getElementById('backpack-panel');
+                if (!panel.classList.contains('open') || backpackDragState) return;
+                clampBackpackToViewport();
+                saveBackpackWindowState();
+            }).observe(document.getElementById('backpack-panel'));
         }
 
         function selectBackpackTab(tab) {
@@ -27355,13 +27703,278 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!notesActive) renderBackpackBooks();
         }
 
+        function populateBackpackCourseSelects() {
+            const active = getActiveCourse();
+            if (!selectedBackpackCourseId) selectedBackpackCourseId = active?.id || notebook.activeCourseId || '';
+            ['backpack-course-select', 'backpack-cover-course'].forEach(id => {
+                const select = document.getElementById(id);
+                select.replaceChildren();
+                notebook.courses.forEach(course => select.add(new Option(course.name || 'Materia sin nombre', course.id)));
+                if (notebook.courses.some(course => course.id === selectedBackpackCourseId)) {
+                    select.value = selectedBackpackCourseId;
+                }
+            });
+            renderBackpackDrawingOptions();
+        }
+
+        function selectBackpackCourse(courseId) {
+            if (!notebook.courses.some(course => course.id === courseId)) return;
+            if (selectedBackpackNoteId) saveSelectedBackpackNote();
+            selectedBackpackCourseId = courseId;
+            document.getElementById('backpack-cover-course').value = courseId;
+            selectedBackpackNoteId = null;
+            selectedBackpackSheetId = '';
+            clearBackpackNoteEditor();
+            renderBackpackNoteList();
+            renderBackpackDrawingOptions();
+            renderBackpackBooks();
+        }
+
+        function unlinkBackpackLibraryBook(libraryItemId) {
+            const links = notebook.backpackLibraryLinks || [];
+            const index = links.findIndex(link => link.libraryItemId === libraryItemId && link.courseId === selectedBackpackCourseId);
+            if (index < 0) return;
+            const [removed] = links.splice(index, 1);
+            if (!saveNotebookToBrowser(true)) {
+                links.splice(index, 0, removed);
+                document.getElementById('backpack-book-status').textContent = 'No se pudo quitar el vínculo.';
+                return;
+            }
+            renderBackpackBooks();
+        }
+
+        function backpackNoteCourseId(note) {
+            if (note.courseId) return note.courseId;
+            return note.relatedLessons[0]?.courseId || selectedBackpackCourseId;
+        }
+
+        function clearBackpackNoteEditor() {
+            backpackDrawingUrls.forEach(url => URL.revokeObjectURL(url));
+            backpackDrawingUrls.clear();
+            document.getElementById('backpack-note-title').value = '';
+            document.getElementById('backpack-note-text').value = '';
+            document.getElementById('backpack-note-title').disabled = true;
+            document.getElementById('backpack-note-text').disabled = true;
+            document.getElementById('backpack-note-dictation-button').disabled = true;
+            document.getElementById('backpack-delete-note').disabled = true;
+            document.getElementById('backpack-sheet-select').disabled = true;
+            document.getElementById('backpack-sheet-style').disabled = true;
+            document.getElementById('backpack-add-sheet').disabled = true;
+            document.getElementById('backpack-delete-sheet').disabled = true;
+            document.getElementById('backpack-cover-course').disabled = true;
+            document.getElementById('backpack-cover-color').disabled = true;
+            document.getElementById('backpack-sheet-select').replaceChildren();
+            document.getElementById('backpack-sheet-drawings').replaceChildren();
+        }
+
+        function renderBackpackSheetSelector(note) {
+            const select = document.getElementById('backpack-sheet-select');
+            select.replaceChildren();
+            note.sheets.forEach((sheet, index) => select.add(new Option(sheet.title || `Hoja ${index + 1}`, sheet.id)));
+            selectedBackpackSheetId = note.activeSheetId;
+            select.value = selectedBackpackSheetId;
+            const sheet = note.sheets.find(item => item.id === selectedBackpackSheetId);
+            document.getElementById('backpack-sheet-style').value = sheet?.style || 'ruled';
+            renderBackpackSheetDrawings();
+        }
+
+        function selectBackpackSheet(sheetId) {
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            if (!note || !note.sheets.some(sheet => sheet.id === sheetId)) return;
+            saveSelectedBackpackNote();
+            note.activeSheetId = sheetId;
+            selectedBackpackSheetId = sheetId;
+            const sheet = note.sheets.find(item => item.id === sheetId);
+            document.getElementById('backpack-note-text').value = sheet.text;
+            document.getElementById('backpack-sheet-style').value = sheet.style;
+            renderBackpackNotePreview(sheet.text);
+            renderBackpackSheetDrawings();
+            saveNotebookToBrowser(true);
+        }
+
+        function createBackpackSheet() {
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            if (!note) return;
+            saveSelectedBackpackNote();
+            const sheet = { id: createUniqueId('sheet'), title: `Hoja ${note.sheets.length + 1}`, text: '', style: 'ruled', drawings: [] };
+            note.sheets.push(sheet);
+            note.activeSheetId = sheet.id;
+            selectedBackpackSheetId = sheet.id;
+            document.getElementById('backpack-note-text').value = '';
+            renderBackpackSheetSelector(note);
+            renderBackpackSheetDrawings();
+            saveNotebookToBrowser(true);
+        }
+
+        function deleteBackpackSheet() {
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            if (!note || note.sheets.length <= 1 || !confirm('¿Eliminar esta hoja?')) return;
+            const index = note.sheets.findIndex(sheet => sheet.id === selectedBackpackSheetId);
+            if (index < 0) return;
+            const [removed] = note.sheets.splice(index, 1);
+            const next = note.sheets[Math.max(0, index - 1)];
+            note.activeSheetId = next.id;
+            selectedBackpackSheetId = next.id;
+            document.getElementById('backpack-note-text').value = next.text;
+            renderBackpackSheetSelector(note);
+            saveNotebookToBrowser(true);
+        }
+
+        function updateBackpackSheetStyle(style) {
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            const sheet = note?.sheets.find(item => item.id === selectedBackpackSheetId);
+            if (!sheet || !['grid', 'ruled', 'blank'].includes(style)) return;
+            const previousStyle = sheet.style;
+            sheet.style = style;
+            renderBackpackSheetDrawings();
+            if (!saveNotebookToBrowser(true)) {
+                sheet.style = previousStyle;
+                document.getElementById('backpack-sheet-style').value = previousStyle;
+                renderBackpackSheetDrawings();
+                document.getElementById('backpack-note-status').textContent = 'No se pudo guardar el estilo de hoja.';
+            }
+        }
+
+        function updateBackpackNoteCover() {
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            if (!note) return;
+            const courseId = document.getElementById('backpack-cover-course').value;
+            const title = document.getElementById('backpack-note-title').value.trim() || note.title;
+            const color = document.getElementById('backpack-cover-color').value;
+            note.courseId = courseId;
+            note.cover = { title, courseId, color };
+            note.title = title;
+            saveNotebookToBrowser(true);
+            renderBackpackNoteList();
+            renderBackpackDrawingOptions();
+        }
+
+        function renderBackpackDrawingOptions() {
+            const select = document.getElementById('backpack-drawing-select');
+            if (!select) return;
+            select.replaceChildren();
+            const course = notebook.courses.find(item => item.id === selectedBackpackCourseId);
+            (course?.lessons || []).forEach(lesson => (lesson.visualResources || [])
+                .filter(resource => resource.sourceMode === 'drawing' && resource.mediaId)
+                .forEach(resource => select.add(new Option(`${lesson.title}: ${resource.title || 'Dibujo'}`, resource.mediaId))));
+        }
+
+        async function renderBackpackSheetDrawings() {
+            const container = document.getElementById('backpack-sheet-drawings');
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            const sheet = note?.sheets.find(item => item.id === selectedBackpackSheetId);
+            backpackDrawingUrls.forEach(url => URL.revokeObjectURL(url));
+            backpackDrawingUrls.clear();
+            container.replaceChildren();
+            container.dataset.style = sheet?.style || 'ruled';
+            document.getElementById('backpack-note-text').dataset.sheetStyle = sheet?.style || 'ruled';
+            if (!sheet) return;
+            for (const drawing of sheet.drawings) {
+                try {
+                    const record = await classMediaRequest('readonly', store => store.get(drawing.mediaId));
+                    if (!record?.blob) continue;
+                    const image = document.createElement('img');
+                    const url = URL.createObjectURL(record.blob);
+                    backpackDrawingUrls.add(url);
+                    image.src = url;
+                    image.alt = drawing.title || 'Dibujo insertado';
+                    image.className = 'backpack-inserted-drawing';
+                    image.style.left = `${Math.max(0, Math.min(1, Number(drawing.x) || 0)) * 100}%`;
+                    image.style.top = `${Math.max(0, Math.min(1, Number(drawing.y) || 0)) * 100}%`;
+                    image.addEventListener('pointerdown', event => beginBackpackDrawingMove(event, image, drawing));
+                    image.addEventListener('pointermove', moveBackpackDrawing);
+                    image.addEventListener('pointerup', endBackpackDrawing);
+                    image.addEventListener('pointercancel', endBackpackDrawing);
+                    container.appendChild(image);
+                } catch (error) {
+                    console.warn('No se pudo cargar un dibujo de la libreta:', error);
+                }
+            }
+        }
+
+        function insertBackpackDrawing() {
+            const mediaId = document.getElementById('backpack-drawing-select').value;
+            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
+            const sheet = note?.sheets.find(item => item.id === selectedBackpackSheetId);
+            if (!mediaId || !sheet) return;
+            if (!sheet.drawings.some(item => item.mediaId === mediaId)) {
+                const course = notebook.courses.find(item => item.id === selectedBackpackCourseId);
+                const resource = (course?.lessons || []).flatMap(lesson => lesson.visualResources || [])
+                    .find(item => item.mediaId === mediaId);
+                sheet.drawings.push({ mediaId, title: resource?.title || 'Dibujo', x: 0.05, y: 0.05 });
+                if (!saveNotebookToBrowser(true)) {
+                    sheet.drawings.pop();
+                    document.getElementById('backpack-note-status').textContent = 'No se pudo guardar el dibujo en la libreta.';
+                    return;
+                }
+            }
+            renderBackpackSheetDrawings();
+        }
+
+        function beginBackpackDrawingMove(event, image, drawing) {
+            if (event.button !== 0) return;
+            const container = document.getElementById('backpack-sheet-drawings');
+            const bounds = container.getBoundingClientRect();
+            backpackDrawingDrag = { pointerId: event.pointerId, image, drawing, bounds };
+            image.setPointerCapture(event.pointerId);
+            event.preventDefault();
+        }
+
+        function moveBackpackDrawing(event) {
+            if (!backpackDrawingDrag || backpackDrawingDrag.pointerId !== event.pointerId) return;
+            const { image, drawing, bounds } = backpackDrawingDrag;
+            const x = Math.max(0, Math.min(bounds.width - image.offsetWidth, event.clientX - bounds.left - image.offsetWidth / 2));
+            const y = Math.max(0, Math.min(bounds.height - image.offsetHeight, event.clientY - bounds.top - image.offsetHeight / 2));
+            drawing.x = bounds.width ? x / bounds.width : 0;
+            drawing.y = bounds.height ? y / bounds.height : 0;
+            image.style.left = `${drawing.x * 100}%`;
+            image.style.top = `${drawing.y * 100}%`;
+            event.preventDefault();
+        }
+
+        function endBackpackDrawing(event) {
+            if (!backpackDrawingDrag || backpackDrawingDrag.pointerId !== event.pointerId) return;
+            if (backpackDrawingDrag.image.hasPointerCapture(event.pointerId)) {
+                backpackDrawingDrag.image.releasePointerCapture(event.pointerId);
+            }
+            backpackDrawingDrag = null;
+            saveNotebookToBrowser(true);
+        }
+
+        function renderBackpackLibraryOptions() {
+            const select = document.getElementById('backpack-library-select');
+            if (!select) return;
+            select.replaceChildren();
+            notebook.libraryItems.filter(item => item.type === 'libro').forEach(item => {
+                const option = new Option(`${item.title}${item.doiOrUrl ? ' · enlace disponible' : ''}`, item.id);
+                select.add(option);
+            });
+        }
+
+        function linkBackpackLibraryBook() {
+            const itemId = document.getElementById('backpack-library-select').value;
+            const item = notebook.libraryItems.find(entry => entry.id === itemId);
+            if (!item || !selectedBackpackCourseId) return;
+            if (!Array.isArray(notebook.backpackLibraryLinks)) notebook.backpackLibraryLinks = [];
+            if (!notebook.backpackLibraryLinks.some(link => link.libraryItemId === itemId && link.courseId === selectedBackpackCourseId)) {
+                notebook.backpackLibraryLinks.push({ libraryItemId: itemId, courseId: selectedBackpackCourseId });
+                if (!saveNotebookToBrowser(true)) {
+                    notebook.backpackLibraryLinks.pop();
+                    document.getElementById('backpack-book-status').textContent = 'No se pudo guardar el vínculo de Biblioteca.';
+                    return;
+                }
+            }
+            renderBackpackBooks();
+        }
+
         function renderBackpackNoteList() {
             const list = document.getElementById('backpack-note-list');
             list.replaceChildren();
             const query = document.getElementById('backpack-search').value.trim().toLocaleLowerCase();
-            const current = currentLessonReference();
             const notes = [...notebook.notes].sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
             const filtered = notes.filter(note => {
+                const noteCourseId = note.courseId || note.relatedLessons[0]?.courseId || '';
+                if (noteCourseId && noteCourseId !== selectedBackpackCourseId) return false;
                 const relatedNames = note.relatedLessons.map(reference => {
                     const course = notebook.courses.find(item => item.id === reference.courseId);
                     const lesson = course?.lessons.find(item => item.id === reference.lessonId);
@@ -27384,11 +27997,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const openButton = document.createElement('button');
                 openButton.className = 'btn';
                 openButton.type = 'button';
-                const isRelated = noteHasLesson(note, current);
+                const course = notebook.courses.find(item => item.id === backpackNoteCourseId(note));
                 const noteLabel = document.createElement('span');
                 noteLabel.className = 'backpack-note-label';
                 const title = document.createElement('span');
-                title.textContent = `${isRelated ? '📍 ' : ''}${note.title || 'Apunte sin título'}`;
+                title.textContent = `${note.title || 'Libreta sin título'}`;
                 const locations = note.relatedLessons.map(reference => {
                     const course = notebook.courses.find(item => item.id === reference.courseId);
                     const lesson = course?.lessons.find(item => item.id === reference.lessonId);
@@ -27396,7 +28009,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 });
                 const meta = document.createElement('span');
                 meta.className = 'backpack-note-meta';
-                meta.textContent = locations.join(' · ') || 'Apunte compartido';
+                meta.textContent = `${course?.name || 'Materia'} · ${note.sheets.length} hoja(s)`;
                 noteLabel.append(title, meta);
                 openButton.appendChild(noteLabel);
                 openButton.title = locations.join('\n') || 'Apunte compartido';
@@ -27411,15 +28024,28 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const note = notebook.notes.find(item => item.id === noteId);
             if (!note) return;
             selectedBackpackNoteId = note.id;
+            selectedBackpackCourseId = backpackNoteCourseId(note);
+            populateBackpackCourseSelects();
             document.getElementById('backpack-note-title').value = note.title;
-            document.getElementById('backpack-note-text').value = note.text;
-            renderBackpackNotePreview(note.text);
+            document.getElementById('backpack-cover-course').value = selectedBackpackCourseId;
+            document.getElementById('backpack-cover-color').value = note.cover?.color || '#4d6b53';
+            const sheet = note.sheets.find(item => item.id === note.activeSheetId) || note.sheets[0];
+            selectedBackpackSheetId = sheet.id;
+            document.getElementById('backpack-note-text').value = sheet.text;
+            document.getElementById('backpack-note-title').style.borderTop = `5px solid ${note.cover?.color || '#4d6b53'}`;
+            renderBackpackNotePreview(sheet.text);
             document.getElementById('backpack-note-title').disabled = false;
             document.getElementById('backpack-note-text').disabled = false;
             document.getElementById('backpack-note-dictation-button').disabled = false;
             document.getElementById('backpack-delete-note').disabled = false;
+            document.getElementById('backpack-cover-course').disabled = false;
+            document.getElementById('backpack-cover-color').disabled = false;
+            document.getElementById('backpack-sheet-select').disabled = false;
+            document.getElementById('backpack-sheet-style').disabled = false;
+            document.getElementById('backpack-add-sheet').disabled = false;
+            document.getElementById('backpack-delete-sheet').disabled = note.sheets.length <= 1;
             document.getElementById('backpack-note-status').textContent = '';
-            updateBackpackNoteLinkButton(note);
+            renderBackpackSheetSelector(note);
             renderBackpackNoteList();
         }
 
@@ -27438,19 +28064,30 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function createBackpackNote() {
-            const reference = currentLessonReference();
             if (selectedBackpackNoteId) saveSelectedBackpackNote();
-            const course = getActiveCourse();
-            const lesson = getActiveLesson();
+            const course = notebook.courses.find(item => item.id === selectedBackpackCourseId) || getActiveCourse();
+            if (!course) {
+                document.getElementById('backpack-note-status').textContent = 'Crea o selecciona una materia antes de crear una libreta.';
+                return;
+            }
+            const courseLessons = Array.isArray(course.lessons) ? course.lessons : [];
+            const lesson = courseLessons.find(item => item.id === course.activeLessonId) || courseLessons[0];
             const now = new Date().toISOString();
             const note = {
                 id: createUniqueId('note'),
-                title: `Apunte · ${lesson.title}`,
+                title: `Libreta · ${course.name}`,
                 text: '',
-                relatedLessons: [reference],
+                courseId: course.id,
+                cover: { title: `Libreta · ${course.name}`, courseId: course.id, color: '#4d6b53' },
+                relatedLessons: course.id === getActiveCourse()?.id && lesson?.id
+                    ? [{ courseId: course.id, lessonId: lesson.id }]
+                    : [],
+                sheets: [{ id: createUniqueId('sheet'), title: 'Hoja 1', text: '', style: 'ruled', drawings: [] }],
+                activeSheetId: '',
                 createdAt: now,
                 updatedAt: now
             };
+            note.activeSheetId = note.sheets[0].id;
             notebook.notes.push(note);
             if (!saveNotebookToBrowser(true)) {
                 notebook.notes.pop();
@@ -27460,7 +28097,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             document.getElementById('backpack-search').value = '';
             openBackpackNote(note.id);
             document.getElementById('backpack-note-text').focus();
-            document.getElementById('backpack-note-status').textContent = `Guardado en ${course.name} · ${lesson.title}.`;
+            document.getElementById('backpack-note-status').textContent = `Guardado en ${course.name}${lesson?.title ? ` · ${lesson.title}` : ''}.`;
         }
 
         function scheduleSaveCurrentBackpackNote() {
@@ -27475,7 +28112,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
             if (!note) return false;
             note.title = document.getElementById('backpack-note-title').value.trim() || 'Apunte sin título';
-            note.text = document.getElementById('backpack-note-text').value;
+            const sheet = note.sheets.find(item => item.id === selectedBackpackSheetId);
+            if (sheet) {
+                sheet.text = document.getElementById('backpack-note-text').value;
+                note.text = sheet.text;
+            }
+            note.cover = {
+                title: note.title,
+                courseId: document.getElementById('backpack-cover-course').value || backpackNoteCourseId(note),
+                color: document.getElementById('backpack-cover-color').value || '#4d6b53'
+            };
+            note.courseId = note.cover.courseId;
             note.updatedAt = new Date().toISOString();
             const saved = saveNotebookToBrowser(true);
             document.getElementById('backpack-note-status').textContent = saved
@@ -27483,29 +28130,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 : 'No se pudo guardar; revisa el espacio disponible del navegador.';
             if (saved) renderBackpackNoteList();
             return saved;
-        }
-
-        function updateBackpackNoteLinkButton(note) {
-            const button = document.getElementById('backpack-link-note');
-            const linked = noteHasLesson(note, currentLessonReference());
-            button.disabled = linked;
-            button.textContent = linked ? '✓ Relacionado con esta clase' : '🔗 Relacionar con esta clase';
-        }
-
-        function linkBackpackNoteToCurrentClass() {
-            const note = notebook.notes.find(item => item.id === selectedBackpackNoteId);
-            if (!note) return;
-            const reference = currentLessonReference();
-            if (noteHasLesson(note, reference)) return;
-            note.relatedLessons.push(reference);
-            if (!saveNotebookToBrowser(true)) {
-                note.relatedLessons.pop();
-                document.getElementById('backpack-note-status').textContent = 'No se pudo guardar el vínculo en el navegador.';
-                return;
-            }
-            updateBackpackNoteLinkButton(note);
-            renderBackpackNoteList();
-            document.getElementById('backpack-note-status').textContent = 'Este apunte ya está relacionado con la clase actual.';
         }
 
         function deleteCurrentBackpackNote() {
@@ -27518,14 +28142,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
             selectedBackpackNoteId = null;
-            document.getElementById('backpack-note-title').value = '';
-            document.getElementById('backpack-note-text').value = '';
+            selectedBackpackSheetId = '';
+            clearBackpackNoteEditor();
             renderBackpackNotePreview('');
-            document.getElementById('backpack-note-title').disabled = true;
-            document.getElementById('backpack-note-text').disabled = true;
-            document.getElementById('backpack-note-dictation-button').disabled = true;
-            document.getElementById('backpack-delete-note').disabled = true;
-            document.getElementById('backpack-link-note').disabled = true;
             document.getElementById('backpack-note-status').textContent = 'Apunte eliminado.';
             renderBackpackNoteList();
         }
@@ -29314,36 +29933,50 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             status.textContent = openedBackpackPdfStatus;
             try {
                 const books = await backpackBookRequest('readonly', store => store.getAll());
-                const current = currentLessonReference();
-                const isLinked = book => Array.isArray(book.relatedLessons) &&
-                    book.relatedLessons.some(reference =>
-                        reference.courseId === current.courseId && reference.lessonId === current.lessonId);
-                books.sort((a, b) =>
-                    Number(isLinked(b)) - Number(isLinked(a)) ||
-                    (b.addedAt || '').localeCompare(a.addedAt || ''));
-                if (!books.length) {
-                    list.textContent = 'Aún no has agregado libros PDF.';
+                const courseId = selectedBackpackCourseId || getActiveCourse()?.id || '';
+                const localBooks = books;
+                const linkedLibrary = (notebook.backpackLibraryLinks || [])
+                    .filter(link => link.courseId === courseId)
+                    .map(link => notebook.libraryItems.find(item => item.id === link.libraryItemId))
+                    .filter(Boolean);
+                if (!localBooks.length && !linkedLibrary.length) {
+                    list.textContent = 'Aún no hay libros vinculados a esta materia. Elige uno de la Biblioteca o agrega un PDF local.';
                     return;
                 }
-                books.forEach(book => {
+                linkedLibrary.forEach(item => {
                     const row = document.createElement('div');
                     row.className = 'backpack-book-item';
-                    const linked = isLinked(book);
                     const openButton = document.createElement('button');
                     openButton.className = 'btn';
                     openButton.type = 'button';
+                    openButton.textContent = `${item.title}${item.doiOrUrl ? ' · enlace/Drive' : ''}`;
+                    openButton.addEventListener('click', () => openBackpackLibraryBook(item));
+                    row.appendChild(openButton);
+                    const unlinkButton = document.createElement('button');
+                    unlinkButton.className = 'btn';
+                    unlinkButton.type = 'button';
+                    unlinkButton.textContent = 'Quitar vínculo';
+                    unlinkButton.addEventListener('click', () => unlinkBackpackLibraryBook(item.id));
+                    row.appendChild(unlinkButton);
+                    list.appendChild(row);
+                });
+                localBooks.forEach(book => {
+                    const row = document.createElement('div');
+                    row.className = 'backpack-book-item';
+                    const openButton = document.createElement('button');
+                    openButton.className = 'btn';
+                    openButton.type = 'button';
+                    const linked = (Array.isArray(book.relatedCourseIds) && book.relatedCourseIds.includes(courseId)) ||
+                        (Array.isArray(book.relatedLessons) && book.relatedLessons.some(reference => reference.courseId === courseId));
                     openButton.textContent = `${linked ? '📌 ' : ''}${book.name} · ${formatFileSize(book.size)}`;
                     openButton.addEventListener('click', () => openBackpackPdf(book.id));
                     row.appendChild(openButton);
-                    const linkButton = document.createElement('button');
-                    linkButton.className = 'btn';
-                    linkButton.type = 'button';
-                    linkButton.textContent = linked ? '✓ De esta clase' : '＋ Vincular';
-                    linkButton.title = linked
-                        ? 'Quitar el vínculo con esta clase'
-                        : 'Vincular este libro con la clase actual para priorizarlo';
-                    linkButton.addEventListener('click', () => toggleBookLessonLink(book.id));
-                    row.appendChild(linkButton);
+                    const unlinkButton = document.createElement('button');
+                    unlinkButton.className = 'btn';
+                    unlinkButton.type = 'button';
+                    unlinkButton.textContent = linked ? 'Quitar materia' : '＋ Vincular materia';
+                    unlinkButton.addEventListener('click', () => toggleBookCourseLink(book.id));
+                    row.appendChild(unlinkButton);
                     list.appendChild(row);
                 });
             } catch (error) {
@@ -29351,28 +29984,52 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
         }
 
-        async function toggleBookLessonLink(bookId) {
+        async function openBackpackLibraryBook(item) {
+            try {
+                if (item.pdfBookId) {
+                    const stored = await backpackBookRequest('readonly', store => store.get(item.pdfBookId));
+                    if (stored) {
+                        await openBackpackPdf(item.pdfBookId);
+                        return;
+                    }
+                }
+                const driveUrl = getLibraryGoogleDrivePreviewUrl(item);
+                const url = driveUrl || (item.doiOrUrl && /^https?:\/\//i.test(item.doiOrUrl) ? item.doiOrUrl : '');
+                if (!url) throw new Error('El registro de Biblioteca no contiene un PDF local ni un enlace web compatible.');
+                if (openedBackpackPdfUrl) URL.revokeObjectURL(openedBackpackPdfUrl);
+                openedBackpackPdfUrl = null;
+                openedBackpackPdfId = null;
+                const viewer = document.getElementById('backpack-pdf-viewer');
+                viewer.src = url;
+                viewer.title = item.title;
+                viewer.style.display = 'block';
+                document.getElementById('backpack-pdf-empty').style.display = 'none';
+                document.getElementById('backpack-pdf-new-tab').href = url;
+                document.getElementById('backpack-pdf-new-tab').style.display = 'inline-flex';
+                document.getElementById('backpack-pdf-download').style.display = 'none';
+                document.getElementById('backpack-pdf-delete').style.display = 'none';
+                openedBackpackPdfStatus = `Abierto desde Biblioteca: ${item.title}`;
+                document.getElementById('backpack-book-status').textContent = openedBackpackPdfStatus;
+            } catch (error) {
+                document.getElementById('backpack-book-status').textContent = `No se pudo abrir el libro: ${error.message}`;
+            }
+        }
+
+        async function toggleBookCourseLink(bookId) {
             const status = document.getElementById('backpack-book-status');
-            const reference = currentLessonReference();
+            const courseId = selectedBackpackCourseId;
             try {
                 const book = await backpackBookRequest('readonly', store => store.get(bookId));
                 if (!book) throw new Error('No se encontró el libro seleccionado en la Mochila.');
-                if (!Array.isArray(book.relatedLessons)) book.relatedLessons = [];
-                const index = book.relatedLessons.findIndex(item =>
-                    item.courseId === reference.courseId && item.lessonId === reference.lessonId);
-                const linked = index >= 0;
-                if (linked) book.relatedLessons.splice(index, 1);
-                else book.relatedLessons.push(reference);
+                if (!Array.isArray(book.relatedCourseIds)) book.relatedCourseIds = [];
+                const index = book.relatedCourseIds.indexOf(courseId);
+                if (index >= 0) book.relatedCourseIds.splice(index, 1);
+                else book.relatedCourseIds.push(courseId);
                 await backpackBookRequest('readwrite', store => store.put(book));
-                status.textContent = linked
-                    ? 'Se quitó el vínculo del libro con esta clase.'
-                    : 'Libro vinculado. Aparecerá primero en esta clase.';
+                status.textContent = index >= 0 ? 'Se quitó el vínculo con esta materia.' : 'Libro vinculado a esta materia.';
                 await renderBackpackBooks();
-                status.textContent = linked
-                    ? 'Se quitó el vínculo del libro con esta clase.'
-                    : 'Libro vinculado. Aparecerá primero en esta clase.';
             } catch (error) {
-                status.textContent = `No se pudo actualizar el vínculo del libro: ${error.message}`;
+                status.textContent = `No se pudo actualizar el vínculo con la materia: ${error.message}`;
             }
         }
 
@@ -29395,6 +30052,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         size: file.size,
                         type: 'application/pdf',
                         addedAt: new Date().toISOString(),
+                        relatedCourseIds: selectedBackpackCourseId ? [selectedBackpackCourseId] : [],
                         blob: file
                     }));
                     saved++;
@@ -29845,9 +30503,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             objectiveEl.hidden = !les.objective;
             renderMathSmart(objectiveEl);
             const selectedBackpackNote = notebook.notes.find(note => note.id === selectedBackpackNoteId);
-            if (selectedBackpackNote) {
-                updateBackpackNoteLinkButton(selectedBackpackNote);
-                if (document.getElementById('backpack-panel').classList.contains('open')) renderBackpackNoteList();
+            if (document.getElementById('backpack-panel').classList.contains('open')) {
+                if (selectedBackpackNote && backpackNoteCourseId(selectedBackpackNote) !== c.id) {
+                    saveSelectedBackpackNote();
+                    selectedBackpackNoteId = null;
+                    selectedBackpackSheetId = '';
+                    clearBackpackNoteEditor();
+                }
+                selectedBackpackCourseId = c.id;
+                populateBackpackCourseSelects();
+                renderBackpackNoteList();
+                renderBackpackBooks();
             }
 
             // Puntos verdes de fases con contenido
