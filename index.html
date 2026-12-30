@@ -4473,7 +4473,11 @@
             top: calc(100% + 5px);
             right: 0;
             display: flex;
+            flex-direction: row;
+            flex-wrap: nowrap;
+            align-items: center;
             width: min(440px, calc(100vw - 32px));
+            overflow-x: auto;
             padding: 8px;
             border: 1px solid var(--border);
             border-radius: 9px;
@@ -16018,6 +16022,10 @@ body.auditorium-mode>.auditorium-room {
                                 style="display:none;"></span></button>
                         <button class="phase-tab" id="ptab-doubts" title="Mis Dudas de esta clase"
                             onclick="openDoubtsLogDrawer()">💡 (<span id="doubts-count-chip">0</span>)</button>
+                    </div>
+                    <details class="board-tools-menu">
+                        <summary class="b-btn" aria-label="Abrir herramientas de clase">☰ Más</summary>
+                        <div class="bh-right">
                         <button class="b-btn" id="btn-room-bruno-help" onclick="openBrunoHelp()"
                             title="Consultar la ayuda de la escuela con Bruno">❓ Ayuda</button>
                         <button class="b-btn" id="btn-room-expand" onclick="toggleExpandCinema()"
@@ -16029,10 +16037,6 @@ body.auditorium-mode>.auditorium-room {
                         <button class="b-btn" id="btn-room-grade-research" type="button"
                             onclick="openResearchGradePanel()" title="Entregar y calificar el trabajo de investigación"
                             hidden>📝 Calificar investigación</button>
-                    </div>
-                    <details class="board-tools-menu">
-                        <summary class="b-btn" aria-label="Abrir herramientas de clase">☰ Más</summary>
-                        <div class="bh-right">
                         <button class="b-btn" type="button" data-local-ai-toggle onclick="toggleLocalAiEnabled()"
                             aria-pressed="false" title="Activar o desactivar GPT4All local">🖥️ Local: OFF</button>
                         <button class="b-btn" id="btn-room-exit" onclick="exitClassroom()">🚪 Salir</button>
