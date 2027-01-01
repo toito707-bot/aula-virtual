@@ -3347,19 +3347,86 @@
 
         @media (max-width: 620px) {
             body.phase2-quiz-modal-open .grade-drawer {
+                inset: 8px 8px auto 8px;
+                transform: none;
                 width: calc(100vw - 16px);
+                height: calc(var(--app-viewport-height, 100dvh) - 16px);
+                max-height: calc(var(--app-viewport-height, 100dvh) - 16px);
             }
 
             .phase2-quiz-sheet {
-                height: 88vh;
-                max-height: 88vh;
+                height: 100%;
+                max-height: 100%;
                 padding: 8px;
+                border-radius: 10px;
             }
 
             .phase2-quiz-paper {
                 min-height: 0;
                 max-height: none;
                 padding: 12px;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            body.phase2-quiz-modal-open .grade-drawer .aux-body,
+            body.phase2-quiz-modal-open #phase2-interactive-challenge {
+                height: 100%;
+                max-height: 100%;
+                overflow: hidden;
+            }
+
+            .phase2-quiz-option,
+            .phase2-quiz-actions .btn,
+            .phase2-quiz-hint summary {
+                min-height: 44px;
+            }
+
+            .phase2-quiz-option {
+                align-items: center;
+                padding: 10px;
+            }
+
+            .phase2-quiz-actions {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .phase2-quiz-actions .btn {
+                width: 100%;
+                white-space: normal;
+            }
+
+            .phase2-quiz-short-answer {
+                min-height: 140px;
+                font-size: 16px;
+            }
+
+            .exam-question-sheet {
+                height: 100%;
+                max-height: 100%;
+            }
+
+            .exam-question-paper {
+                max-height: 100%;
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .exam-question-paper .exam-option {
+                min-height: 44px;
+                align-items: center;
+            }
+
+            .practice-challenge-panel {
+                bottom: calc(8px + env(safe-area-inset-bottom));
+                max-height: calc(var(--app-viewport-height, 100dvh) - 16px);
+                overscroll-behavior: contain;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .practice-step-card .btn {
+                min-height: 44px !important;
             }
         }
 
@@ -20162,19 +20229,55 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             return Math.min(0.5, sum);
         }
 
+        function getMilestonePracticeAverage(course, milestoneId) {
+            if (course?.isPractice !== true) return null;
+            const milestone = getCourseEvaluationPlan(course).find(item => item.id === milestoneId);
+            if (!milestone) return null;
+            const practicePercentages = getMilestoneLessons(course, milestone).map(lesson => {
+                const percentages = [];
+                const practicePercentage = Number(lesson?.practiceResult?.percentage);
+                if (Number.isFinite(practicePercentage) && practicePercentage >= 0 && practicePercentage <= 100) {
+                    percentages.push(practicePercentage);
+                }
+                (Array.isArray(lesson?.challengeAttempts) ? lesson.challengeAttempts : []).forEach(attempt => {
+                    const percentage = Number(attempt?.percentage);
+                    if (Number.isFinite(percentage) && percentage >= 0 && percentage <= 100) {
+                        percentages.push(percentage);
+                    }
+                });
+                return percentages.length ? Math.max(...percentages) : null;
+            }).filter(percentage => percentage !== null);
+            if (!practicePercentages.length) return 0;
+            return practicePercentages.reduce((sum, percentage) => sum + percentage, 0) / practicePercentages.length;
+        }
+
         function getEffectiveMilestoneScore(course, evaluation) {
             if (!evaluation || evaluation.score === null || evaluation.score === undefined) return null;
             const score = Number(evaluation.score);
             if (!Number.isFinite(score)) return null;
+            if (course?.isPractice === true) {
+                const practiceAverage = getMilestonePracticeAverage(course, evaluation.milestoneId);
+                return Math.min(10, score * 0.50 + (Number(practiceAverage || 0) / 100) * 10 * 0.50);
+            }
             return Math.min(10, score + getMilestonePhase2Bonus(course, evaluation.milestoneId));
         }
 
         function getMilestoneScoreBreakdown(course, evaluation) {
             const score = getEffectiveMilestoneScore(course, evaluation);
+            if (course?.isPractice === true) {
+                const practiceAverage = getMilestonePracticeAverage(course, evaluation?.milestoneId);
+                return {
+                    score,
+                    bonus: 0,
+                    practiceAverage: Number(practiceAverage || 0),
+                    label: '50% promedio práctico',
+                    isPractice: true
+                };
+            }
             const bonus = evaluation && evaluation.score !== null && evaluation.score !== undefined
                 ? getMilestonePhase2Bonus(course, evaluation.milestoneId)
                 : 0;
-            return { score, bonus };
+            return { score, bonus, practiceAverage: null, label: 'bono Fase 2', isPractice: false };
         }
 
         function normalizeCourseAcademicStatus(status, evaluationPlan = [], course = null) {
@@ -20290,7 +20393,10 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 && item.kind === 'Final' && conditionalFinalState === 'exempt'
                 ? `${item.title}: Disponible (parciales aprobados; opción de acreditación directa)`
                 : (() => {
-                    const { score, bonus } = getMilestoneScoreBreakdown(course, item);
+                    const { score, bonus, practiceAverage, isPractice } = getMilestoneScoreBreakdown(course, item);
+                    if (isPractice) {
+                        return `${item.title}: Examen ${item.score.toFixed(1)} · 50% promedio práctico ${practiceAverage.toFixed(1)}% = ${score.toFixed(1)} / 10`;
+                    }
                     return `${item.title}: ${item.score.toFixed(1)}${bonus > 0
                         ? ` + ${bonus.toFixed(2)} bono = ${score.toFixed(1)}`
                         : ''} / 10`;
@@ -21718,10 +21824,14 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                         lines.push(`   ${item.title}: pendiente`);
                         return;
                     }
-                    const { score, bonus } = getMilestoneScoreBreakdown(course, item);
-                    lines.push(`   ${item.title}: ${item.score.toFixed(1)}${bonus > 0
-                        ? ` + ${bonus.toFixed(2)} bono = ${score.toFixed(1)}`
-                        : ''} / 10`);
+                    const { score, bonus, practiceAverage, isPractice } = getMilestoneScoreBreakdown(course, item);
+                    if (isPractice) {
+                        lines.push(`   ${item.title}: Examen ${item.score.toFixed(1)} · 50% promedio práctico ${practiceAverage.toFixed(1)}% = ${score.toFixed(1)} / 10`);
+                    } else {
+                        lines.push(`   ${item.title}: ${item.score.toFixed(1)}${bonus > 0
+                            ? ` + ${bonus.toFixed(2)} bono = ${score.toFixed(1)}`
+                            : ''} / 10`);
+                    }
                 });
                 if (course.evaluationPlan && course.evaluationPlan.length) {
                     lines.push('HITOS DE EVALUACIÓN:');
@@ -22122,11 +22232,20 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const description = document.createElement('div');
             description.textContent = `Cubre ${includedUnits.map(unit => `Unidad ${unit.code || unit.name}`).join(' y ') || 'unidades sin asignar'} · ${relatedLessons.length} clases`;
             content.appendChild(description);
-            const accumulatedBonus = getMilestonePhase2Bonus(course, milestone.id);
-            if (accumulatedBonus > 0) {
-                const bonusSummary = document.createElement('small');
-                bonusSummary.textContent = `🏅 Bono Fase 2 acumulado: +${accumulatedBonus.toFixed(2)} / 0.50`;
-                content.appendChild(bonusSummary);
+            if (course?.isPractice === true) {
+                const practiceAverage = getMilestonePracticeAverage(course, milestone.id);
+                if (practiceAverage !== null) {
+                    const practiceSummary = document.createElement('small');
+                    practiceSummary.textContent = `🧪 50% promedio práctico: ${Number(practiceAverage).toFixed(1)}%`;
+                    content.appendChild(practiceSummary);
+                }
+            } else {
+                const accumulatedBonus = getMilestonePhase2Bonus(course, milestone.id);
+                if (accumulatedBonus > 0) {
+                    const bonusSummary = document.createElement('small');
+                    bonusSummary.textContent = `🏅 Bono Fase 2 acumulado: +${accumulatedBonus.toFixed(2)} / 0.50`;
+                    content.appendChild(bonusSummary);
+                }
             }
             if (milestone.kind === 'Final') {
                 const finalNote = document.createElement('small');
@@ -22141,10 +22260,12 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             gradeBadge.className = 'mini-chip';
             gradeBadge.style.cssText = 'display:inline-flex; margin-top:6px; padding:4px 8px; font-weight:700;';
             if (evaluation && evaluation.score !== null) {
-                const { score, bonus } = getMilestoneScoreBreakdown(course, evaluation);
-                gradeBadge.textContent = `${score >= 6 ? '✅ Aprobado' : '⚠️ No aprobado'} · ${score.toFixed(1)} / 10${bonus > 0
-                    ? ` (Nota: ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${score.toFixed(2)})`
-                    : ''}`;
+                const { score, bonus, practiceAverage, isPractice } = getMilestoneScoreBreakdown(course, evaluation);
+                gradeBadge.textContent = `${score >= 6 ? '✅ Aprobado' : '⚠️ No aprobado'} · ${score.toFixed(1)} / 10${isPractice
+                    ? ` (Examen: ${evaluation.score.toFixed(1)} · 50% promedio práctico: ${practiceAverage.toFixed(1)}% = ${score.toFixed(2)})`
+                    : bonus > 0
+                        ? ` (Nota: ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${score.toFixed(2)})`
+                        : ''}`;
                 gradeBadge.style.background = score >= 6 ? 'rgba(34,197,94,.16)' : 'rgba(245,158,11,.16)';
                 gradeBadge.style.color = score >= 6 ? '#166534' : '#92400e';
             } else {
@@ -22228,11 +22349,12 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (evaluation && evaluation.score !== null) {
                 const miniSheet = document.createElement('div');
                 miniSheet.className = 'milestone-mini-sheet';
-                const { score, bonus } = getMilestoneScoreBreakdown(course, evaluation);
+                const { score, bonus, practiceAverage, isPractice } = getMilestoneScoreBreakdown(course, evaluation);
                 miniSheet.setAttribute('aria-label', `Calificación del hito: ${score.toFixed(1)} de 10`);
                 const miniGrade = document.createElement('strong');
                 miniGrade.textContent = score.toFixed(1);
-                if (bonus > 0) miniGrade.title = `Nota: ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${score.toFixed(2)}`;
+                if (isPractice) miniGrade.title = `Examen: ${evaluation.score.toFixed(1)} · 50% promedio práctico: ${practiceAverage.toFixed(1)}% = ${score.toFixed(2)}`;
+                else if (bonus > 0) miniGrade.title = `Nota: ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${score.toFixed(2)}`;
                 miniGrade.style.color = score >= 6 ? '#15803d' : '#b91c1c';
                 miniSheet.appendChild(miniGrade);
                 card.appendChild(miniSheet);
@@ -22435,21 +22557,32 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             if (!applicableMilestones.length) return;
             const evaluationFor = milestone =>
                 academicStatus.evaluations.find(item => item.milestoneId === milestone.id);
-            const milestoneBonuses = applicableMilestones
-                .map(item => ({ milestone: item, bonus: getMilestonePhase2Bonus(course, item.id) }))
-                .filter(item => item.bonus > 0);
-            const bonusSummary = milestoneBonuses.length === 1
-                ? ` · Bono Fase 2 acumulado: +${milestoneBonuses[0].bonus.toFixed(2)} / 0.50`
-                : milestoneBonuses.length > 1
-                    ? ` · Bonos Fase 2: ${milestoneBonuses.map(item =>
-                        `${item.milestone.title} +${item.bonus.toFixed(2)} / 0.50`).join('; ')}`
-                    : '';
-            const gradeBreakdownSummary = milestoneBonuses.map(({ milestone: item, bonus }) => {
-                const evaluation = evaluationFor(item);
-                if (!evaluation || evaluation.score === null) return '';
-                const effectiveScore = getEffectiveMilestoneScore(course, evaluation);
-                return `${item.title}: Nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${effectiveScore.toFixed(2)}`;
-            }).filter(Boolean);
+            let bonusSummary = '';
+            let gradeBreakdownSummary = [];
+            if (course?.isPractice === true) {
+                gradeBreakdownSummary = applicableMilestones.map(item => {
+                    const evaluation = evaluationFor(item);
+                    if (!evaluation || evaluation.score === null) return '';
+                    const { score, practiceAverage } = getMilestoneScoreBreakdown(course, evaluation);
+                    return `${item.title}: Examen ${evaluation.score.toFixed(1)} · 50% promedio práctico ${practiceAverage.toFixed(1)}% = ${score.toFixed(2)}`;
+                }).filter(Boolean);
+            } else {
+                const milestoneBonuses = applicableMilestones
+                    .map(item => ({ milestone: item, bonus: getMilestonePhase2Bonus(course, item.id) }))
+                    .filter(item => item.bonus > 0);
+                bonusSummary = milestoneBonuses.length === 1
+                    ? ` · Bono Fase 2 acumulado: +${milestoneBonuses[0].bonus.toFixed(2)} / 0.50`
+                    : milestoneBonuses.length > 1
+                        ? ` · Bonos Fase 2: ${milestoneBonuses.map(item =>
+                            `${item.milestone.title} +${item.bonus.toFixed(2)} / 0.50`).join('; ')}`
+                        : '';
+                gradeBreakdownSummary = milestoneBonuses.map(({ milestone: item, bonus }) => {
+                    const evaluation = evaluationFor(item);
+                    if (!evaluation || evaluation.score === null) return '';
+                    const effectiveScore = getEffectiveMilestoneScore(course, evaluation);
+                    return `${item.title}: Nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono = ${effectiveScore.toFixed(2)}`;
+                }).filter(Boolean);
+            }
             const gradeBreakdownSuffix = gradeBreakdownSummary.length
                 ? ` · ${gradeBreakdownSummary.join('; ')}`
                 : '';
@@ -22481,15 +22614,28 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 ? '📊 Examen Final disponible'
                 : `📊 Llegó el momento: ${milestone.title}`;
             access.appendChild(title);
-            const currentMilestoneBonus = getMilestonePhase2Bonus(course, milestone.id);
-            if (currentMilestoneBonus > 0) {
-                const bonusNotice = document.createElement('p');
-                const evaluation = evaluationFor(milestone);
-                const scoreBreakdown = evaluation && evaluation.score !== null
-                    ? ` · Nota: ${evaluation.score.toFixed(1)} + ${currentMilestoneBonus.toFixed(2)} bono = ${getEffectiveMilestoneScore(course, evaluation).toFixed(2)}`
-                    : '';
-                bonusNotice.textContent = `🏅 Bono Fase 2 acumulado: +${currentMilestoneBonus.toFixed(2)} / 0.50${scoreBreakdown}`;
-                access.appendChild(bonusNotice);
+            if (course?.isPractice === true) {
+                const practiceAverage = getMilestonePracticeAverage(course, milestone.id);
+                if (practiceAverage !== null) {
+                    const practiceNotice = document.createElement('p');
+                    const evaluation = evaluationFor(milestone);
+                    const scoreBreakdown = evaluation && evaluation.score !== null
+                        ? ` · Examen: ${evaluation.score.toFixed(1)} · 50% promedio práctico ${practiceAverage.toFixed(1)}% = ${getEffectiveMilestoneScore(course, evaluation).toFixed(2)}`
+                        : '';
+                    practiceNotice.textContent = `🧪 50% promedio práctico: ${practiceAverage.toFixed(1)}%${scoreBreakdown}`;
+                    access.appendChild(practiceNotice);
+                }
+            } else {
+                const currentMilestoneBonus = getMilestonePhase2Bonus(course, milestone.id);
+                if (currentMilestoneBonus > 0) {
+                    const bonusNotice = document.createElement('p');
+                    const evaluation = evaluationFor(milestone);
+                    const scoreBreakdown = evaluation && evaluation.score !== null
+                        ? ` · Nota: ${evaluation.score.toFixed(1)} + ${currentMilestoneBonus.toFixed(2)} bono = ${getEffectiveMilestoneScore(course, evaluation).toFixed(2)}`
+                        : '';
+                    bonusNotice.textContent = `🏅 Bono Fase 2 acumulado: +${currentMilestoneBonus.toFixed(2)} / 0.50${scoreBreakdown}`;
+                    access.appendChild(bonusNotice);
+                }
             }
             if (milestone.kind !== 'Final' && !lesson.completed) {
                 const notice = document.createElement('p');
@@ -31222,6 +31368,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function toggleLessonCompleted() {
             const les = getActiveLesson();
             if (!les) return;
+            const course = getActiveCourse();
+            if (course?.isPractice === true && les.completed !== true) {
+                const hasPracticeResult = les.practiceResult && Number.isFinite(Number(les.practiceResult.percentage));
+                const hasCompletedAttempt = (Array.isArray(les.challengeAttempts) ? les.challengeAttempts : [])
+                    .some(attempt => Number.isFinite(Number(attempt?.percentage)));
+                if (!hasPracticeResult && !hasCompletedAttempt) {
+                    document.getElementById('teacher-state-bar').textContent = '⚠️ Primero completa la práctica de la Fase 2 en laboratorio/taller/campo antes de marcar esta clase como completada.';
+                    speakWithTeacher('Primero completa la práctica de la Fase 2 antes de marcar esta clase como completada.', { pointToBoard: false });
+                    return;
+                }
+            }
             les.completed = !les.completed;
             saveNotebookToBrowser();
             updateLessonChromeUI();
@@ -31580,7 +31737,13 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             // Botón inferior de avance rápido entre fases
             const advBtn = document.getElementById('btn-advance-phase');
-            if (phase === 1) advBtn.textContent = 'Ir a Fase 2 (Reto) ➔';
+            const course = getActiveCourse();
+            if (course?.isPractice === true && phase === 1) {
+                if (course.modality === 'lab_experimental') advBtn.textContent = '🧪 Ir al laboratorio (Fase 2) ➔';
+                else if (course.modality === 'taller') advBtn.textContent = '🔧 Ir al taller (Fase 2) ➔';
+                else if (course.modality === 'practica_campo') advBtn.textContent = '🌿 Ir a campo (Fase 2) ➔';
+                else advBtn.textContent = 'Ir a Fase 2 (Práctica) ➔';
+            } else if (phase === 1) advBtn.textContent = 'Ir a Fase 2 (Reto) ➔';
             else if (phase === 2) advBtn.textContent = 'Ir a Fase 3 (Dictado) ➔';
             else advBtn.textContent = 'Volver a Fase 1';
         }
@@ -31716,6 +31879,23 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!les) return;
             clearBoardListeningPanel();
             const cur = les.activePhase || 1;
+            const course = getActiveCourse();
+            if (course?.isPractice === true) {
+                const hasPracticeResult = les.practiceResult && Number.isFinite(Number(les.practiceResult.percentage));
+                const hasCompletedAttempt = (Array.isArray(les.challengeAttempts) ? les.challengeAttempts : [])
+                    .some(attempt => Number.isFinite(Number(attempt?.percentage)));
+                if (cur === 1) {
+                    document.getElementById('teacher-state-bar').textContent = '🧪 Primero completa la práctica de la Fase 2 antes de continuar.';
+                    switchLessonPhase(2);
+                    return;
+                }
+                if (cur === 2 && !hasPracticeResult && !hasCompletedAttempt) {
+                    document.getElementById('teacher-state-bar').textContent = '⚠️ No puedes continuar: primero completa la práctica de la Fase 2.';
+                    speakWithTeacher('Primero completa la práctica de la Fase 2 antes de continuar.', { pointToBoard: false });
+                    openGradeDrawer();
+                    return;
+                }
+            }
             switchLessonPhase(cur === 1 ? 2 : (cur === 2 ? 3 : 1));
         }
 
@@ -40463,7 +40643,7 @@ Reglas estrictas:
         }
 
         function syncAppViewportHeight() {
-            const viewportHeight = window.innerHeight;
+            const viewportHeight = window.visualViewport?.height || window.innerHeight;
             if (viewportHeight > 0) {
                 document.documentElement.style.setProperty('--app-viewport-height', `${viewportHeight}px`);
             }
@@ -40492,6 +40672,7 @@ Reglas estrictas:
         }
 
         window.addEventListener('resize', syncAppViewportHeight);
+        window.visualViewport?.addEventListener('resize', syncAppViewportHeight);
         syncAppViewportHeight();
 
         document.addEventListener('fullscreenchange', () => {
@@ -41767,10 +41948,12 @@ Reglas estrictas:
                 const missing = isFinal ? [] : areMilestoneLessonsPrepared(course, milestone);
                 const state = document.createElement('div');
                 if (evaluation && evaluation.score !== null) {
-                    const { score, bonus } = getMilestoneScoreBreakdown(course, evaluation);
-                    state.textContent = `${score >= 6 ? '✅ Aprobado' : '⚠️ No aprobado'} · ${score.toFixed(1)} / 10${bonus > 0
-                        ? ` (nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono)`
-                        : ''}`;
+                    const { score, bonus, practiceAverage, isPractice } = getMilestoneScoreBreakdown(course, evaluation);
+                    state.textContent = `${score >= 6 ? '✅ Aprobado' : '⚠️ No aprobado'} · ${score.toFixed(1)} / 10${isPractice
+                        ? ` (examen ${evaluation.score.toFixed(1)} · 50% promedio práctico ${practiceAverage.toFixed(1)}%)`
+                        : bonus > 0
+                            ? ` (nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono)`
+                            : ''}`;
                 } else if ((isFinal || currentIsClosingLesson) && exam && !missing.length) {
                     state.textContent = '🎯 Listo para presentar';
                 } else if (exam) {
@@ -48061,14 +48244,15 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nDesarrolla primero una explicación completa, fluida, didáctica y adaptada al nivel de la materia sobre el tema de la práctica (qué se inspecciona, por qué importa cada elemento del EPP/equipo y cómo ejecutar el protocolo paso a paso), antes de escribir los bloques técnicos al final ([PROMPT_IMAGEN_PRACTICA], [IDEAS_CLAVE] y [BANCO_DINAMICO]). NO interrumpas los párrafos citando libros, autores ni editoriales (como OpenStax). Mantén un tono práctico y directo de laboratorio/taller/campo; si necesitas mencionar una norma o manual, hazlo máximo una vez al final.\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nEstilo visual obligatorio: ilustración educativa digital 2D semi-realista, con apariencia de caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style). Usa cel shading ligero y suave, contornos oscuros definidos pero no gruesos ni agresivos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos. Mantén una paleta armónica de tonos cálidos y neutros, fondo detallado pero legible y composición clara. NO fotografía, NO fotorrealismo, NO render 3D, NO hiperrealismo, NO arte vectorial plano, NO estilo infantil exagerado y NO estilizar tanto que se pierdan anatomía, proporciones, señales, instrumentos o objetos necesarios. Describe una escena autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye con total nitidez y realismo funcional los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones de la Fase 2. Usa etiquetas visibles solo cuando ayuden, condiciones de seguridad y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\nCuadrícula opcional para representar cambios reales: si esta práctica se beneficiará de varias escenas consecutivas, genera una cuadrícula exacta 2×2 en una sola imagen panorámica 16:9, con 4 paneles del mismo tamaño, sin marcos gruesos ni texto ni números sobrepuestos. Panel 1, arriba izquierda: escena inicial o estado de partida. Panel 2, arriba derecha: primer cambio o ajuste principal del protocolo. Panel 3, abajo izquierda: ejecución principal, inspección cercana o consecuencia crítica. Panel 4, abajo derecha: cierre o resultado final de la práctica. Mantén coherencia exacta de personajes, ropa, colores y escenario en los cuatro paneles.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla. Al final, antes del banco dinámico, agrega el bloque oculto [IDEAS_CLAVE]...[/IDEAS_CLAVE] con 5 a 8 viñetas cortas que resuman conceptos, definiciones, procedimientos, criterios de seguridad y fórmulas exactas enseñadas en el protocolo. Mantén el diálogo visible limpio y sin marcas de preguntas sorpresa. Después agrega el bloque oculto [BANCO_DINAMICO]...[/BANCO_DINAMICO] con aproximadamente 1 pregunta por párrafo explicativo (mínimo 8 y, si la explicación es extensa, entre 10 y 18). Diseña las preguntas para laboratorio, taller o campo y solo sobre acciones, observaciones, criterios de seguridad, equipos, decisiones y consecuencias ya explicados explícitamente en el mismo subtema. Usa como ANCLA exactamente un concepto destacado en negritas en el párrafo que explica la respuesta. No anticipes pasos, riesgos, reglas, resultados ni aplicaciones que aparezcan después. Para cada pregunta escribe estos campos en líneas separadas, exactamente con este formato y sin corchetes: ANCLA: término exacto ya explicado y destacado en negritas; TIPO: opcion_multiple o respuesta_corta; PREGUNTA: enunciado dirigido al estudiante; OPCIONES: A) ... | B) ... | C) ... (solo opción múltiple); CORRECTA: A, B, C o respuesta esperada; CONCEPTOS: conceptos clave separados por comas; PISTA: pista breve; RETRO_BIEN: explicación al acertar; RETRO_MAL: explicación para volver a intentar. En PREGUNTA, OPCIONES, PISTA, RETRO_BIEN y RETRO_MAL, encierra cada expresión matemática completa con delimitadores LaTeX $...$; usa $...$ también para exponentes, fracciones, raíces y letras griegas. Inicia cada registro con ANCLA: en una línea nueva, sepáralos con una línea que contenga exactamente --- y no omitas esa separación. No uses numeración, viñetas, negritas ni bloques de código dentro del banco. Cada pregunta debe estar anclada a contenido técnico ya desarrollado en el protocolo.`;
                 }
                 if (phase === 2) {
-                    const practiceStepCount = normalizeCourseModality(course.modality) === 'practica_campo'
-                        ? '10 a 12 pasos'
-                        : '8 a 10 pasos';
+                    const practiceStepCount = '8 a 10 pasos';
                     const fieldSequenceInstruction = normalizeCourseModality(course.modality) === 'practica_campo'
                         ? 'Recorre preparación y equipo, reconocimiento del sitio, ejecución y toma de datos, imprevistos en campo y cierre o resguardo.'
                         : 'Recorre preparación, ejecución, observación, interpretación y cierre.';
-                    const chainPrompt = `FASE 2 — PRÁCTICA CON REACCION EN CADENA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera ${practiceStepCount}. ${fieldSequenceInstruction} Diseña una decisión por paso: las 3 opciones A, B y C deben parecer razonables, una óptima, una aceptable con riesgo o costo y una desviación o error. Cada opción debe incluir consequence con una consecuencia inmediata que narre qué ocurrió físicamente o en el protocolo al elegirla. Usa status exactamente como "ok", "warning" o "error" para cada opción (correspondencia: óptima=ok, aceptable con riesgo/costo=warning, desviación/error=error). También conserva compatibility con legacy fields level y points si el modelo los usa. A partir del paso 2 incluye opcionalmente introByPrevStatus como objeto {"ok":"...","warning":"...","error":"..."} para adaptar el planteamiento según el estado anterior sin bloquear ni reiniciar el avance.\nCUADRÍCULA VISUAL OPCIONAL: Si el material está diseñado como una imagen panorámica 16:9 con cuadrícula 2×2, agrega en la raíz "imageLayout":"grid2x2". Cada paso puede incluir opcionalmente "panel":1, 2, 3 o 4. Opcionalmente, cada opción puede incluir "panel":1, 2, 3 o 4 cuando esa decisión provoca un salto visual inmediato. No es obligatorio cambiar de panel en cada paso: permite permanecer en el mismo panel durante 2–3 pasos y cambia únicamente cuando la acción transforme realmente la escena.\nQUÉ SÍ DEBE DEVOLVER: únicamente [PRACTICA_JSON]...[/PRACTICA_JSON] con {"steps":[...]}. Para una cuadrícula opcional, la raíz puede ser {"imageLayout":"grid2x2","steps":[...]}; sin cuadrícula usa {"steps":[...]}. Cada paso tiene step, question, options (A/B/C) y, a partir del paso 2, opcional introByPrevStatus; puede incluir panel 1–4. Cada option tiene letter, text, status (ok/warning/error), consequence (texto inmediato), feedback opcional y, para compatibilidad, level y points pueden incluirse; puede incluir panel 1–4. Para el JSON nuevo usa exactamente 3 opciones; no uses un cuestionario obvio ni opciones absurdas. REGLA ESTRICTA DE JSON: Dentro de cualquier valor de texto (question, text, consequence, feedback, introByPrevStatus), está PROHIBIDO usar comillas dobles " sin escapar; si necesitas citar una frase o palabra, usa comillas simples '...' o comillas latinas «...». Si incluyes fórmulas en LaTeX dentro del JSON, duplica siempre las diagonales invertidas (\\\\frac, \\\\text, etc.) para no romper la sintaxis. Verifica que todas las comas, llaves y corchetes cierren correctamente antes de devolver el bloque. Antes de cerrar verifica JSON.parse válido y sin texto fuera del bloque.`;
-                    return chainPrompt;
+                    const chainPrompt = `FASE 2 — PRÁCTICA CON REACCION EN CADENA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\n                    Genera 8 a 10 pasos. Genera preferentemente 9 o 10 pasos cuando haya varios objetos, muestras, riesgos o detalles que inspeccionar en la misma escena; evita quedarse siempre en el mínimo de 8. ${fieldSequenceInstruction} Diseña una decisión por paso: las 3 opciones A, B y C deben parecer razonables, una óptima, una aceptable con riesgo o costo y una desviación o error. Cada opción debe incluir consequence con una consecuencia inmediata que narre qué ocurrió físicamente o en el protocolo al elegirla. Usa status exactamente como "ok", "warning" o "error" para cada opción (correspondencia: óptima=ok, aceptable con riesgo/costo=warning, desviación/error=error). También conserva compatibility con legacy fields level y points si el modelo los usa. A partir del paso 2 incluye opcionalmente introByPrevStatus como objeto {"ok":"...","warning":"...","error":"..."} para adaptar el planteamiento según el estado anterior sin bloquear ni reiniciar el avance.\nCUADRÍCULA VISUAL OPCIONAL: Si el material está diseñado como una imagen panorámica 16:9 con cuadrícula 2×2, agrega en la raíz "imageLayout":"grid2x2". Cada paso puede incluir opcionalmente "panel":1, 2, 3 o 4. Opcionalmente, cada opción puede incluir "panel":1, 2, 3 o 4 cuando esa decisión provoca un salto visual inmediato. No es obligatorio cambiar de panel en cada paso: permite permanecer en el mismo panel durante 2–3 pasos y cambia únicamente cuando la acción transforme realmente la escena.\nQUÉ SÍ DEBE DEVOLVER: únicamente [PRACTICA_JSON]...[/PRACTICA_JSON] con {"steps":[...]}. Para una cuadrícula opcional, la raíz puede ser {"imageLayout":"grid2x2","steps":[...]}; sin cuadrícula usa {"steps":[...]}. Cada paso tiene step, question, options (A/B/C) y, a partir del paso 2, opcional introByPrevStatus; puede incluir panel 1–4. Cada option tiene letter, text, status (ok/warning/error), consequence (texto inmediato), feedback opcional y, para compatibilidad, level y points pueden incluirse; puede incluir panel 1–4. Para el JSON nuevo usa exactamente 3 opciones; no uses un cuestionario obvio ni opciones absurdas. REGLA ESTRICTA DE JSON: Dentro de cualquier valor de texto (question, text, consequence, feedback, introByPrevStatus), está PROHIBIDO usar comillas dobles " sin escapar; si necesitas citar una frase o palabra, usa comillas simples '...' o comillas latinas «...». Si incluyes fórmulas en LaTeX dentro del JSON, duplica siempre las diagonales invertidas (\\\\frac, \\\\text, etc.) para no romper la sintaxis. Verifica que todas las comas, llaves y corchetes cierren correctamente antes de devolver el bloque. Antes de cerrar verifica JSON.parse válido y sin texto fuera del bloque.`;
+                    return chainPrompt.replace(
+                        'QUÉ SÍ DEBE DEVOLVER:',
+                        'COHERENCIA DEL PANEL: Nunca cambies de panel en una opción ni en un paso si el siguiente paso todavía va a preguntar por un objeto, muestra, riesgo o detalle que solo aparece en el panel anterior. Quédate en el mismo panel durante todos los pasos que inspeccionen esa escena; salta al siguiente panel únicamente cuando la pregunta nueva corresponda a elementos realmente visibles en ese nuevo panel.\nQUÉ SÍ DEBE DEVOLVER:'
+                    );
                     return `FASE 2 — PRÁCTICA ENCADENADA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera entre 8 y 10 decisiones encadenadas reales. DISEÑO PEDAGÓGICO OBLIGATORIO: no conviertas la práctica en una identificación obvia ni hagas que la respuesta correcta sea la única frase completa, segura o detallada. Cada paso debe plantear una situación que exija observar la escena, comparar señales reales y aplicar el nivel indicado y las ideas enseñadas. Las tres opciones deben parecer razonables y legítimas dentro del contexto. La opción parcial debe representar una acción útil pero incompleta, prematura, no prioritaria o con una limitación concreta. La opción incorrecta debe ser plausible pero incorrecta por un riesgo, una interpretación equivocada o una omisión relevante. No uses opciones descaradamente absurdas, insignificantes, sarcasmos ni diferencias puramente semánticas. Mantén diferencias de longitud moderadas y evita que la opción óptima siempre sea la más extensa. Distribuye equilibradamente la posición de la opción óptima entre A, B y C; no pongas sistemáticamente la correcta en A. No uses palabras como "correcta", "incorrecta", "obviamente", "el único", "lo más seguro" dentro de las opciones, porque revelan la respuesta. Evita patrones repetidos entre pasos y combina observación, identificación, priorización, procedimiento, interpretación y consecuencia según corresponda al nivel. Usa solo datos visibles o plenamente verificables en la imagen y el contexto enseñado; no inventes detalles ni exijas conocimientos posteriores. Cada decisión debe tener una sola opción defendible como óptima y una respuesta que requiera razonamiento real, no adivinación.\nQUÉ SÍ DEBE DEVOLVER: únicamente el bloque [PRACTICA_JSON]...[/PRACTICA_JSON] con un único objeto JSON válido. El JSON debe empezar exactamente con {"steps":[ y terminar obligatoriamente con }]}. Cada paso debe tener step como entero consecutivo desde 1, question como texto y options con exactamente 3 objetos. Cada objeto de options debe tener letter exactamente "A", "B" o "C"; text como texto; level exactamente "optima", "parcial" o "incorrecta"; points exactamente 2, 1 o 0 respectivamente; y feedback como texto oculto breve. Debe haber una sola opción óptima por paso y la puntuación debe mantener 2 para óptima, 1 para parcial y 0 para incorrecta. Antes de cerrar el JSON, verifica que los incisos estén distribuidos por nivel de dificultad y que no haya una letra óptima dominante ni un patrón reconocible de posiciones. QUÉ NO DEBE HACER: prohibido omitir llaves de cierre (}), corchetes de cierre (]) o comas entre elementos. Prohibido usar comas sobrantes (trailing commas) antes de } o ]. Prohibido usar comillas dobles sin escapar dentro de question, text o feedback; si necesitas citar algo, usa comillas simples '...' en su lugar. Prohibido envolver el JSON en cercas Markdown como \`\`\`json o \`\`\`, agregar comentarios o incluir texto fuera de [PRACTICA_JSON]...[/PRACTICA_JSON]. Antes de cerrar [/PRACTICA_JSON], verifica mentalmente que el JSON sea parseable con JSON.parse(): el número de { coincide con }, el de [ coincide con ], y la estructura termina exactamente en }]}. No muestres respuestas ni feedback fuera del JSON.\n[PRACTICA_JSON]\n{"steps":[{"step":1,"question":"Situación o decisión observando la escena","options":[{"letter":"A","text":"...","level":"optima","points":2,"feedback":"..."},{"letter":"B","text":"...","level":"parcial","points":1,"feedback":"..."},{"letter":"C","text":"...","level":"incorrecta","points":0,"feedback":"..."}]}]}\n[/PRACTICA_JSON]`;
                 }
                 if (phase === 3) {
@@ -48959,8 +49143,25 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 updateProgressUI();
                 if (lessonPhase === 1) {
                     clearBoardListeningPanel();
-                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
-                    showContextualNextAction('⚡ Ir a Fase 2: Síntesis y reto ➔', 'phase2');
+                    const course = getActiveCourse();
+                    if (course?.isPractice === true) {
+                        if (course.modality === 'lab_experimental') {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al área de laboratorio para aplicar lo aprendido';
+                            showContextualNextAction('🧪 Ir al laboratorio (Fase 2) ➔', 'phase2');
+                        } else if (course.modality === 'taller') {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al taller para aplicar lo aprendido';
+                            showContextualNextAction('🔧 Ir al taller (Fase 2) ➔', 'phase2');
+                        } else if (course.modality === 'practica_campo') {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos a la práctica de campo para aplicar lo aprendido';
+                            showContextualNextAction('🌿 Ir a campo (Fase 2) ➔', 'phase2');
+                        } else {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos a la práctica para aplicar lo aprendido';
+                            showContextualNextAction('⚡ Ir a Fase 2: Práctica ➔', 'phase2');
+                        }
+                    } else {
+                        document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
+                        showContextualNextAction('⚡ Ir a Fase 2: Síntesis y reto ➔', 'phase2');
+                    }
                 } else if (lessonPhase === 2) {
                     document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Responde el cuestionario para revisar cómo vas.';
                     if (getActiveCourse()?.courseMode !== 'research' && parsePhase2Challenge(lesson).length) {
