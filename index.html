@@ -47418,13 +47418,40 @@ ${phase3Instructions}
             renderExternalAIQuickLinks(document.getElementById('phase-ai-shortcuts'), course.sourcesWorkspaceUrl);
         }
 
+        async function copyTextWithFallback(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (error) {
+                    // El respaldo local permite copiar también en navegadores o permisos restringidos.
+                }
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+
+            try {
+                textarea.setSelectionRange(0, text.length);
+                textarea.select();
+                return document.execCommand('copy');
+            } catch (error) {
+                return false;
+            } finally {
+                textarea.remove();
+            }
+        }
+
         async function copyStrictPhasePrompt() {
             const phase = getSelectedPastePhase();
             const prompt = phase === 4 ? buildStrictCompletePhasesPrompt() : buildStrictPhasePrompt(phase);
             const preview = document.getElementById('phase-prompt-preview');
             preview.value = prompt;
-            try {
-                await navigator.clipboard.writeText(prompt);
+            if (await copyTextWithFallback(prompt)) {
                 revealExternalResponseContainer(
                     'paste-textarea',
                     'phase-prompt-status',
@@ -47432,19 +47459,20 @@ ${phase3Instructions}
                         ? 'Prompt copiado. Pega la respuesta completa delimitada para las tres fases.'
                         : 'Prompt copiado. Pega la respuesta de tu IA externa en este cuadro para la fase seleccionada.'
                 );
-            } catch (error) {
-                preview.style.display = '';
-                preview.focus();
-                preview.select();
-                revealExternalResponseContainer(
-                    'paste-textarea',
-                    'phase-prompt-status',
-                    phase === 4
-                        ? 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta completa delimitada.'
-                        : 'No se pudo copiar. El prompt quedó seleccionado; pega aquí la respuesta cuando la tengas.',
-                    ['phase-prompt-preview']
-                );
+                return;
             }
+
+            preview.style.display = '';
+            preview.focus();
+            preview.select();
+            revealExternalResponseContainer(
+                'paste-textarea',
+                'phase-prompt-status',
+                phase === 4
+                    ? 'No se pudo copiar automáticamente. El prompt quedó seleccionado; cópielo manualmente con Ctrl + C.'
+                    : 'No se pudo copiar automáticamente. El prompt quedó seleccionado; cópielo manualmente con Ctrl + C.',
+                ['phase-prompt-preview']
+            );
         }
 
         async function generateSelectedPhaseWithInternalAI() {
