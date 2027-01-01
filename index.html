@@ -2926,6 +2926,7 @@
             max-height: none;
             object-fit: contain;
             background: #0b1620;
+            transition: opacity 0.45s ease, transform 0.45s ease;
         }
 
         .practice-scenario-close {
@@ -2968,6 +2969,20 @@
         .practice-scenario-copy {
             position: fixed;
             top: 96px;
+            right: 12px;
+            z-index: 1004;
+            min-height: 34px;
+            border: 1px solid rgba(94, 234, 212, 0.72);
+            border-radius: 999px;
+            background: rgba(13, 34, 41, 0.92);
+            color: #f8fafc;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+        }
+
+        .practice-grid-toggle {
+            position: fixed;
+            top: 138px;
             right: 12px;
             z-index: 1004;
             min-height: 34px;
@@ -3085,6 +3100,11 @@
 
             .practice-scenario-copy {
                 top: 92px;
+                right: 8px;
+            }
+
+            .practice-grid-toggle {
+                top: 134px;
                 right: 8px;
             }
 
@@ -36664,6 +36684,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const points = [2, 1, 0].includes(Number(option?.points))
                         ? Number(option.points)
                         : (level === 'optima' ? 2 : level === 'parcial' ? 1 : level === 'incorrecta' ? 0 : -1);
+                    const optionPanel = [1, 2, 3, 4].includes(Number(option?.panel))
+                        ? Number(option.panel)
+                        : null;
                     return {
                         letter: ['A', 'B', 'C'].includes(String(option?.letter || '').toUpperCase())
                             ? String(option.letter).toUpperCase()
@@ -36673,7 +36696,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         level,
                         points,
                         feedback: typeof option?.feedback === 'string' ? option.feedback.trim() : '',
-                        consequence: typeof option?.consequence === 'string' ? option.consequence.trim() : ''
+                        consequence: typeof option?.consequence === 'string' ? option.consequence.trim() : '',
+                        ...(optionPanel ? { panel: optionPanel } : {})
                     };
                 });
                 const letters = options.map(option => option.letter).sort().join('');
@@ -36702,9 +36726,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     step: index + 1,
                     question: step.question.trim(),
                     options,
+                    ...([1, 2, 3, 4].includes(Number(step.panel)) ? { panel: Number(step.panel) } : {}),
                     ...(introByPrevStatus ? { introByPrevStatus } : {})
                 };
             });
+            steps.imageLayout = parsed.imageLayout === 'grid2x2' ? 'grid2x2' : '';
             const optimalLetters = steps.map(step =>
                 step.options.find(option => option.level === 'optima')?.letter
             ).filter(Boolean);
@@ -36870,6 +36896,35 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             }
             lesson.practiceSteps = steps;
 
+            let practiceGridSceneImage = null;
+            let practiceGridFocusEnabled = true;
+            let practiceGridPanel = 1;
+
+            const updatePracticeGridImage = panel => {
+                practiceGridPanel = [1, 2, 3, 4].includes(Number(panel))
+                    ? Number(panel)
+                    : practiceGridPanel;
+                if (!practiceGridSceneImage || steps.imageLayout !== 'grid2x2') return;
+                if (!practiceGridFocusEnabled) {
+                    practiceGridSceneImage.style.opacity = '1';
+                    practiceGridSceneImage.style.transformOrigin = '50% 50%';
+                    practiceGridSceneImage.style.transform = 'scale(1)';
+                    return;
+                }
+                const origins = {
+                    1: '0% 0%',
+                    2: '100% 0%',
+                    3: '0% 100%',
+                    4: '100% 100%'
+                };
+                practiceGridSceneImage.style.opacity = '.18';
+                practiceGridSceneImage.style.transformOrigin = origins[practiceGridPanel];
+                practiceGridSceneImage.style.transform = 'scale(2)';
+                window.requestAnimationFrame(() => {
+                    if (practiceGridSceneImage) practiceGridSceneImage.style.opacity = '1';
+                });
+            };
+
             const container = document.createElement('section');
             container.className = 'practice-challenge-fullscreen';
             container.style.cssText = 'display:flex; flex-direction:column; gap:12px; width:100%; min-height:min(72dvh,720px); border-radius:14px; overflow:hidden; background:#0f172a;';
@@ -36977,6 +37032,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     sceneImage.src = src;
                     sceneImage.className = 'practice-scenario-image';
                     sceneImage.title = 'Escenario completo de la práctica';
+                    practiceGridSceneImage = sceneImage;
+                    updatePracticeGridImage(practiceGridPanel);
                     container.insertBefore(sceneImage, panel);
                 });
 
@@ -37016,6 +37073,19 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     }
                 });
                 container.appendChild(copyPromptButton);
+
+                if (steps.imageLayout === 'grid2x2') {
+                    const gridToggleButton = document.createElement('button');
+                    gridToggleButton.type = 'button';
+                    gridToggleButton.className = 'btn practice-grid-toggle';
+                    gridToggleButton.textContent = 'Ver 4 escenas';
+                    gridToggleButton.addEventListener('click', () => {
+                        practiceGridFocusEnabled = !practiceGridFocusEnabled;
+                        gridToggleButton.textContent = practiceGridFocusEnabled ? 'Ver 4 escenas' : 'Enfocar paso';
+                        updatePracticeGridImage(practiceGridPanel);
+                    });
+                    container.appendChild(gridToggleButton);
+                }
 
                 const closeButton = document.createElement('button');
                 closeButton.type = 'button';
@@ -37083,6 +37153,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     : '';
                 question.textContent = intro ? `${intro}\n\n${step.question}` : step.question;
                 card.append(counter, question);
+                updatePracticeGridImage(step.panel);
                 step.options.forEach(option => {
                     const button = document.createElement('button');
                     button.type = 'button';
@@ -37090,6 +37161,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     button.style.cssText = 'width:100%; text-align:left; min-height:32px; padding:5px 7px; font-size:.70rem; line-height:1.18; background:rgba(248,250,252,.96); color:#0f172a;';
                     button.textContent = `${option.letter}) ${option.text}`;
                     button.addEventListener('click', () => {
+                        updatePracticeGridImage(option.panel || step.panel);
                         decisions.push({
                             step: step.step,
                             letter: option.letter,
@@ -47781,7 +47853,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     : 'ninguna materia relacionada indicada';
                 const practiceContext = `PRACTICA INTEGRADORA REAL: conecta explícitamente esta clase con estas materias del mismo periodo: ${relatedSubjects}. Modalidad: ${course.modality || 'no indicada'}. Adapta vocabulario y profundidad al nivel indicado, sin juegos, fantasía ni actividades físicas que no puedan realizarse o registrarse en pantalla.`;
                 if (phase === 1) {
-                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nEstilo visual obligatorio: ilustración educativa digital 2D semi-realista, con apariencia de caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style). Usa cel shading ligero y suave, contornos oscuros definidos pero no gruesos ni agresivos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos. Mantén una paleta armónica de tonos cálidos y neutros, fondo detallado pero legible y composición clara. NO fotografía, NO fotorrealismo, NO render 3D, NO hiperrealismo, NO arte vectorial plano, NO estilo infantil exagerado y NO estilizar tanto que se pierdan anatomía, proporciones, señales, instrumentos o objetos necesarios. Describe una escena autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye con total nitidez y realismo funcional los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones de la Fase 2. Usa etiquetas visibles solo cuando ayuden, condiciones de seguridad y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
+                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nEstilo visual obligatorio: ilustración educativa digital 2D semi-realista, con apariencia de caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style). Usa cel shading ligero y suave, contornos oscuros definidos pero no gruesos ni agresivos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos. Mantén una paleta armónica de tonos cálidos y neutros, fondo detallado pero legible y composición clara. NO fotografía, NO fotorrealismo, NO render 3D, NO hiperrealismo, NO arte vectorial plano, NO estilo infantil exagerado y NO estilizar tanto que se pierdan anatomía, proporciones, señales, instrumentos o objetos necesarios. Describe una escena autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye con total nitidez y realismo funcional los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones de la Fase 2. Usa etiquetas visibles solo cuando ayuden, condiciones de seguridad y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\nCuadrícula opcional para representar cambios reales: si esta práctica se beneficiará de varias escenas consecutivas, genera una cuadrícula exacta 2×2 en una sola imagen panorámica 16:9, con 4 paneles del mismo tamaño, sin marcos gruesos ni texto ni números sobrepuestos. Panel 1, arriba izquierda: escena inicial o estado de partida. Panel 2, arriba derecha: primer cambio o ajuste principal del protocolo. Panel 3, abajo izquierda: ejecución principal, inspección cercana o consecuencia crítica. Panel 4, abajo derecha: cierre o resultado final de la práctica. Mantén coherencia exacta de personajes, ropa, colores y escenario en los cuatro paneles.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
                 }
                 if (phase === 2) {
                     const practiceStepCount = normalizeCourseModality(course.modality) === 'practica_campo'
@@ -47790,7 +47862,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     const fieldSequenceInstruction = normalizeCourseModality(course.modality) === 'practica_campo'
                         ? 'Recorre preparación y equipo, reconocimiento del sitio, ejecución y toma de datos, imprevistos en campo y cierre o resguardo.'
                         : 'Recorre preparación, ejecución, observación, interpretación y cierre.';
-                    const chainPrompt = `FASE 2 — PRÁCTICA CON REACCION EN CADENA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera ${practiceStepCount}. ${fieldSequenceInstruction} Diseña una decisión por paso: las 3 opciones A, B y C deben parecer razonables, una óptima, una aceptable con riesgo o costo y una desviación o error. Cada opción debe incluir consequence con una consecuencia inmediata que narre qué ocurrió físicamente o en el protocolo al elegirla. Usa status exactamente como "ok", "warning" o "error" para cada opción (correspondencia: óptima=ok, aceptable con riesgo/costo=warning, desviación/error=error). También conserva compatibility con legacy fields level y points si el modelo los usa. A partir del paso 2 incluye opcionalmente introByPrevStatus como objeto {"ok":"...","warning":"...","error":"..."} para adaptar el planteamiento según el estado anterior sin bloquear ni reiniciar el avance.\nQUÉ SÍ DEBE DEVOLVER: únicamente [PRACTICA_JSON]...[/PRACTICA_JSON] con {"steps":[...]}. Cada paso tiene step, question, options (A/B/C) y, a partir del paso 2, opcional introByPrevStatus. Cada option tiene letter, text, status (ok/warning/error), consequence (texto inmediato), feedback opcional y, para compatibilidad, level y points pueden incluirse. Para el JSON nuevo usa exactamente 3 opciones; no uses un cuestionario obvio ni opciones absurdas. REGLA ESTRICTA DE JSON: Dentro de cualquier valor de texto (question, text, consequence, feedback, introByPrevStatus), está PROHIBIDO usar comillas dobles " sin escapar; si necesitas citar una frase o palabra, usa comillas simples '...' o comillas latinas «...». Si incluyes fórmulas en LaTeX dentro del JSON, duplica siempre las diagonales invertidas (\\\\frac, \\\\text, etc.) para no romper la sintaxis. Verifica que todas las comas, llaves y corchetes cierren correctamente antes de devolver el bloque. Antes de cerrar verifica JSON.parse válido y sin texto fuera del bloque.`;
+                    const chainPrompt = `FASE 2 — PRÁCTICA CON REACCION EN CADENA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera ${practiceStepCount}. ${fieldSequenceInstruction} Diseña una decisión por paso: las 3 opciones A, B y C deben parecer razonables, una óptima, una aceptable con riesgo o costo y una desviación o error. Cada opción debe incluir consequence con una consecuencia inmediata que narre qué ocurrió físicamente o en el protocolo al elegirla. Usa status exactamente como "ok", "warning" o "error" para cada opción (correspondencia: óptima=ok, aceptable con riesgo/costo=warning, desviación/error=error). También conserva compatibility con legacy fields level y points si el modelo los usa. A partir del paso 2 incluye opcionalmente introByPrevStatus como objeto {"ok":"...","warning":"...","error":"..."} para adaptar el planteamiento según el estado anterior sin bloquear ni reiniciar el avance.\nCUADRÍCULA VISUAL OPCIONAL: Si el material está diseñado como una imagen panorámica 16:9 con cuadrícula 2×2, agrega en la raíz "imageLayout":"grid2x2". Cada paso puede incluir opcionalmente "panel":1, 2, 3 o 4. Opcionalmente, cada opción puede incluir "panel":1, 2, 3 o 4 cuando esa decisión provoca un salto visual inmediato. No es obligatorio cambiar de panel en cada paso: permite permanecer en el mismo panel durante 2–3 pasos y cambia únicamente cuando la acción transforme realmente la escena.\nQUÉ SÍ DEBE DEVOLVER: únicamente [PRACTICA_JSON]...[/PRACTICA_JSON] con {"steps":[...]}. Para una cuadrícula opcional, la raíz puede ser {"imageLayout":"grid2x2","steps":[...]}; sin cuadrícula usa {"steps":[...]}. Cada paso tiene step, question, options (A/B/C) y, a partir del paso 2, opcional introByPrevStatus; puede incluir panel 1–4. Cada option tiene letter, text, status (ok/warning/error), consequence (texto inmediato), feedback opcional y, para compatibilidad, level y points pueden incluirse; puede incluir panel 1–4. Para el JSON nuevo usa exactamente 3 opciones; no uses un cuestionario obvio ni opciones absurdas. REGLA ESTRICTA DE JSON: Dentro de cualquier valor de texto (question, text, consequence, feedback, introByPrevStatus), está PROHIBIDO usar comillas dobles " sin escapar; si necesitas citar una frase o palabra, usa comillas simples '...' o comillas latinas «...». Si incluyes fórmulas en LaTeX dentro del JSON, duplica siempre las diagonales invertidas (\\\\frac, \\\\text, etc.) para no romper la sintaxis. Verifica que todas las comas, llaves y corchetes cierren correctamente antes de devolver el bloque. Antes de cerrar verifica JSON.parse válido y sin texto fuera del bloque.`;
                     return chainPrompt;
                     return `FASE 2 — PRÁCTICA ENCADENADA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera entre 8 y 10 decisiones encadenadas reales. DISEÑO PEDAGÓGICO OBLIGATORIO: no conviertas la práctica en una identificación obvia ni hagas que la respuesta correcta sea la única frase completa, segura o detallada. Cada paso debe plantear una situación que exija observar la escena, comparar señales reales y aplicar el nivel indicado y las ideas enseñadas. Las tres opciones deben parecer razonables y legítimas dentro del contexto. La opción parcial debe representar una acción útil pero incompleta, prematura, no prioritaria o con una limitación concreta. La opción incorrecta debe ser plausible pero incorrecta por un riesgo, una interpretación equivocada o una omisión relevante. No uses opciones descaradamente absurdas, insignificantes, sarcasmos ni diferencias puramente semánticas. Mantén diferencias de longitud moderadas y evita que la opción óptima siempre sea la más extensa. Distribuye equilibradamente la posición de la opción óptima entre A, B y C; no pongas sistemáticamente la correcta en A. No uses palabras como "correcta", "incorrecta", "obviamente", "el único", "lo más seguro" dentro de las opciones, porque revelan la respuesta. Evita patrones repetidos entre pasos y combina observación, identificación, priorización, procedimiento, interpretación y consecuencia según corresponda al nivel. Usa solo datos visibles o plenamente verificables en la imagen y el contexto enseñado; no inventes detalles ni exijas conocimientos posteriores. Cada decisión debe tener una sola opción defendible como óptima y una respuesta que requiera razonamiento real, no adivinación.\nQUÉ SÍ DEBE DEVOLVER: únicamente el bloque [PRACTICA_JSON]...[/PRACTICA_JSON] con un único objeto JSON válido. El JSON debe empezar exactamente con {"steps":[ y terminar obligatoriamente con }]}. Cada paso debe tener step como entero consecutivo desde 1, question como texto y options con exactamente 3 objetos. Cada objeto de options debe tener letter exactamente "A", "B" o "C"; text como texto; level exactamente "optima", "parcial" o "incorrecta"; points exactamente 2, 1 o 0 respectivamente; y feedback como texto oculto breve. Debe haber una sola opción óptima por paso y la puntuación debe mantener 2 para óptima, 1 para parcial y 0 para incorrecta. Antes de cerrar el JSON, verifica que los incisos estén distribuidos por nivel de dificultad y que no haya una letra óptima dominante ni un patrón reconocible de posiciones. QUÉ NO DEBE HACER: prohibido omitir llaves de cierre (}), corchetes de cierre (]) o comas entre elementos. Prohibido usar comas sobrantes (trailing commas) antes de } o ]. Prohibido usar comillas dobles sin escapar dentro de question, text o feedback; si necesitas citar algo, usa comillas simples '...' en su lugar. Prohibido envolver el JSON en cercas Markdown como \`\`\`json o \`\`\`, agregar comentarios o incluir texto fuera de [PRACTICA_JSON]...[/PRACTICA_JSON]. Antes de cerrar [/PRACTICA_JSON], verifica mentalmente que el JSON sea parseable con JSON.parse(): el número de { coincide con }, el de [ coincide con ], y la estructura termina exactamente en }]}. No muestres respuestas ni feedback fuera del JSON.\n[PRACTICA_JSON]\n{"steps":[{"step":1,"question":"Situación o decisión observando la escena","options":[{"letter":"A","text":"...","level":"optima","points":2,"feedback":"..."},{"letter":"B","text":"...","level":"parcial","points":1,"feedback":"..."},{"letter":"C","text":"...","level":"incorrecta","points":0,"feedback":"..."}]}]}\n[/PRACTICA_JSON]`;
                 }
@@ -47942,7 +48014,7 @@ EXPLICACIONES:
                 );
             }
             const practiceImagePromptReminder = getActiveCourse()?.isPractice === true
-                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe usar exclusivamente esta especificación visual universal: ilustración educativa digital 2D semi-realista, caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style), cel shading ligero y suave, contornos oscuros definidos pero no gruesos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos, con paleta de tonos cálidos y neutros. Sin fotografía, fotorrealismo, render 3D, hiperrealismo, vector plano, estilo infantil exagerado ni pérdida de anatomía, señales o instrumentos. Debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.\nRECUERDO DE DECISIONES: las 8–10 decisiones deben ser realistas y exigir observación y razonamiento. Las tres opciones deben ser plausibles; la óptima, parcial e incorrecta deben distinguirse por evidencia, prioridad o consecuencia. Distribuye las opciones óptimas entre A, B y C y evita patrones obvios o posiciones siempre iguales.'
+                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe usar exclusivamente esta especificación visual universal: ilustración educativa digital 2D semi-realista, caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style), cel shading ligero y suave, contornos oscuros definidos pero no gruesos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos, con paleta de tonos cálidos y neutros. Sin fotografía, fotorrealismo, render 3D, hiperrealismo, vector plano, estilo infantil exagerado ni pérdida de anatomía, señales o instrumentos. Si corresponde generar una cuadrícula, debe ser una cuadrícula exacta 2×2 con 4 paneles del mismo tamaño en una sola imagen panorámica 16:9: 1 arriba izquierda (estado inicial), 2 arriba derecha (primer cambio), 3 abajo izquierda (ejecución o consecuencia crítica), 4 abajo derecha (cierre). Sin marcos gruesos ni texto ni números sobrepuestos; personajes, ropa, colores y escenario coherentes en los 4 paneles. Debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.\nRECUERDO DE DECISIONES: las 8–10 decisiones deben ser realistas y exigir observación y razonamiento. Las tres opciones deben ser plausibles; la óptima, parcial e incorrecta deben distinguirse por evidencia, prioridad o consecuencia. Distribuye las opciones óptimas entre A, B y C y evita patrones obvios o posiciones siempre iguales.'
                 : '';
             return `Genera las tres fases completas para esta clase, en el orden indicado. Devuelve únicamente el contenido delimitado; no agregues texto fuera de los seis delimitadores. El contexto común aparece una sola vez y rige las tres fases.${practiceImagePromptReminder}
 
