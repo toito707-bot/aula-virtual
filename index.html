@@ -3076,22 +3076,26 @@
             overflow-x: hidden;
         }
 
+        .practice-step-card {
+            gap: 4px !important;
+        }
+
         .practice-step-card .btn {
             background: rgba(248, 250, 252, 0.96) !important;
             color: #0f172a !important;
             border: 1px solid rgba(94, 234, 212, 0.38) !important;
-            min-height: 32px !important;
-            padding: 5px 7px !important;
-            font-size: 0.70rem;
-            line-height: 1.18;
+            min-height: 28px !important;
+            padding: 4px 6px !important;
+            font-size: 0.66rem;
+            line-height: 1.12;
             white-space: normal;
             overflow-wrap: anywhere;
             transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
         }
 
         .practice-step-card h3 {
-            font-size: 0.82rem !important;
-            line-height: 1.22;
+            font-size: 0.76rem !important;
+            line-height: 1.16;
         }
 
         .practice-step-card .btn:hover {
@@ -3106,10 +3110,11 @@
                 top: auto;
                 right: 16px;
                 bottom: 16px;
-                width: min(760px, 92vw) !important;
+                width: min(600px, 92vw) !important;
                 max-width: 92vw;
-                max-height: 78vh;
-                overflow-y: auto;
+                height: fit-content;
+                max-height: 220px;
+                overflow-y: hidden;
                 overflow-x: hidden;
                 box-sizing: border-box;
                 padding: 8px 10px 10px !important;
@@ -3144,8 +3149,8 @@
                 bottom: 8px;
                 width: calc(100vw - 16px);
                 max-width: calc(100vw - 16px);
-                max-height: 78vh;
-                overflow-y: auto;
+                max-height: 240px;
+                overflow-y: hidden;
                 overflow-x: hidden;
                 box-sizing: border-box;
                 border-radius: 14px;
@@ -33348,8 +33353,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function resolveStudentName(text) {
-            const studentName = notebook.studentProfile.firstName.trim() || 'estudiante';
-            return String(text || '').replace(/\{\{NOMBRE\}\}|\{NOMBRE\}/gi, studentName);
+            const studentName = getStudentName();
+            return String(text || '').replace(
+                /\{\{(?:NOMBRE|NOMBRE\s+DEL\s+ESTUDIANTE)\}\}|\{(?:NOMBRE|NOMBRE\s+DEL\s+ESTUDIANTE)\}|\[(?:NOMBRE|NOMBRE\s+DEL\s+ESTUDIANTE)\]/gi,
+                studentName
+            );
         }
 
         const SPANISH_NUMBER_UNITS = [
@@ -37352,7 +37360,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             const panel = document.createElement('div');
             panel.className = 'practice-challenge-panel';
-            panel.style.cssText = 'overflow-y:auto; border-radius:14px;';
+            panel.style.cssText = 'height:fit-content; max-height:220px; overflow:hidden; border-radius:14px;';
 
             const imageResources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
                 .filter(resource => resource.type === 'image');
@@ -37364,7 +37372,14 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const panelHeader = document.createElement('div');
             panelHeader.className = 'practice-panel-header';
             const panelTitle = document.createElement('span');
-            panelTitle.textContent = 'Laboratorio · decisiones de práctica';
+            const practiceCourse = getActiveCourse();
+            const practiceTitle = practiceCourse?.modality === 'taller'
+                || practiceCourse?.modality === 'taller_ejecucion'
+                ? 'Taller'
+                : practiceCourse?.modality === 'practica_campo'
+                    ? 'Práctica de campo'
+                    : 'Laboratorio';
+            panelTitle.textContent = `${practiceTitle} · decisiones de práctica`;
             const minimizeButton = document.createElement('button');
             minimizeButton.type = 'button';
             minimizeButton.className = 'practice-panel-minimize';
@@ -37389,6 +37404,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     offsetY: event.clientY - rect.top
                 };
                 panel.style.right = 'auto';
+                panel.style.bottom = 'auto';
                 panel.style.left = `${rect.left}px`;
                 panel.style.top = `${rect.top}px`;
                 panelHeader.setPointerCapture(event.pointerId);
@@ -37529,7 +37545,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 }
                 (Array.isArray(result.decisions) ? result.decisions : []).forEach(decision => {
                     const row = document.createElement('p');
-                    row.textContent = `Paso ${decision.step}: elegiste ${decision.letter}) ${decision.text} · ${decision.level} · ${decision.points} puntos. ${decision.consequence ? `Consecuencia: ${decision.consequence} ` : ''}${decision.feedback}`;
+                    row.textContent = `Paso ${decision.step}: elegiste ${decision.letter}) ${resolveStudentName(decision.text)} · ${decision.level} · ${decision.points} puntos. ${decision.consequence ? `Consecuencia: ${resolveStudentName(decision.consequence)} ` : ''}${resolveStudentName(decision.feedback || '')}`;
                     report.appendChild(row);
                 });
                 panel.appendChild(report);
@@ -37572,7 +37588,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const introText = currentIndex > 0 && step.introByPrevStatus && previousStatus
                     ? (step.introByPrevStatus[previousStatus] || '')
                     : '';
-                question.textContent = introText ? `${introText}\n\n${step.question}` : step.question;
+                question.textContent = introText
+                    ? `${resolveStudentName(introText)}\n\n${resolveStudentName(step.question)}`
+                    : resolveStudentName(step.question);
                 card.append(counter, question);
                 updatePracticeGridImage(step.panel);
                 step.options.forEach(option => {
@@ -37580,7 +37598,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     button.type = 'button';
                     button.className = 'btn';
                     button.style.cssText = 'width:100%; max-width:100%; box-sizing:border-box; overflow-x:hidden; overflow-wrap:anywhere; white-space:normal; text-align:left; min-height:32px; padding:5px 7px; font-size:.70rem; line-height:1.18; background:rgba(248,250,252,.96); color:#0f172a;';
-                    button.textContent = `${option.letter}) ${option.text}`;
+                    button.textContent = `${option.letter}) ${resolveStudentName(option.text)}`;
                     button.addEventListener('click', () => {
                         updatePracticeGridImage(option.panel || step.panel);
                         decisions.push({
@@ -37597,7 +37615,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         if (option.consequence) {
                             const consequence = document.createElement('p');
                             consequence.style.cssText = 'margin:4px 0 0; color:#bae6fd; font-weight:700;';
-                            consequence.textContent = `Consecuencia inmediata: ${option.consequence}`;
+                            consequence.textContent = `Consecuencia inmediata: ${resolveStudentName(option.consequence)}`;
                             card.appendChild(consequence);
                         }
                         currentIndex++;
@@ -37650,8 +37668,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 panel.appendChild(card);
                 const fullStepSpeech = [
                     introText,
-                    step.question,
-                    ...step.options.map(option => `${option.letter}: ${option.text}`)
+                    step.question
                 ].filter(Boolean).join('\n');
                 speakWithTeacher(textToClassSpeech(fullStepSpeech), { pointToBoard: false });
             };
