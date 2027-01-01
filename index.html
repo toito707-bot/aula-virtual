@@ -37535,8 +37535,29 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             if (lesson.currentChallengeGraded === true && lesson.practiceResult) {
                 const result = lesson.practiceResult;
+                const percentage = Number(result.percentage);
+                const percentageText = Number.isFinite(percentage) ? Math.round(percentage) : 0;
+                let closingMessage = '';
+                if (percentageText >= 90) {
+                    closingMessage = `Excelente trabajo, la práctica fue impecable. Sacaste ${percentageText}%.`;
+                } else if (percentageText >= 75) {
+                    closingMessage = `Muy bien, tu práctica superó lo necesario con ${percentageText}%.`;
+                } else if (percentageText >= 60) {
+                    closingMessage = `Aprobaste la práctica con ${percentageText}%, fue aceptable, pero revisa el resumen de desviaciones.`;
+                } else {
+                    closingMessage = `Reprobaste la práctica con ${percentageText}%. Revisa el resumen de desviaciones y vuelve a intentarla.`;
+                }
                 const report = document.createElement('div');
-                report.innerHTML = `<h3>Informe final · ${Number(result.percentage).toFixed(0)}%</h3><p>${Number(result.pointsEarned).toFixed(0)} de ${Number(result.totalPoints).toFixed(0)} puntos.</p>`;
+                report.innerHTML = `<h3>Informe final · ${percentageText}%</h3><p>${Number(result.pointsEarned).toFixed(0)} de ${Number(result.totalPoints).toFixed(0)} puntos.</p>`;
+                const closing = document.createElement('p');
+                closing.textContent = closingMessage;
+                closing.style.cssText = 'margin:8px 0; font-weight:700;';
+                report.appendChild(closing);
+                if (lesson.practiceClosingSpoken !== true) {
+                    lesson.practiceClosingSpoken = true;
+                    speakWithTeacher(closingMessage, { pointToBoard: false });
+                    saveNotebookToBrowser(true);
+                }
                 if (Array.isArray(result.decisions) && result.decisions.some(decision => decision.status || decision.consequence)) {
                     const warningCount = result.decisions.filter(decision => (decision.status || '') === 'warning').length;
                     const errorCount = result.decisions.filter(decision => (decision.status || '') === 'error').length;
@@ -37553,6 +37574,34 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     renderMathSmart(row);
                     report.appendChild(row);
                 });
+                const retryButton = document.createElement('button');
+                retryButton.type = 'button';
+                retryButton.className = 'btn';
+                retryButton.textContent = 'Reintentar práctica';
+                retryButton.style.cssText = 'width:100%; margin-top:8px;';
+                if (percentageText < 60) {
+                    retryButton.style.cssText = 'width:100%; margin-top:8px; background:#dc2626 !important; color:#fff !important; border-color:#b91c1c !important; font-weight:800;';
+                }
+                retryButton.addEventListener('click', () => {
+                    if (Array.isArray(lesson.practiceSteps)) {
+                        lesson.practiceSteps.forEach(step => {
+                            if (!Array.isArray(step?.options) || step.options.length < 2) return;
+                            const shuffled = [...step.options];
+                            for (let index = shuffled.length - 1; index > 0; index--) {
+                                const randomIndex = Math.floor(Math.random() * (index + 1));
+                                [shuffled[index], shuffled[randomIndex]] = [shuffled[randomIndex], shuffled[index]];
+                            }
+                            step.options = shuffled;
+                        });
+                    }
+                    delete lesson.currentChallengeGraded;
+                    delete lesson.practiceResult;
+                    lesson.practiceClosingSpoken = false;
+                    lesson.practiceDecisions = [];
+                    saveNotebookToBrowser(true);
+                    renderPracticeChallengeSequence(lesson);
+                });
+                report.appendChild(retryButton);
                 panel.appendChild(report);
                 container.appendChild(panel);
                 root.appendChild(container);
@@ -37670,6 +37719,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                                 };
                                 lesson.currentChallengeGraded = true;
                                 lesson.lastGrade = `Práctica completada: ${percentage}%`;
+                                lesson.practiceClosingSpoken = false;
                                 saveNotebookToBrowser(true);
                                 renderPracticeChallengeSequence(lesson);
                             }
