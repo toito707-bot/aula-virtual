@@ -3127,6 +3127,8 @@
             }
 
             .practice-scenario-image {
+                position: absolute !important;
+                inset: 0 auto auto 0;
                 background: #0b1620;
                 object-fit: contain;
                 overflow: hidden;
@@ -3134,6 +3136,29 @@
                 touch-action: none;
                 user-select: none;
                 -webkit-user-drag: none;
+            }
+
+            .practice-mobile-stage {
+                position: fixed;
+                inset: 0;
+                z-index: 1001;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                width: 100%;
+                max-height: 100dvh;
+                overflow: hidden;
+                background: #0b1620;
+                touch-action: none;
+            }
+
+            .practice-mobile-crop {
+                position: relative;
+                width: 100%;
+                height: 100%;
+                overflow: hidden;
+                transform-origin: center;
+                will-change: transform;
             }
 
             .practice-scenario-close {
@@ -37380,6 +37405,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             let practiceGridFocusEnabled = true;
             let practiceGridPanel = 1;
             let practiceMobileGesture = null;
+            let practiceMobileStage = null;
+            let practiceMobileCrop = null;
 
             const updatePracticeGridImage = panel => {
                 practiceGridPanel = [1, 2, 3, 4].includes(Number(panel))
@@ -37397,26 +37424,50 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         pinchStartTy: 0,
                         tx: 0,
                         ty: 0,
-                        scale: practiceGridFocusEnabled ? 2 : 1
+                        scale: 1
                     };
                 }
                 if (!practiceGridFocusEnabled) {
                     practiceGridSceneImage.style.opacity = '1';
-                    practiceGridSceneImage.style.transformOrigin = '50% 50%';
-                    practiceGridSceneImage.style.transform = 'scale(1)';
+                    practiceGridSceneImage.style.width = '100%';
+                    practiceGridSceneImage.style.height = '100%';
+                    practiceGridSceneImage.style.left = '0';
+                    practiceGridSceneImage.style.top = '0';
+                    practiceGridSceneImage.style.maxWidth = 'none';
+                    practiceGridSceneImage.style.maxHeight = 'none';
+                    practiceGridSceneImage.style.objectFit = 'contain';
+                    if (practiceMobileCrop) {
+                        practiceMobileCrop.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                    }
                     return;
                 }
-                const origins = {
-                    1: '0% 0%',
-                    2: '100% 0%',
-                    3: '0% 100%',
-                    4: '100% 100%'
-                };
-                if (!isMobilePracticeView) practiceGridSceneImage.style.opacity = '.18';
-                else practiceGridSceneImage.style.opacity = '1';
-                practiceGridSceneImage.style.transformOrigin = origins[practiceGridPanel];
-                practiceGridSceneImage.style.transform = isMobilePracticeView ? 'translate(0px, 0px) scale(2)' : 'scale(2)';
-                if (!isMobilePracticeView) {
+                if (isMobilePracticeView) {
+                    practiceGridSceneImage.style.opacity = '1';
+                    practiceGridSceneImage.style.width = '200%';
+                    practiceGridSceneImage.style.height = '200%';
+                    practiceGridSceneImage.style.left = practiceGridPanel === 2 || practiceGridPanel === 4
+                        ? '-100%'
+                        : '0';
+                    practiceGridSceneImage.style.top = practiceGridPanel === 3 || practiceGridPanel === 4
+                        ? '-100%'
+                        : '0';
+                    practiceGridSceneImage.style.maxWidth = 'none';
+                    practiceGridSceneImage.style.maxHeight = 'none';
+                    practiceGridSceneImage.style.objectFit = 'fill';
+                    practiceGridSceneImage.style.position = 'absolute';
+                    if (practiceMobileCrop) {
+                        practiceMobileCrop.style.transform = 'translate3d(0, 0, 0) scale(1)';
+                    }
+                } else {
+                    practiceGridSceneImage.style.opacity = '.18';
+                    const origins = {
+                        1: '0% 0%',
+                        2: '100% 0%',
+                        3: '0% 100%',
+                        4: '100% 100%'
+                    };
+                    practiceGridSceneImage.style.transformOrigin = origins[practiceGridPanel];
+                    practiceGridSceneImage.style.transform = 'scale(2)';
                     window.requestAnimationFrame(() => {
                         if (practiceGridSceneImage) practiceGridSceneImage.style.opacity = '1';
                     });
@@ -37426,91 +37477,69 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const clamp = (value, minimum, maximum) =>
                 Math.max(minimum, Math.min(maximum, value));
 
-            const setupPracticeMobileImageGestures = image => {
-                practiceMobileGesture = practiceMobileGesture || {
+            const setupPracticeMobileStage = image => {
+                practiceMobileGesture = {
                     pointers: new Map(),
                     pinchStartDistance: 0,
                     pinchStartScale: 1,
-                    pinchStartMidpoint: null,
                     pinchStartTx: 0,
                     pinchStartTy: 0,
+                    panStartX: 0,
+                    panStartY: 0,
                     tx: 0,
                     ty: 0,
-                    scale: 1
+                    scale: 1,
+                    lastTapTime: 0
                 };
-                if (!(practiceMobileGesture.pointers instanceof Map)) {
-                    practiceMobileGesture.pointers = new Map();
-                }
 
-                const applyGesture = () => {
-                    if (!practiceMobileGesture) return;
+                practiceMobileStage = document.createElement('div');
+                practiceMobileStage.className = 'practice-mobile-stage';
+                practiceMobileCrop = document.createElement('div');
+                practiceMobileCrop.className = 'practice-mobile-crop';
+                practiceMobileCrop.appendChild(image);
+                practiceMobileStage.appendChild(practiceMobileCrop);
 
-                    let scale = practiceMobileGesture.scale;
-                    let tx = practiceMobileGesture.tx;
-                    let ty = practiceMobileGesture.ty;
-                    const isGridFocused = steps.imageLayout === 'grid2x2'
-                        && practiceGridFocusEnabled;
-
-                    if (isGridFocused) {
-                        scale = clamp(scale, 2, 4);
-                        const viewportWidth = window.visualViewport?.width || window.innerWidth;
-                        const viewportHeight = window.visualViewport?.height || window.innerHeight;
-                        const extraWidth = Math.max(0, scale - 2) * viewportWidth;
-                        const extraHeight = Math.max(0, scale - 2) * viewportHeight;
-                        const useRight = practiceGridPanel === 2 || practiceGridPanel === 4;
-                        const useBottom = practiceGridPanel === 3 || practiceGridPanel === 4;
-                        tx = useRight
-                            ? clamp(tx, 0, extraWidth)
-                            : clamp(tx, -extraWidth, 0);
-                        ty = useBottom
-                            ? clamp(ty, 0, extraHeight)
-                            : clamp(ty, -extraHeight, 0);
-                    } else {
-                        scale = clamp(scale, 1, 3);
-                        const viewportWidth = window.visualViewport?.width || window.innerWidth;
-                        const viewportHeight = window.visualViewport?.height || window.innerHeight;
-                        const halfOverflowX = Math.max(0, scale - 1) * viewportWidth * 0.5;
-                        const halfOverflowY = Math.max(0, scale - 1) * viewportHeight * 0.5;
-                        tx = clamp(tx, -halfOverflowX, halfOverflowX);
-                        ty = clamp(ty, -halfOverflowY, halfOverflowY);
-                        image.style.transformOrigin = '50% 50%';
-                    }
-
+                const applyTransform = () => {
+                    if (!practiceMobileGesture || !practiceMobileStage) return;
+                    const rect = practiceMobileStage.getBoundingClientRect();
+                    const scale = clamp(practiceMobileGesture.scale, 1, 3);
+                    const maxX = Math.max(0, rect.width * (scale - 1) / 2);
+                    const maxY = Math.max(0, rect.height * (scale - 1) / 2);
                     practiceMobileGesture.scale = scale;
-                    practiceMobileGesture.tx = tx;
-                    practiceMobileGesture.ty = ty;
-                    image.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+                    practiceMobileGesture.tx = clamp(practiceMobileGesture.tx, -maxX, maxX);
+                    practiceMobileGesture.ty = clamp(practiceMobileGesture.ty, -maxY, maxY);
+                    practiceMobileCrop.style.transform =
+                        `translate3d(${practiceMobileGesture.tx}px, ${practiceMobileGesture.ty}px, 0) scale(${scale})`;
                 };
 
-                image.addEventListener('pointerdown', event => {
+                practiceMobileStage.addEventListener('pointerdown', event => {
                     if (!window.matchMedia('(max-width: 768px)').matches) return;
                     if (event.pointerType !== 'touch') return;
-                    image.setPointerCapture(event.pointerId);
+                    practiceMobileStage.setPointerCapture(event.pointerId);
                     practiceMobileGesture.pointers.set(event.pointerId, {
                         x: event.clientX,
                         y: event.clientY
                     });
 
+                    if (practiceMobileGesture.pointers.size === 1) {
+                        practiceMobileGesture.panStartX = event.clientX - practiceMobileGesture.tx;
+                        practiceMobileGesture.panStartY = event.clientY - practiceMobileGesture.ty;
+                    }
+
                     if (practiceMobileGesture.pointers.size === 2) {
-                        const pointers = Array.from(practiceMobileGesture.pointers.values());
-                        const midpoint = {
-                            x: (pointers[0].x + pointers[1].x) / 2,
-                            y: (pointers[0].y + pointers[1].y) / 2
-                        };
-                        const distance = Math.hypot(
-                            pointers[1].x - pointers[0].x,
-                            pointers[1].y - pointers[0].y
+                        const points = Array.from(practiceMobileGesture.pointers.values());
+                        practiceMobileGesture.pinchStartDistance = Math.hypot(
+                            points[1].x - points[0].x,
+                            points[1].y - points[0].y
                         );
-                        practiceMobileGesture.pinchStartDistance = distance;
                         practiceMobileGesture.pinchStartScale = practiceMobileGesture.scale;
-                        practiceMobileGesture.pinchStartMidpoint = midpoint;
                         practiceMobileGesture.pinchStartTx = practiceMobileGesture.tx;
                         practiceMobileGesture.pinchStartTy = practiceMobileGesture.ty;
                     }
                     event.preventDefault();
                 });
 
-                image.addEventListener('pointermove', event => {
+                practiceMobileStage.addEventListener('pointermove', event => {
                     if (!window.matchMedia('(max-width: 768px)').matches) return;
                     if (!practiceMobileGesture.pointers.has(event.pointerId)) return;
                     practiceMobileGesture.pointers.set(event.pointerId, {
@@ -37518,45 +37547,105 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         y: event.clientY
                     });
 
-                    if (practiceMobileGesture.pointers.size !== 2) return;
-                    const pointers = Array.from(practiceMobileGesture.pointers.values());
-                    const midpoint = {
-                        x: (pointers[0].x + pointers[1].x) / 2,
-                        y: (pointers[0].y + pointers[1].y) / 2
-                    };
-                    const distance = Math.hypot(
-                        pointers[1].x - pointers[0].x,
-                        pointers[1].y - pointers[0].y
-                    );
-                    const ratio = practiceMobileGesture.pinchStartDistance > 0
-                        ? distance / practiceMobileGesture.pinchStartDistance
-                        : 1;
-                    const isGridFocused = steps.imageLayout === 'grid2x2'
-                        && practiceGridFocusEnabled;
-                    const maximumScale = isGridFocused ? 4 : 3;
-                    const minimumScale = isGridFocused ? 2 : 1;
-                    practiceMobileGesture.scale = clamp(
-                        practiceMobileGesture.pinchStartScale * ratio,
-                        minimumScale,
-                        maximumScale
-                    );
-                    practiceMobileGesture.tx = practiceMobileGesture.pinchStartTx
-                        + midpoint.x - practiceMobileGesture.pinchStartMidpoint.x;
-                    practiceMobileGesture.ty = practiceMobileGesture.pinchStartTy
-                        + midpoint.y - practiceMobileGesture.pinchStartMidpoint.y;
-                    applyGesture();
+                    if (practiceMobileGesture.pointers.size === 2) {
+                        const points = Array.from(practiceMobileGesture.pointers.values());
+                        const distance = Math.hypot(
+                            points[1].x - points[0].x,
+                            points[1].y - points[0].y
+                        );
+                        const ratio = practiceMobileGesture.pinchStartDistance > 0
+                            ? distance / practiceMobileGesture.pinchStartDistance
+                            : 1;
+                        practiceMobileGesture.scale =
+                            practiceMobileGesture.pinchStartScale * ratio;
+                        practiceMobileGesture.tx = practiceMobileGesture.pinchStartTx;
+                        practiceMobileGesture.ty = practiceMobileGesture.pinchStartTy;
+                        applyTransform();
+                    } else if (practiceMobileGesture.pointers.size === 1
+                        && practiceMobileGesture.scale > 1) {
+                        practiceMobileGesture.tx =
+                            event.clientX - practiceMobileGesture.panStartX;
+                        practiceMobileGesture.ty =
+                            event.clientY - practiceMobileGesture.panStartY;
+                        applyTransform();
+                    }
                     event.preventDefault();
                 });
 
                 const releasePointer = event => {
                     practiceMobileGesture.pointers.delete(event.pointerId);
-                    if (practiceMobileGesture.pointers.size < 2) {
+                    if (practiceMobileGesture.pointers.size === 1) {
+                        const remaining = Array.from(practiceMobileGesture.pointers.values())[0];
+                        practiceMobileGesture.panStartX =
+                            remaining.x - practiceMobileGesture.tx;
+                        practiceMobileGesture.panStartY =
+                            remaining.y - practiceMobileGesture.ty;
+                    }
+                    if (practiceMobileGesture.pointers.size === 0) {
                         practiceMobileGesture.pinchStartDistance = 0;
-                        practiceMobileGesture.pinchStartMidpoint = null;
                     }
                 };
-                image.addEventListener('pointerup', releasePointer);
-                image.addEventListener('pointercancel', releasePointer);
+                practiceMobileStage.addEventListener('pointerup', releasePointer);
+                practiceMobileStage.addEventListener('pointercancel', releasePointer);
+
+                practiceMobileStage.addEventListener('dblclick', event => {
+                    if (!window.matchMedia('(max-width: 768px)').matches) return;
+                    practiceMobileGesture.scale =
+                        practiceMobileGesture.scale > 1 ? 1 : 2;
+                    if (practiceMobileGesture.scale === 1) {
+                        practiceMobileGesture.tx = 0;
+                        practiceMobileGesture.ty = 0;
+                    }
+                    applyTransform();
+                    event.preventDefault();
+                });
+
+                practiceMobileStage.addEventListener('pointerup', event => {
+                    if (event.pointerType !== 'touch') return;
+                    const now = Date.now();
+                    if (now - practiceMobileGesture.lastTapTime < 300) {
+                        practiceMobileGesture.scale =
+                            practiceMobileGesture.scale > 1 ? 1 : 2;
+                        if (practiceMobileGesture.scale === 1) {
+                            practiceMobileGesture.tx = 0;
+                            practiceMobileGesture.ty = 0;
+                        }
+                        applyTransform();
+                    }
+                    practiceMobileGesture.lastTapTime = now;
+                });
+
+                image.addEventListener('load', () => {
+                    if (!window.matchMedia('(max-width: 768px)').matches) return;
+                    const viewportWidth =
+                        window.visualViewport?.width || window.innerWidth;
+                    const viewportHeight =
+                        window.visualViewport?.height || window.innerHeight;
+                    const ratio = image.naturalWidth / Math.max(1, image.naturalHeight);
+                    let stageWidth = viewportWidth;
+                    let stageHeight = stageWidth / ratio;
+                    if (stageHeight > viewportHeight) {
+                        stageHeight = viewportHeight;
+                        stageWidth = stageHeight * ratio;
+                    }
+                    practiceMobileStage.style.width = `${stageWidth}px`;
+                    practiceMobileStage.style.height = `${stageHeight}px`;
+                    practiceMobileStage.style.aspectRatio =
+                        `${image.naturalWidth} / ${Math.max(1, image.naturalHeight)}`;
+                    practiceMobileStage.style.left =
+                        `${Math.max(0, (viewportWidth - stageWidth) / 2)}px`;
+                    practiceMobileStage.style.top =
+                        `${Math.max(0, (viewportHeight - stageHeight) / 2)}px`;
+                    if (steps.imageLayout !== 'grid2x2') {
+                        image.style.width = '100%';
+                        image.style.height = '100%';
+                        image.style.left = '0';
+                        image.style.top = '0';
+                        image.style.objectFit = 'contain';
+                    }
+                });
+
+                return practiceMobileStage;
             };
 
             const container = document.createElement('section');
@@ -37692,8 +37781,22 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     sceneImage.title = 'Escenario completo de la práctica';
                     practiceGridSceneImage = sceneImage;
                     updatePracticeGridImage(practiceGridPanel);
-                    setupPracticeMobileImageGestures(sceneImage);
-                    container.insertBefore(sceneImage, panel);
+                    if (window.matchMedia('(max-width: 768px)').matches) {
+                        const mobileStage = setupPracticeMobileStage(sceneImage);
+                        if (steps.imageLayout !== 'grid2x2') {
+                            sceneImage.style.width = '100%';
+                            sceneImage.style.height = '100%';
+                            sceneImage.style.left = '0';
+                            sceneImage.style.top = '0';
+                            sceneImage.style.objectFit = 'contain';
+                            sceneImage.style.maxWidth = 'none';
+                            sceneImage.style.maxHeight = 'none';
+                        }
+                        updatePracticeGridImage(practiceGridPanel);
+                        container.insertBefore(mobileStage, panel);
+                    } else {
+                        container.insertBefore(sceneImage, panel);
+                    }
                 });
 
                 const editInput = document.createElement('input');
