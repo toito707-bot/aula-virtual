@@ -2984,14 +2984,14 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            min-height: 38px;
-            margin: -18px -18px 10px;
-            padding: 8px 10px 8px 14px;
+            min-height: 34px;
+            margin: -10px -12px 7px;
+            padding: 6px 8px 6px 10px;
             border-bottom: 1px solid rgba(20, 184, 166, 0.52);
             border-radius: 13px 13px 0 0;
             background: linear-gradient(90deg, rgba(20, 184, 166, 0.24), rgba(13, 34, 41, 0.82));
             color: #ccfbf1;
-            font-size: 0.82rem;
+            font-size: 0.72rem;
             font-weight: 800;
             letter-spacing: 0.02em;
             cursor: grab;
@@ -3033,23 +3033,23 @@
 
         .practice-step-card strong {
             color: #5eead4;
-            font-size: 0.78rem;
+            font-size: 0.68rem;
         }
 
         .practice-step-card .btn {
             background: rgba(248, 250, 252, 0.96) !important;
             color: #0f172a !important;
             border: 1px solid rgba(94, 234, 212, 0.38) !important;
-            min-height: 38px !important;
-            padding: 7px 9px !important;
-            font-size: 0.78rem;
-            line-height: 1.25;
+            min-height: 32px !important;
+            padding: 5px 7px !important;
+            font-size: 0.70rem;
+            line-height: 1.18;
             transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
         }
 
         .practice-step-card h3 {
-            font-size: 0.92rem !important;
-            line-height: 1.32;
+            font-size: 0.82rem !important;
+            line-height: 1.22;
         }
 
         .practice-step-card .btn:hover {
@@ -3064,11 +3064,11 @@
                 top: auto;
                 right: 16px;
                 bottom: 16px;
-                width: 320px !important;
+                width: 300px !important;
                 max-width: calc(100vw - 32px);
-                max-height: 46vh;
+                max-height: 38vh;
                 overflow-y: auto;
-                padding: 10px 12px 12px !important;
+                padding: 8px 10px 10px !important;
             }
         }
 
@@ -36929,18 +36929,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const step = steps[currentIndex];
                 const card = document.createElement('div');
                 card.className = 'practice-step-card';
-                card.style.cssText = 'display:flex; flex-direction:column; gap:10px;';
+                card.style.cssText = 'display:flex; flex-direction:column; gap:6px;';
                 const counter = document.createElement('strong');
                 counter.textContent = `Paso ${currentIndex + 1} de ${steps.length}`;
                 const question = document.createElement('h3');
-                question.style.cssText = 'margin:0; font-size:clamp(1rem,2.5vw,1.28rem);';
+                question.style.cssText = 'margin:0; font-size:.82rem; line-height:1.22;';
                 question.textContent = step.question;
                 card.append(counter, question);
                 step.options.forEach(option => {
                     const button = document.createElement('button');
                     button.type = 'button';
                     button.className = 'btn';
-                    button.style.cssText = 'width:100%; text-align:left; min-height:44px; background:rgba(248,250,252,.96); color:#0f172a;';
+                    button.style.cssText = 'width:100%; text-align:left; min-height:32px; padding:5px 7px; font-size:.70rem; line-height:1.18; background:rgba(248,250,252,.96); color:#0f172a;';
                     button.textContent = `${option.letter}) ${option.text}`;
                     button.addEventListener('click', () => {
                         decisions.push({
@@ -36992,6 +36992,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     card.appendChild(button);
                 });
                 panel.appendChild(card);
+                speakWithTeacher(textToClassSpeech(step.question), { pointToBoard: false });
             };
             renderStep();
             container.appendChild(panel);
@@ -47574,7 +47575,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     : 'ninguna materia relacionada indicada';
                 const practiceContext = `PRACTICA INTEGRADORA REAL: conecta explícitamente esta clase con estas materias del mismo periodo: ${relatedSubjects}. Modalidad: ${course.modality || 'no indicada'}. Adapta vocabulario y profundidad al nivel indicado, sin juegos, fantasía ni actividades físicas que no puedan realizarse o registrarse en pantalla.`;
                 if (phase === 1) {
-                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nIlustración digital educativa semi-realista tipo caricatura limpia o cómic académico (NO fotografía, NO fotorrealismo, NO render 3D). Utiliza contornos oscuros sutiles y definidos (línea limpia), sombreado suave, iluminación natural y cálida, proporciones creíbles y una paleta armónica de tonos cálidos y neutros. Describe una escena autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye con total nitidez y realismo funcional los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones de la Fase 2. Usa composición clara, etiquetas visibles solo cuando ayuden, condiciones de seguridad y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
+                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nEstilo visual obligatorio: ilustración educativa digital 2D semi-realista, con apariencia de caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style). Usa cel shading ligero y suave, contornos oscuros definidos pero no gruesos ni agresivos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos. Mantén una paleta armónica de tonos cálidos y neutros, fondo detallado pero legible y composición clara. NO fotografía, NO fotorrealismo, NO render 3D, NO hiperrealismo, NO arte vectorial plano, NO estilo infantil exagerado y NO estilizar tanto que se pierdan anatomía, proporciones, señales, instrumentos o objetos necesarios. Describe una escena autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye con total nitidez y realismo funcional los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones de la Fase 2. Usa etiquetas visibles solo cuando ayuden, condiciones de seguridad y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
                 }
                 if (phase === 2) {
                     return `FASE 2 — PRÁCTICA ENCADENADA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera entre 8 y 10 decisiones encadenadas reales. QUÉ SÍ DEBE DEVOLVER: únicamente el bloque [PRACTICA_JSON]...[/PRACTICA_JSON] con un único objeto JSON válido. El JSON debe empezar exactamente con {"steps":[ y terminar obligatoriamente con }]}. Cada paso debe tener step como entero consecutivo desde 1, question como texto y options con exactamente 3 objetos. Cada objeto de options debe tener letter exactamente "A", "B" o "C"; text como texto; level exactamente "optima", "parcial" o "incorrecta"; points exactamente 2, 1 o 0 respectivamente; y feedback como texto oculto breve. Debe haber una sola opción óptima por paso y la puntuación debe mantener 2 para óptima, 1 para parcial y 0 para incorrecta. QUÉ NO DEBE HACER: prohibido omitir llaves de cierre (}), corchetes de cierre (]) o comas entre elementos. Prohibido usar comas sobrantes (trailing commas) antes de } o ]. Prohibido usar comillas dobles sin escapar dentro de question, text o feedback; si necesitas citar algo, usa comillas simples '...' en su lugar. Prohibido envolver el JSON en cercas Markdown como \`\`\`json o \`\`\`, agregar comentarios o incluir texto fuera de [PRACTICA_JSON]...[/PRACTICA_JSON]. Antes de cerrar [/PRACTICA_JSON], verifica mentalmente que el JSON sea parseable con JSON.parse(): el número de { coincide con }, el de [ coincide con ], y la estructura termina exactamente en }]}. No muestres respuestas ni feedback fuera del JSON.\n[PRACTICA_JSON]\n{"steps":[{"step":1,"question":"Situación o decisión observando la escena","options":[{"letter":"A","text":"...","level":"optima","points":2,"feedback":"..."},{"letter":"B","text":"...","level":"parcial","points":1,"feedback":"..."},{"letter":"C","text":"...","level":"incorrecta","points":0,"feedback":"..."}]}]}\n[/PRACTICA_JSON]`;
@@ -47727,7 +47728,7 @@ EXPLICACIONES:
                 );
             }
             const practiceImagePromptReminder = getActiveCourse()?.isPractice === true
-                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe usar exclusivamente el estilo ilustrado universal solicitado: Ilustración digital educativa semi-realista tipo caricatura limpia o cómic académico (NO fotografía, NO fotorrealismo, NO render 3D), con contornos oscuros sutiles y definidos, sombreado suave, iluminación natural y cálida, proporciones creíbles y una paleta armónica de tonos cálidos y neutros. Debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.'
+                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe usar exclusivamente esta especificación visual universal: ilustración educativa digital 2D semi-realista, caricatura académica limpia o cómic educativo moderno (semi-realistic 2D educational cartoon / clean academic comic style), cel shading ligero y suave, contornos oscuros definidos pero no gruesos, sombreado digital suave, iluminación natural y cálida, proporciones humanas creíbles y realismo funcional en los objetos, con paleta de tonos cálidos y neutros. Sin fotografía, fotorrealismo, render 3D, hiperrealismo, vector plano, estilo infantil exagerado ni pérdida de anatomía, señales o instrumentos. Debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.'
                 : '';
             return `Genera las tres fases completas para esta clase, en el orden indicado. Devuelve únicamente el contenido delimitado; no agregues texto fuera de los seis delimitadores. El contexto común aparece una sola vez y rige las tres fases.${practiceImagePromptReminder}
 
