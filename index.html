@@ -31769,6 +31769,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             status.textContent = '';
 
             if (phaseVal === 1) {
+                if (getActiveCourse()?.isPractice === true) clearPracticeScenarioImage(les);
                 const { cleanText, extractedIdeas } = extractHiddenKeyIdeas(raw);
                 les.phase1 = cleanText;
                 if (extractedIdeas) les.keyIdeas = extractedIdeas;
@@ -31776,7 +31777,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 les.activePhase = 1;
             } else if (phaseVal === 2) {
                 if (getActiveCourse()?.isPractice === true) {
-                    les.practiceSteps = extractPracticeJson(raw);
+                    const practiceSteps = extractPracticeJson(raw);
+                    clearPracticeScenarioImage(les);
+                    les.practiceSteps = practiceSteps;
                     les.phase2 = raw.trim();
                     les.answerKey = '';
                     les.practiceImagePrompt = extractPracticeImagePrompt(les.phase1 || '');
@@ -31810,6 +31813,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 les.activePhase = 2;
                 }
             } else {
+                if (getActiveCourse()?.isPractice === true) clearPracticeScenarioImage(les);
                 les.phase3 = raw;
                 les.activePhase = 3;
             }
@@ -32665,6 +32669,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const lesson = getActiveLesson();
             const hasSavedImage = (lesson?.visualResources || []).some(resource =>
                 resource.type === 'image' &&
+                resource.sourceMode !== 'practice_scenario' &&
                 resource.anchorBlockIndex === blockIndex &&
                 Boolean(resource.mediaId || resource.imageId || resource.dataUrl || resource.remoteUrl || resource.driveFileId) &&
                 !resource.drawingDraft
@@ -32685,6 +32690,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const lesson = getActiveLesson();
             const savedImages = (lesson?.visualResources || []).filter(item =>
                 item.type === 'image' &&
+                item.sourceMode !== 'practice_scenario' &&
                 Boolean(item.mediaId || item.imageId || item.dataUrl || item.remoteUrl || item.driveFileId) &&
                 !item.drawingDraft
             );
@@ -34930,6 +34936,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hasInlineFilter = Object.prototype.hasOwnProperty.call(options, 'inlineMediaId');
             const resources = allResources.filter(resource => {
                 if (resource.drawingDraft) return false;
+                if (getActiveCourse()?.isPractice === true
+                    && resource.sourceMode === 'practice_scenario') return false;
                 if (hasInlineFilter) return resource.inlineTag === true && resource.mediaId === options.inlineMediaId;
                 if (resource.inlineTag === true) return false;
                 if (hasAnchorFilter) return resource.anchorBlockIndex === options.anchorBlockIndex;
@@ -36643,6 +36651,47 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 throw new Error('Fase 2 práctica: el patrón de respuestas óptimas está demasiado concentrado en una letra. Distribuye mejor las opciones correctas.');
             }
             return steps;
+        }
+
+        function clearPracticeScenarioImage(lesson) {
+            if (!lesson) return false;
+            const resources = Array.isArray(lesson.visualResources) ? lesson.visualResources : [];
+            const practiceResources = resources.filter(resource =>
+                resource && (resource.sourceMode === 'practice_scenario'
+                    || resource.id === lesson.practiceImageResourceId)
+            );
+
+            lesson.visualResources = resources.filter(resource =>
+                resource && resource.sourceMode !== 'practice_scenario'
+                    && resource.id !== lesson.practiceImageResourceId
+            );
+            delete lesson.practiceImageResourceId;
+            delete lesson.skipPracticeImage;
+            delete lesson.practiceResult;
+            delete lesson.practiceDecisions;
+            delete lesson.currentChallengeGraded;
+            delete lesson.lastChallengeResult;
+            delete lesson.challengeAttempts;
+            delete lesson.lastChallengeResult;
+            delete lesson.phase2Draft;
+            delete lesson.lastGrade;
+            if (typeof lesson.phase3 === 'string') {
+                lesson.phase3 = lesson.phase3
+                    .replace(/\n*## Desempeño real en la práctica[\s\S]*$/i, '')
+                    .trimEnd();
+            }
+
+            const mediaIds = [...new Set(practiceResources
+                .map(resource => resource.mediaId || resource.imageId)
+                .filter(Boolean))];
+            if (mediaIds.length) {
+                void Promise.all(mediaIds.map(mediaId =>
+                    classMediaRequest('readwrite', store => store.delete(mediaId))
+                )).catch(error => {
+                    console.warn('No se pudo limpiar la imagen anterior de la práctica:', error);
+                });
+            }
+            return true;
         }
 
         async function savePracticeScenarioImage(file, lesson) {
@@ -43191,6 +43240,7 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
                 const parsedP1 = extractHiddenKeyIdeas(res);
                 les.phase1 = parsedP1.cleanText;
                 if (getActiveCourse()?.isPractice === true) {
+                    clearPracticeScenarioImage(les);
                     les.practiceImagePrompt = extractPracticeImagePrompt(parsedP1.cleanText);
                     les.phase1 = parsedP1.cleanText
                         .replace(/\[PROMPT_IMAGEN_PRACTICA\][\s\S]*?\[\/PROMPT_IMAGEN_PRACTICA\]/gi, '')
@@ -43224,6 +43274,7 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
                     : PHASE2_FORMAT_SYSTEM;
                 const res = await callGeminiAPI(systemPrompt, buildStrictPhasePrompt(2));
                 if (getActiveCourse()?.isPractice === true) {
+                    clearPracticeScenarioImage(les);
                     const practiceSteps = extractPracticeJson(res);
                     const imagePrompt = extractPracticeImagePrompt(les.phase1 || '');
                     les.practiceSteps = practiceSteps;
@@ -43283,6 +43334,7 @@ Haz perceptible esta personalidad en el registro, el ritmo de las frases, las tr
                     PROFESOR_PERSONAL_SYSTEM,
                     `Con base en esta clase de "${les.title}":${lessonObjectivePromptContext(les)}${courseProfilePromptContext(course)}\n${buildStudyPlanContextForCourse(course)}${lessonSourceMaterialPromptContext(les)}\nNIVEL DE ENSEÑANZA DE ESTA MATERIA: ${course.level || 'No indicado'}.\nGUÍA PEDAGÓGICA FLEXIBLE DEL NIVEL: ${teachingGuide}\nUsa literalmente {Nombre} cada vez que te dirijas a la persona estudiante y mantén redacción natural sin marcas de género ("imagina que...", "observa...").${teacherTeachingStylePromptContext(course)}\nIDEAS CLAVE DE LA FASE 1:\n${getLessonContextDigest(les) || les.phase1 || les.title}\nSÍNTESIS DE LA FASE 2:\n${(les.phase2 || '').replace(/\s+/g, ' ').trim().slice(0, 1200) || '(sin síntesis guardada)'}\nDUDAS DE ESTA SESIÓN:\n${doubtsText || 'No hay dudas guardadas.'}\n\nRedacta ÚNICAMENTE el Paso 6 (Dictado del Apunte Final para libreta), conectando las ideas clave, la síntesis y las dudas de la sesión, y siguiendo la extensión seleccionada:${getPhase3LengthPromptInstructions()}`
                 );
+                if (course.isPractice === true) clearPracticeScenarioImage(les);
                 les.phase3 = summary.trim()
                     + (course.isPractice === true && les.practiceResult
                         ? buildPracticePerformanceText(les)
@@ -47801,10 +47853,6 @@ ${phase3Instructions}
             const isPractice = getActiveCourse()?.isPractice === true;
             if (isPractice) {
                 lesson.practiceSteps = extractPracticeJson(rawPhase2);
-                lesson.practiceImagePrompt = extractPracticeImagePrompt(rawPhase1);
-                lesson.phase1 = parsedIdeas.cleanText
-                    .replace(/\[PROMPT_IMAGEN_PRACTICA\][\s\S]*?\[\/PROMPT_IMAGEN_PRACTICA\]/gi, '')
-                    .trim();
             } else if (!isResearch) {
                 if (!hasSingleHiddenAnswerKeyBlock(rawPhase2) || !parsedKey.extractedKey) {
                     throw new Error('Fase 2 requiere exactamente un bloque [CLAVE_OCULTA]...[/CLAVE_OCULTA] con contenido.');
@@ -47824,6 +47872,10 @@ ${phase3Instructions}
                 throw new Error('Fase 3 contiene un delimitador LaTeX $ sin pareja.');
             }
 
+            if (isPractice) {
+                clearPracticeScenarioImage(lesson);
+                lesson.practiceImagePrompt = extractPracticeImagePrompt(rawPhase1);
+            }
             const nextDynamicBank = /\[BANCO_DINAMICO\]/i.test(rawPhase1)
                 ? parsedBank.bank
                 : parsedBank.bank.length
@@ -47946,6 +47998,7 @@ ${phase3Instructions}
                     const parsedIdeas = extractHiddenKeyIdeas(parsed.cleanText);
                     lesson.phase1 = parsedIdeas.cleanText;
                     if (getActiveCourse()?.isPractice === true) {
+                        clearPracticeScenarioImage(lesson);
                         lesson.practiceImagePrompt = extractPracticeImagePrompt(parsedIdeas.cleanText);
                         lesson.phase1 = parsedIdeas.cleanText
                             .replace(/\[PROMPT_IMAGEN_PRACTICA\][\s\S]*?\[\/PROMPT_IMAGEN_PRACTICA\]/gi, '')
@@ -47957,6 +48010,7 @@ ${phase3Instructions}
                 } else if (phase === 2) {
                     if (getActiveCourse()?.isPractice === true) {
                         lesson.practiceSteps = extractPracticeJson(result);
+                        clearPracticeScenarioImage(lesson);
                         lesson.phase2 = result.trim();
                         lesson.answerKey = '';
                         lesson.practiceImagePrompt = extractPracticeImagePrompt(lesson.phase1 || '');
@@ -52080,6 +52134,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
             }
             const parsed = extractDynamicQuestionBank(raw);
             const lesson = getActiveLesson();
+            if (getActiveCourse()?.isPractice === true) clearPracticeScenarioImage(lesson);
             const parsedIdeas = extractHiddenKeyIdeas(parsed.cleanText);
             lesson.phase1 = parsedIdeas.cleanText;
             if (parsedIdeas.extractedIdeas) lesson.keyIdeas = parsedIdeas.extractedIdeas;
@@ -52339,7 +52394,9 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 const blocks = parseClassBlocks(normalizeExternalMathMarkup(raw));
                 const resources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
                     .filter(resource => resource && resource.type === 'image' &&
-                        resource.sourceMode !== 'drawing' && !resource.drawingDraft);
+                        resource.sourceMode !== 'drawing'
+                        && resource.sourceMode !== 'practice_scenario'
+                        && !resource.drawingDraft);
                 const inlineIds = new Set();
                 const content = [];
                 for (let index = 0; index < blocks.length; index++) {
