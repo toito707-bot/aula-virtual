@@ -3122,6 +3122,20 @@
         }
 
         @media (max-width: 768px) {
+            .practice-challenge-fullscreen {
+                overflow: hidden;
+            }
+
+            .practice-scenario-image {
+                background: #0b1620;
+                object-fit: contain;
+                overflow: hidden;
+                contain: paint;
+                touch-action: none;
+                user-select: none;
+                -webkit-user-drag: none;
+            }
+
             .practice-scenario-close {
                 top: 8px;
                 right: 8px;
@@ -3167,6 +3181,7 @@
                 margin: -12px -12px 8px;
                 border-radius: 13px 13px 0 0;
                 cursor: default;
+                touch-action: none;
             }
         }
 
@@ -37364,12 +37379,27 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             let practiceGridSceneImage = null;
             let practiceGridFocusEnabled = true;
             let practiceGridPanel = 1;
+            let practiceMobileGesture = null;
 
             const updatePracticeGridImage = panel => {
                 practiceGridPanel = [1, 2, 3, 4].includes(Number(panel))
                     ? Number(panel)
                     : practiceGridPanel;
                 if (!practiceGridSceneImage || steps.imageLayout !== 'grid2x2') return;
+                const isMobilePracticeView = window.matchMedia('(max-width: 768px)').matches;
+                if (isMobilePracticeView) {
+                    practiceMobileGesture = {
+                        pointers: new Map(),
+                        pinchStartDistance: 0,
+                        pinchStartScale: 1,
+                        pinchStartMidpoint: null,
+                        pinchStartTx: 0,
+                        pinchStartTy: 0,
+                        tx: 0,
+                        ty: 0,
+                        scale: practiceGridFocusEnabled ? 2 : 1
+                    };
+                }
                 if (!practiceGridFocusEnabled) {
                     practiceGridSceneImage.style.opacity = '1';
                     practiceGridSceneImage.style.transformOrigin = '50% 50%';
@@ -37382,12 +37412,151 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     3: '0% 100%',
                     4: '100% 100%'
                 };
-                practiceGridSceneImage.style.opacity = '.18';
+                if (!isMobilePracticeView) practiceGridSceneImage.style.opacity = '.18';
+                else practiceGridSceneImage.style.opacity = '1';
                 practiceGridSceneImage.style.transformOrigin = origins[practiceGridPanel];
-                practiceGridSceneImage.style.transform = 'scale(2)';
-                window.requestAnimationFrame(() => {
-                    if (practiceGridSceneImage) practiceGridSceneImage.style.opacity = '1';
+                practiceGridSceneImage.style.transform = isMobilePracticeView ? 'translate(0px, 0px) scale(2)' : 'scale(2)';
+                if (!isMobilePracticeView) {
+                    window.requestAnimationFrame(() => {
+                        if (practiceGridSceneImage) practiceGridSceneImage.style.opacity = '1';
+                    });
+                }
+            };
+
+            const clamp = (value, minimum, maximum) =>
+                Math.max(minimum, Math.min(maximum, value));
+
+            const setupPracticeMobileImageGestures = image => {
+                practiceMobileGesture = practiceMobileGesture || {
+                    pointers: new Map(),
+                    pinchStartDistance: 0,
+                    pinchStartScale: 1,
+                    pinchStartMidpoint: null,
+                    pinchStartTx: 0,
+                    pinchStartTy: 0,
+                    tx: 0,
+                    ty: 0,
+                    scale: 1
+                };
+                if (!(practiceMobileGesture.pointers instanceof Map)) {
+                    practiceMobileGesture.pointers = new Map();
+                }
+
+                const applyGesture = () => {
+                    if (!practiceMobileGesture) return;
+
+                    let scale = practiceMobileGesture.scale;
+                    let tx = practiceMobileGesture.tx;
+                    let ty = practiceMobileGesture.ty;
+                    const isGridFocused = steps.imageLayout === 'grid2x2'
+                        && practiceGridFocusEnabled;
+
+                    if (isGridFocused) {
+                        scale = clamp(scale, 2, 4);
+                        const viewportWidth = window.visualViewport?.width || window.innerWidth;
+                        const viewportHeight = window.visualViewport?.height || window.innerHeight;
+                        const extraWidth = Math.max(0, scale - 2) * viewportWidth;
+                        const extraHeight = Math.max(0, scale - 2) * viewportHeight;
+                        const useRight = practiceGridPanel === 2 || practiceGridPanel === 4;
+                        const useBottom = practiceGridPanel === 3 || practiceGridPanel === 4;
+                        tx = useRight
+                            ? clamp(tx, 0, extraWidth)
+                            : clamp(tx, -extraWidth, 0);
+                        ty = useBottom
+                            ? clamp(ty, 0, extraHeight)
+                            : clamp(ty, -extraHeight, 0);
+                    } else {
+                        scale = clamp(scale, 1, 3);
+                        const viewportWidth = window.visualViewport?.width || window.innerWidth;
+                        const viewportHeight = window.visualViewport?.height || window.innerHeight;
+                        const halfOverflowX = Math.max(0, scale - 1) * viewportWidth * 0.5;
+                        const halfOverflowY = Math.max(0, scale - 1) * viewportHeight * 0.5;
+                        tx = clamp(tx, -halfOverflowX, halfOverflowX);
+                        ty = clamp(ty, -halfOverflowY, halfOverflowY);
+                        image.style.transformOrigin = '50% 50%';
+                    }
+
+                    practiceMobileGesture.scale = scale;
+                    practiceMobileGesture.tx = tx;
+                    practiceMobileGesture.ty = ty;
+                    image.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+                };
+
+                image.addEventListener('pointerdown', event => {
+                    if (!window.matchMedia('(max-width: 768px)').matches) return;
+                    if (event.pointerType !== 'touch') return;
+                    image.setPointerCapture(event.pointerId);
+                    practiceMobileGesture.pointers.set(event.pointerId, {
+                        x: event.clientX,
+                        y: event.clientY
+                    });
+
+                    if (practiceMobileGesture.pointers.size === 2) {
+                        const pointers = Array.from(practiceMobileGesture.pointers.values());
+                        const midpoint = {
+                            x: (pointers[0].x + pointers[1].x) / 2,
+                            y: (pointers[0].y + pointers[1].y) / 2
+                        };
+                        const distance = Math.hypot(
+                            pointers[1].x - pointers[0].x,
+                            pointers[1].y - pointers[0].y
+                        );
+                        practiceMobileGesture.pinchStartDistance = distance;
+                        practiceMobileGesture.pinchStartScale = practiceMobileGesture.scale;
+                        practiceMobileGesture.pinchStartMidpoint = midpoint;
+                        practiceMobileGesture.pinchStartTx = practiceMobileGesture.tx;
+                        practiceMobileGesture.pinchStartTy = practiceMobileGesture.ty;
+                    }
+                    event.preventDefault();
                 });
+
+                image.addEventListener('pointermove', event => {
+                    if (!window.matchMedia('(max-width: 768px)').matches) return;
+                    if (!practiceMobileGesture.pointers.has(event.pointerId)) return;
+                    practiceMobileGesture.pointers.set(event.pointerId, {
+                        x: event.clientX,
+                        y: event.clientY
+                    });
+
+                    if (practiceMobileGesture.pointers.size !== 2) return;
+                    const pointers = Array.from(practiceMobileGesture.pointers.values());
+                    const midpoint = {
+                        x: (pointers[0].x + pointers[1].x) / 2,
+                        y: (pointers[0].y + pointers[1].y) / 2
+                    };
+                    const distance = Math.hypot(
+                        pointers[1].x - pointers[0].x,
+                        pointers[1].y - pointers[0].y
+                    );
+                    const ratio = practiceMobileGesture.pinchStartDistance > 0
+                        ? distance / practiceMobileGesture.pinchStartDistance
+                        : 1;
+                    const isGridFocused = steps.imageLayout === 'grid2x2'
+                        && practiceGridFocusEnabled;
+                    const maximumScale = isGridFocused ? 4 : 3;
+                    const minimumScale = isGridFocused ? 2 : 1;
+                    practiceMobileGesture.scale = clamp(
+                        practiceMobileGesture.pinchStartScale * ratio,
+                        minimumScale,
+                        maximumScale
+                    );
+                    practiceMobileGesture.tx = practiceMobileGesture.pinchStartTx
+                        + midpoint.x - practiceMobileGesture.pinchStartMidpoint.x;
+                    practiceMobileGesture.ty = practiceMobileGesture.pinchStartTy
+                        + midpoint.y - practiceMobileGesture.pinchStartMidpoint.y;
+                    applyGesture();
+                    event.preventDefault();
+                });
+
+                const releasePointer = event => {
+                    practiceMobileGesture.pointers.delete(event.pointerId);
+                    if (practiceMobileGesture.pointers.size < 2) {
+                        practiceMobileGesture.pinchStartDistance = 0;
+                        practiceMobileGesture.pinchStartMidpoint = null;
+                    }
+                };
+                image.addEventListener('pointerup', releasePointer);
+                image.addEventListener('pointercancel', releasePointer);
             };
 
             const container = document.createElement('section');
@@ -37432,7 +37601,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             let panelDragState = null;
             panelHeader.addEventListener('pointerdown', event => {
-                if (window.innerWidth <= 768 || event.target === minimizeButton || event.button !== 0) return;
+                const isMobilePracticeView = window.matchMedia('(max-width: 768px)').matches;
+                if ((!isMobilePracticeView && window.innerWidth <= 768)
+                    || event.target === minimizeButton
+                    || event.button !== 0) return;
                 const rect = panel.getBoundingClientRect();
                 panelDragState = {
                     pointerId: event.pointerId,
@@ -37448,10 +37620,23 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             });
             panelHeader.addEventListener('pointermove', event => {
                 if (!panelDragState || panelDragState.pointerId !== event.pointerId) return;
-                const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
-                const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
-                panel.style.left = `${Math.max(0, Math.min(maxLeft, event.clientX - panelDragState.offsetX))}px`;
-                panel.style.top = `${Math.max(0, Math.min(maxTop, event.clientY - panelDragState.offsetY))}px`;
+                const isMobilePracticeView = window.matchMedia('(max-width: 768px)').matches;
+                const viewport = window.visualViewport;
+                const viewportLeft = isMobilePracticeView ? (viewport?.offsetLeft || 0) : 0;
+                const viewportTop = isMobilePracticeView ? (viewport?.offsetTop || 0) : 0;
+                const viewportWidth = isMobilePracticeView
+                    ? (viewport?.width || window.innerWidth)
+                    : window.innerWidth;
+                const viewportHeight = isMobilePracticeView
+                    ? (viewport?.height || window.innerHeight)
+                    : window.innerHeight;
+                const safeInset = isMobilePracticeView ? 8 : 0;
+                const minLeft = viewportLeft + safeInset;
+                const minTop = viewportTop + safeInset;
+                const maxLeft = Math.max(minLeft, viewportLeft + viewportWidth - panel.offsetWidth - safeInset);
+                const maxTop = Math.max(minTop, viewportTop + viewportHeight - panel.offsetHeight - safeInset);
+                panel.style.left = `${Math.max(minLeft, Math.min(maxLeft, event.clientX - panelDragState.offsetX))}px`;
+                panel.style.top = `${Math.max(minTop, Math.min(maxTop, event.clientY - panelDragState.offsetY))}px`;
             });
             const finishPanelDrag = event => {
                 if (panelDragState?.pointerId === event.pointerId) panelDragState = null;
@@ -37507,6 +37692,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     sceneImage.title = 'Escenario completo de la práctica';
                     practiceGridSceneImage = sceneImage;
                     updatePracticeGridImage(practiceGridPanel);
+                    setupPracticeMobileImageGestures(sceneImage);
                     container.insertBefore(sceneImage, panel);
                 });
 
