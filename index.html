@@ -2870,6 +2870,15 @@
             overflow-y: auto;
         }
 
+        body.practice-runner-open .board-teacher-lane {
+            flex-basis: 96px;
+        }
+
+        body.practice-runner-open .board-teacher-lane .avatar-box {
+            transform: scale(.72);
+            transform-origin: bottom right;
+        }
+
         .phase2-quiz-sheet {
             display: flex;
             flex-direction: column;
@@ -31353,6 +31362,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             les.activePhase = phaseNum;
             saveNotebookToBrowser(false);
             refreshAllLessonViews();
+            if (phaseNum === 2) {
+                const course = getActiveCourse();
+                const isPractice = course?.isPractice === true || les.isPractice === true;
+                let hasValidPracticeJson = false;
+                if (/\[PRACTICA_JSON\][\s\S]*?\[\/PRACTICA_JSON\]/i.test(les.phase2 || '')) {
+                    try {
+                        extractPracticeJson(les.phase2);
+                        hasValidPracticeJson = true;
+                    } catch (error) {
+                        hasValidPracticeJson = false;
+                    }
+                }
+                if (isPractice || hasValidPracticeJson) openGradeDrawer();
+            }
         }
 
         function goNextPhaseButton() {
@@ -35851,6 +35874,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const hintEl = document.getElementById('grade-mode-hint');
             const isPhaseTwo = (les.activePhase || 1) === 2;
             const isInteractivePhaseTwo = isPhaseTwo && getActiveCourse()?.courseMode !== 'research';
+            const isPracticeRunner = isPhaseTwo && (
+                getActiveCourse()?.isPractice === true || les.isPractice === true
+            );
+            document.body.classList.toggle('practice-runner-open', isPracticeRunner);
             if (isInteractivePhaseTwo) movePhase2GradeDrawerToViewport();
             document.body.classList.toggle('phase2-quiz-modal-open', isInteractivePhaseTwo);
             document.getElementById('phase2-interactive-challenge').hidden = !isPhaseTwo;
@@ -36195,9 +36222,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         }
 
         function getPhase2NarrativeText(phase2Text) {
-            const visible = String(phase2Text || '')
+            const raw = String(phase2Text || '');
+            const hasPracticeJson = /\[PRACTICA_JSON\][\s\S]*?\[\/PRACTICA_JSON\]/i.test(raw);
+            const visible = raw
                 .replace(/\[CLAVE_OCULTA\][\s\S]*?\[\/CLAVE_OCULTA\]/gi, '')
+                .replace(/\[PRACTICA_JSON\][\s\S]*?\[\/PRACTICA_JSON\]/gi, '')
                 .trim();
+            if (hasPracticeJson) {
+                return 'Práctica interactiva lista. Observa el escenario y completa las decisiones.';
+            }
             const quizHeading = /^(?:#{1,4}\s*)?(?:cuestionario(?:\s+final)?|preguntas\s+del\s+reto)\b[^\r\n]*/im;
             const legacyQuizHeading = /^#{1,4}\s*paso\s*4\b[^\r\n]*(?:reto\s+autocalificable|cuestionario|preguntas)[^\r\n]*/im;
             const starts = [quizHeading, legacyQuizHeading]
@@ -36425,27 +36458,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             const container = document.createElement('section');
             container.className = 'practice-challenge-fullscreen';
-            container.style.cssText = 'position:relative; width:100%; min-height:min(72dvh,720px); border-radius:14px; overflow:hidden; background:#0f172a center / cover no-repeat;';
-
-            const overlay = document.createElement('div');
-            overlay.className = 'practice-challenge-overlay';
-            overlay.style.cssText = 'position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:center; padding:clamp(10px,3vw,28px); background:linear-gradient(180deg,rgba(15,23,42,.12) 20%,rgba(15,23,42,.82) 100%);';
+            container.style.cssText = 'display:flex; flex-direction:column; gap:12px; width:100%; min-height:min(72dvh,720px); border-radius:14px; overflow:hidden; background:#0f172a;';
 
             const panel = document.createElement('div');
             panel.className = 'practice-challenge-panel';
-            panel.style.cssText = 'position:relative; width:min(760px,100%); max-height:72%; overflow-y:auto; border:1px solid rgba(226,232,240,.38); border-radius:14px; background:rgba(15,23,42,.88); color:#f8fafc; padding:clamp(12px,2vw,18px); box-shadow:0 18px 45px rgba(0,0,0,.38);';
-
-            const sceneButton = document.createElement('button');
-            sceneButton.type = 'button';
-            sceneButton.className = 'btn';
-            sceneButton.textContent = '👁 Ver escena';
-            sceneButton.style.cssText = 'position:absolute; right:10px; top:10px; z-index:3;';
-            sceneButton.addEventListener('click', () => {
-                const hidden = overlay.style.display === 'none';
-                overlay.style.display = hidden ? 'flex' : 'none';
-                sceneButton.textContent = hidden ? '👁 Ver escena' : 'Mostrar decisiones';
-            });
-            container.appendChild(sceneButton);
+            panel.style.cssText = 'position:relative; width:100%; overflow-y:auto; border:1px solid rgba(226,232,240,.38); border-radius:14px; background:rgba(15,23,42,.94); color:#f8fafc; padding:clamp(12px,2vw,18px); box-shadow:0 18px 45px rgba(0,0,0,.38);';
 
             const imageResources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
                 .filter(resource => resource.type === 'image');
@@ -36453,11 +36470,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 || (lesson.practiceImageResourceId
                     ? imageResources.find(resource => resource.id === lesson.practiceImageResourceId)
                     : null);
-            if (practiceResource) {
-                getBoardListeningVisualImageSource(practiceResource).then(src => {
-                    if (src) container.style.backgroundImage = `url("${src}")`;
-                });
-            }
 
             const toolbar = document.createElement('div');
             toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;';
@@ -36499,6 +36511,21 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             });
             container.tabIndex = 0;
 
+            if (practiceResource) {
+                getBoardListeningVisualImageSource(practiceResource).then(src => {
+                    if (!src) return;
+                    const sceneImage = document.createElement('img');
+                    sceneImage.alt = 'Escenario de la práctica';
+                    sceneImage.src = src;
+                    sceneImage.style.cssText = 'display:block; width:100%; max-height:58vh; min-height:280px; object-fit:contain; background:#020617; cursor:zoom-in;';
+                    sceneImage.title = 'Haz clic para ampliar en pantalla completa';
+                    sceneImage.addEventListener('click', () => {
+                        if (sceneImage.requestFullscreen) sceneImage.requestFullscreen();
+                    });
+                    container.insertBefore(sceneImage, panel);
+                });
+            }
+
             if (lesson.currentChallengeGraded === true && lesson.practiceResult) {
                 const result = lesson.practiceResult;
                 const report = document.createElement('div');
@@ -36509,8 +36536,34 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     report.appendChild(row);
                 });
                 panel.appendChild(report);
-                overlay.appendChild(panel);
-                container.appendChild(overlay);
+                container.appendChild(panel);
+                root.appendChild(container);
+                return;
+            }
+
+            if (!practiceResource && lesson.skipPracticeImage !== true) {
+                const precheck = document.createElement('div');
+                precheck.style.cssText = 'text-align:center; max-width:620px; margin:auto;';
+                const heading = document.createElement('h2');
+                heading.style.cssText = 'margin:0 0 8px;';
+                heading.textContent = 'Paso previo: carga la imagen del escenario de la práctica';
+                const hint = document.createElement('p');
+                hint.style.cssText = 'margin:0 0 10px;';
+                hint.textContent = 'Usa Copiar prompt de imagen y luego pega la imagen generada con Ctrl + V, o selecciona Cargar imagen.';
+                precheck.append(heading, hint);
+                panel.appendChild(precheck);
+
+                const continueButton = document.createElement('button');
+                continueButton.type = 'button';
+                continueButton.className = 'btn';
+                continueButton.textContent = 'Continuar sin imagen';
+                continueButton.style.cssText = 'display:block; margin:12px auto 0; opacity:.82;';
+                continueButton.addEventListener('click', () => {
+                    lesson.skipPracticeImage = true;
+                    renderPracticeChallengeSequence(lesson);
+                });
+                panel.appendChild(continueButton);
+                container.appendChild(panel);
                 root.appendChild(container);
                 return;
             }
@@ -36587,8 +36640,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 panel.appendChild(card);
             };
             renderStep();
-            overlay.appendChild(panel);
-            container.appendChild(overlay);
+            container.appendChild(panel);
             root.appendChild(container);
         }
 
@@ -37886,6 +37938,7 @@ FORMATO Y EXTENSIÓN: contrasta el trabajo con la metodología y estructura real
         function closeGradeDrawer() {
             document.getElementById('grade-drawer').classList.remove('open');
             document.body.classList.remove('phase2-quiz-modal-open');
+            document.body.classList.remove('practice-runner-open');
             restorePhase2GradeDrawer();
             syncAppViewportHeight();
             cancelCurrentSpeech();
