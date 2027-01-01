@@ -10363,6 +10363,47 @@
             flex-wrap: wrap;
         }
 
+        .study-plan-type-badge {
+            display: inline-flex;
+            align-items: center;
+            max-width: 100%;
+            margin: 2px 4px;
+            padding: 3px 8px;
+            border: 1px solid transparent;
+            border-radius: 999px;
+            font-size: .68rem;
+            font-weight: 800;
+            line-height: 1.2;
+            white-space: normal;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .type-badge-practice-lab {
+            background: rgba(14, 165, 233, .15);
+            border-color: rgba(14, 165, 233, .48);
+            color: #0369a1;
+        }
+
+        .type-badge-practice-field,
+        .type-badge-practice-workshop {
+            background: rgba(245, 158, 11, .16);
+            border-color: rgba(245, 158, 11, .52);
+            color: #92400e;
+        }
+
+        .type-badge-research {
+            background: rgba(139, 92, 246, .14);
+            border-color: rgba(139, 92, 246, .48);
+            color: #6d28d9;
+        }
+
+        .type-badge-standard {
+            background: rgba(100, 116, 139, .12);
+            border-color: rgba(100, 116, 139, .38);
+            color: #475569;
+        }
+
         .study-plan-course-name {
             color: #f1f5f9;
             font-size: .82rem;
@@ -44779,6 +44820,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     const title = document.createElement('strong');
                     title.textContent = cleanStudyPlanCourseName(item.name);
                     details.appendChild(title);
+                    appendStudyPlanCourseTypeBadge(details, item, course);
                     const academicStatus = course ? getCourseAcademicStatus(course) : null;
                     const courseProgress = getStudyPlanCourseProgress(course);
                     const stateBadge = document.createElement('span');
@@ -44908,6 +44950,29 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
 
         const expandedSavedStudyPlanIds = new Set();
 
+        function getStudyPlanCourseTypeBadge(item, linkedCourse) {
+            const isPractice = item?.isPractice === true || linkedCourse?.isPractice === true;
+            const modality = item?.modality || linkedCourse?.modality || '';
+            if (isPractice) {
+                if (modality === 'lab_experimental') return { label: 'Laboratorio', className: 'type-badge-practice-lab' };
+                if (modality === 'practica_campo') return { label: 'Práctica de Campo', className: 'type-badge-practice-field' };
+                if (modality === 'taller_ejecucion') return { label: 'Taller', className: 'type-badge-practice-workshop' };
+            }
+            if (item?.courseMode === 'research' || linkedCourse?.courseMode === 'research') {
+                return { label: 'Investigación', className: 'type-badge-research' };
+            }
+            return { label: 'Estándar', className: 'type-badge-standard' };
+        }
+
+        function appendStudyPlanCourseTypeBadge(container, item, linkedCourse) {
+            if (!container) return;
+            const badge = getStudyPlanCourseTypeBadge(item, linkedCourse);
+            const element = document.createElement('span');
+            element.className = `study-plan-type-badge ${badge.className}`;
+            element.textContent = badge.label;
+            container.appendChild(element);
+        }
+
         function renderSavedStudyPlans() {
             const list = document.getElementById('saved-study-plans-list');
             if (!list) return;
@@ -45023,6 +45088,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     name.className = 'study-plan-course-name';
                     name.textContent = cleanStudyPlanCourseName(item.name);
                     head.appendChild(name);
+                    appendStudyPlanCourseTypeBadge(head, item, course);
                     const academicStatus = course ? getCourseAcademicStatus(course) : null;
                     const courseProgress = getStudyPlanCourseProgress(course);
                     const stateBadge = document.createElement('span');
@@ -45947,18 +46013,30 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
             const programTypeSelect = document.getElementById('new-course-program-type');
             if (programTypeSelect) {
                 const routeDetails = `${item.name} ${item.level} ${item.scope}`.toLocaleLowerCase();
+                const targetDepth = String(plan.targetDepth || '').normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '')
+                    .toLocaleLowerCase();
                 let programType = 'Curso completo de aprendizaje (10 a 16 clases)';
-                if (/\b(taller|curso corto|breve)\b/.test(routeDetails)) {
-                    programType = 'Curso corto / Taller práctico (4 a 8 clases)';
-                } else if (/\b(posgrado|investigaci[oó]n|doctoral|doctorado|especializaci[oó]n)\b/.test(routeDetails)) {
+                if (['carrera', 'carrera_tecnica'].includes(plan.structure)) {
+                    programType = 'Materia Universitaria Semestral (30 a 45 clases)';
+                } else if (['diplomado', 'especializacion'].includes(plan.structure)) {
                     programType = 'Diplomado / Especialización profesional (18 a 28 clases)';
+                } else if (['maestria', 'doctorado'].includes(plan.structure)
+                    || item.courseMode === 'research'
+                    || /\b(avanzado|investigaci[oó]n)\b/.test(targetDepth)) {
+                    programType = 'Programa Anual / Dominio profundo (45+ clases)';
+                } else if (item.isPractice === true
+                    && (item.modality === 'taller_ejecucion'
+                        || /\b(taller|curso corto|breve)\b/.test(routeDetails))) {
+                    programType = 'Curso corto / Taller práctico (4 a 8 clases)';
                 }
                 const exactProgramType = Array.from(programTypeSelect.options)
                     .find(option => option.value === programType || option.textContent.trim() === programType);
                 if (exactProgramType) programTypeSelect.value = exactProgramType.value;
             }
-            document.getElementById('new-course-form-status').textContent =
-                '✨ Datos prellenados desde tu Plan de Estudio. Revisa la materia y su periodo antes de crearla.';
+            const typeBadge = getStudyPlanCourseTypeBadge(item, existing);
+            document.getElementById('new-course-form-status').innerHTML =
+                `✨ Datos prellenados desde tu Plan de Estudio. <span class="study-plan-type-badge ${typeBadge.className}">${typeBadge.label}</span> Revisa la materia y su periodo antes de crearla.`;
             closeModal('modal-plan-viewer');
             closeModal('modal-study-plans');
             pendingPlanCourseAutoCreate = null;
