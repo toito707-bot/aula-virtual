@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aula-virtual-v246';
+const CACHE_NAME = 'aula-virtual-v247';
 const ASSETS = [
   './',
   './index.html',

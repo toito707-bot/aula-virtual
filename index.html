@@ -23387,7 +23387,8 @@ ${objectiveHtml}
                 const prerequisiteState = getStudyPlanPrerequisiteState(plan, item);
                 const door = document.createElement('article');
                 door.className = `subject-door study-plan-course-door${course ? '' : ' study-plan-course-pending'}`;
-                if (course) applyPracticeDoorAppearance(door, course);
+                const source = course?.isPractice ? course : (item?.isPractice ? item : null);
+                if (source) applyPracticeDoorAppearance(door, source);
 
                 const doorWindow = document.createElement('div');
                 doorWindow.className = 'door-window';
