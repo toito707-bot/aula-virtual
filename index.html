@@ -22862,8 +22862,8 @@ ${objectiveHtml}
 
             const doors = Array.from(doorsContainer.querySelectorAll('.study-plan-course-door'));
             const perPage = window.innerWidth <= 680 ? 2 : window.innerWidth < 1100 ? 4 : 5;
-            const lastPage = Math.ceil(doors.length / perPage);
-            courseWallPage = Math.min(lastPage, Math.max(0, courseWallPage));
+            const lastPage = Math.max(0, Math.ceil(doors.length / perPage) - 1);
+            courseWallPage = Math.min(Math.max(0, courseWallPage), lastPage);
 
             let controls = panel.querySelector('.study-plan-course-controls');
             if (!controls) {
@@ -22891,7 +22891,7 @@ ${objectiveHtml}
                 panel.appendChild(controls);
             }
 
-            controls.hidden = doors.length === 0;
+            controls.hidden = doors.length === 0 || lastPage === 0;
             doors.forEach((door, index) => {
                 door.style.display = index >= courseWallPage * perPage && index < (courseWallPage + 1) * perPage
                     ? ''
@@ -22922,11 +22922,7 @@ ${objectiveHtml}
         function applyPracticeDoorAppearance(door, course) {
             if (!door || course?.isPractice !== true) return;
             door.classList.add('practice-door');
-            door.style.setProperty(
-                'background',
-                "url('assets/puerta-laboratorio.png') center / 100% 100% no-repeat",
-                'important'
-            );
+            door.style.setProperty('background-image', "url('assets/puerta-laboratorio.png')", 'important');
 
             const label = document.createElement('span');
             label.className = 'practice-modality-label';
@@ -23365,10 +23361,16 @@ ${objectiveHtml}
                 const hasPeriodPractice = periodItems.some(({ item }) =>
                     item.isPractice === true || getStudyPlanItemCourse(plan, item)?.isPractice === true
                 );
-                practiceButton.textContent = hasPeriodPractice
-                    ? '✓ Práctica agregada'
-                    : '+ Agregar práctica';
-                practiceButton.disabled = hasPeriodPractice;
+                if (hasPeriodPractice) {
+                    practiceButton.hidden = true;
+                    practiceButton.style.display = 'none';
+                    practiceButton.disabled = true;
+                } else {
+                    practiceButton.hidden = false;
+                    practiceButton.style.display = '';
+                    practiceButton.textContent = '+ Agregar práctica';
+                    practiceButton.disabled = false;
+                }
                 practiceButton.onclick = () => addPracticeCourseToPeriod(planId, activeStudyPlanPeriod);
             }
             doors.replaceChildren();
@@ -26493,6 +26495,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 activeLessonId: newLessonId,
                 teacherKey: recommendTeacherForCourse(name, profile.scope),
                 introductionShown: false,
+                courseMode: pendingStudyPlanLink
+                    ? (notebook.studyPlans.find(plan => plan.id === pendingStudyPlanLink.planId)?.courses?.[pendingStudyPlanLink.courseIndex]?.courseMode === 'research'
+                        ? 'research'
+                        : 'standard')
+                    : 'standard',
+                isPractice: pendingStudyPlanLink
+                    ? notebook.studyPlans.find(plan => plan.id === pendingStudyPlanLink.planId)?.courses?.[pendingStudyPlanLink.courseIndex]?.isPractice === true
+                    : false,
+                modality: pendingStudyPlanLink
+                    ? notebook.studyPlans.find(plan => plan.id === pendingStudyPlanLink.planId)?.courses?.[pendingStudyPlanLink.courseIndex]?.modality || ''
+                    : '',
+                relatedSubjects: pendingStudyPlanLink
+                    ? (notebook.studyPlans.find(plan => plan.id === pendingStudyPlanLink.planId)?.courses?.[pendingStudyPlanLink.courseIndex]?.relatedSubjects || [])
+                    : [],
                 level: levelLabel,
                 levelDetail,
                 targetLanguage,
@@ -26555,6 +26571,15 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 activeLessonId: lessonId,
                 teacherKey: recommendTeacherForCourse(name, data.scope),
                 introductionShown: false,
+                courseMode: data.courseMode || 'standard',
+                isPractice: data.isPractice === true,
+                modality: data.isPractice === true
+                    && ['lab_experimental', 'practica_campo', 'taller_ejecucion'].includes(data.modality)
+                    ? data.modality
+                    : '',
+                relatedSubjects: data.isPractice === true && Array.isArray(data.relatedSubjects)
+                    ? data.relatedSubjects.map(subject => String(subject || '').trim()).filter(Boolean)
+                    : [],
                 level: data.levelDetail ? `${data.level} — ${data.levelDetail}` : data.level,
                 targetLanguage: data.targetLanguage || '',
                 studyPlanId: '',
@@ -46018,7 +46043,19 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
                     .replace(/[\u0300-\u036f]/g, '')
                     .toLocaleLowerCase();
                 let programType = 'Curso completo de aprendizaje (10 a 16 clases)';
-                if (['carrera', 'carrera_tecnica'].includes(plan.structure)) {
+                if (item.isPractice === true) {
+                    if (item.modality === 'lab_experimental'
+                        && ['carrera', 'carrera_tecnica', 'maestria', 'doctorado'].includes(plan.structure)) {
+                        programType = 'Curso completo de aprendizaje (10 a 16 clases)';
+                    } else if (item.modality === 'lab_experimental') {
+                        programType = 'Curso completo de aprendizaje (10 a 16 clases)';
+                    } else if (['practica_campo', 'taller_ejecucion'].includes(item.modality)) {
+                        programType = 'Curso corto / Taller práctico (4 a 8 clases)';
+                    } else if (/\b(taller|práctica de campo|practica de campo)\b/.test(routeDetails)
+                        || /\b(taller|práctica de campo|practica de campo)\b/.test(targetDepth)) {
+                        programType = 'Curso corto / Taller práctico (4 a 8 clases)';
+                    }
+                } else if (['carrera', 'carrera_tecnica'].includes(plan.structure)) {
                     programType = 'Materia Universitaria Semestral (30 a 45 clases)';
                 } else if (['diplomado', 'especializacion'].includes(plan.structure)) {
                     programType = 'Diplomado / Especialización profesional (18 a 28 clases)';
@@ -46026,10 +46063,6 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
                     || item.courseMode === 'research'
                     || /\b(avanzado|investigaci[oó]n)\b/.test(targetDepth)) {
                     programType = 'Programa Anual / Dominio profundo (45+ clases)';
-                } else if (item.isPractice === true
-                    && (item.modality === 'taller_ejecucion'
-                        || /\b(taller|curso corto|breve)\b/.test(routeDetails))) {
-                    programType = 'Curso corto / Taller práctico (4 a 8 clases)';
                 }
                 const exactProgramType = Array.from(programTypeSelect.options)
                     .find(option => option.value === programType || option.textContent.trim() === programType);
@@ -46386,6 +46419,9 @@ Recuerda: unitCodes son strings exactos del número de unidad sin prefijo U; ent
             const evaluationPlanFormatRule = includeEvaluationPlan
                 ? ' En [HITOS], entrega solo JSON válido, sin cercas de código ni explicaciones.'
                 : '';
+            const practiceSyllabusInstructions = data.isPractice === true
+                ? `\nINSTRUCCIÓN ESPECIAL DE TEMARIO PRÁCTICO:\n- Modalidad: ${data.modality || 'no indicada'}.\n- Materias relacionadas: ${Array.isArray(data.relatedSubjects) && data.relatedSubjects.length ? data.relatedSubjects.join(', ') : 'ninguna indicada'}.\n- Usa la cantidad realista correspondiente: laboratorio experimental, 8 a 12 prácticas; taller de ejecución, 6 a 10 sesiones; práctica de campo, 3 a 5 salidas o misiones.\n- Cada clase de [TEMARIO] debe ser una sesión práctica real, nombrada con "Práctica N: ..." y con objetivo observable, protocolos y evidencia verificable en pantalla o en el entorno indicado.\n- Conecta explícitamente las prácticas con las materias relacionadas cuando existan, sin inventar nombres ajenos al plan.\n`
+                : '';
             return `Actúa como diseñador curricular experto. Diseña únicamente el perfil y temario de la materia indicada; adapta la profundidad y cantidad de clases a su extensión.
 MATERIA: ${data.name}
 NIVEL: ${data.level}
@@ -46398,6 +46434,7 @@ PAÍS: ${data.country || 'No especificado'}
 PLAN CURRICULAR: ${data.curriculum || 'General'}
 ALCANCE PROPUESTO: ${data.scope || 'Proponer según la materia'}
 PRERREQUISITOS PROPUESTOS (referencia informativa de saberes o materias previas sugeridas; por sí solos no autorizan una Unidad 0. Solo las recomendaciones aceptadas explicitadas en EVALUACIÓN DIAGNÓSTICA pueden formarla): ${data.prerequisites || 'Proponer según la materia'}
+${practiceSyllabusInstructions}
 ${data.baseMaterial?.trim() ? `MATERIAL O INDICACIONES BASE (REFERENCIA OPCIONAL):\n${data.baseMaterial.trim()}\nUtiliza esta referencia cuando sea pertinente, sin inventar datos ni desplazar el perfil del curso. Respeta exactamente el mismo formato de salida solicitado en este prompt, incluidas todas sus etiquetas, secciones y reglas de importación.\n` : ''}
 ${hasAcceptedDiagnosticRecommendations ? `EVALUACIÓN DIAGNÓSTICA: Resultado ${data.diagnosticResult.correct}/${data.diagnosticResult.total} (${data.diagnosticResult.percent}%). El nivel aceptado es ${data.diagnosticResult.selectedLevel || data.level}. Al inicio del temario crea una Unidad 0 aplicada a esta materia únicamente para estas recomendaciones aceptadas: ${acceptedDiagnosticRecommendations.join('; ')}.` : 'SIN DIAGNÓSTICO COMPLETADO CON RECOMENDACIONES ACEPTADAS: NO crees "Unidad 0", unidad de nivelación ni unidad introductoria de conocimientos previos, ni en [TEMARIO] ni en [PROGRESION]. El [TEMARIO] debe empezar obligatoriamente en la Unidad 1. Los PRERREQUISITOS PROPUESTOS son solo referencia informativa de saberes o materias previas sugeridas y no se convierten en una unidad.'}
 PERFIL DEL ESTUDIANTE: ${p.firstName}; ${p.gender}; ${p.educationLevel}; estilo: ${p.learningStyle}; intereses: ${p.interests || 'No indicados'}.
@@ -46461,6 +46498,15 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 programType: document.getElementById('new-course-program-type').value,
                 learningStyle: document.getElementById('new-course-learning-style').value,
                 sourcesWorkspaceUrl: document.getElementById('new-course-sources-workspace-url').value.trim(),
+                isPractice: pendingItem?.isPractice === true,
+                modality: pendingItem?.isPractice === true
+                    && ['lab_experimental', 'practica_campo', 'taller_ejecucion'].includes(pendingItem.modality)
+                    ? pendingItem.modality
+                    : '',
+                relatedSubjects: pendingItem?.isPractice === true && Array.isArray(pendingItem.relatedSubjects)
+                    ? pendingItem.relatedSubjects.map(subject => String(subject || '').trim()).filter(Boolean)
+                    : [],
+                courseMode: pendingItem?.courseMode === 'research' ? 'research' : 'standard',
                 studyPlanContext: buildStudyPlanContextForCourse(planContextCourse)
             };
         }
@@ -46833,6 +46879,15 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 teacherKey,
                 introductionShown: false,
                 activeLessonId: '',
+                courseMode: data.courseMode || 'standard',
+                isPractice: data.isPractice === true,
+                modality: data.isPractice === true
+                    && ['lab_experimental', 'practica_campo', 'taller_ejecucion'].includes(data.modality)
+                    ? data.modality
+                    : '',
+                relatedSubjects: data.isPractice === true && Array.isArray(data.relatedSubjects)
+                    ? data.relatedSubjects.map(subject => String(subject || '').trim()).filter(Boolean)
+                    : [],
                 units: [],
                 lessons: [],
                 exams: []
@@ -47105,7 +47160,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     : 'ninguna materia relacionada indicada';
                 const practiceContext = `PRACTICA INTEGRADORA REAL: conecta explícitamente esta clase con estas materias del mismo periodo: ${relatedSubjects}. Modalidad: ${course.modality || 'no indicada'}. Adapta vocabulario y profundidad al nivel indicado, sin juegos, fantasía ni actividades físicas que no puedan realizarse o registrarse en pantalla.`;
                 if (phase === 1) {
-                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nDescripción detallada de una escena ilustrada realista y apropiada al nivel, estilo caricatura/ilustración profesional, con elementos observables, etiquetas visibles si ayudan, condiciones de seguridad y sin texto excesivo dentro de la imagen.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
+                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nDescribe una escena ilustrada realista y autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye explícitamente los objetos, instrumentos, muestras o especies observables y necesarios para las decisiones; usa composición clara, etiquetas visibles solo cuando ayuden, condiciones de seguridad, iluminación y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
                 }
                 if (phase === 2) {
                     return `FASE 2 — PRÁCTICA ENCADENADA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera entre 8 y 10 decisiones encadenadas reales. Devuelve únicamente el bloque [PRACTICA_JSON]...[/PRACTICA_JSON], con JSON válido y sin cercas de código. Cada objeto debe tener: step, question, options. Cada opción debe tener A, B o C como clave, text, level exactamente optima, parcial o incorrecta, points exactamente 2, 1 o 0 y feedback oculto breve. Requiere 3 opciones por paso y una sola opción óptima. No muestres respuestas ni feedback fuera del JSON.\n[PRACTICA_JSON]\n{"steps":[{"step":1,"question":"Situación o decisión observando la escena","options":[{"letter":"A","text":"...","level":"optima","points":2,"feedback":"..."},{"letter":"B","text":"...","level":"parcial","points":1,"feedback":"..."},{"letter":"C","text":"...","level":"incorrecta","points":0,"feedback":"..."}]}]}\n[/PRACTICA_JSON]`;
@@ -47235,7 +47290,10 @@ EXPLICACIONES:
                     /^SÍNTESIS DE LA FASE 2:[\s\S]*?(?=\nDUDAS DE ESTA SESIÓN:)/m,
                     'SÍNTESIS DE LA FASE 2: integra el bloque de Fase 2 generado arriba.'
                 );
-            return `Genera las tres fases completas para esta clase, en el orden indicado. Devuelve únicamente el contenido delimitado; no agregues texto fuera de los seis delimitadores. El contexto común aparece una sola vez y rige las tres fases.
+            const practiceImagePromptReminder = getActiveCourse()?.isPractice === true
+                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o especies que evaluarán las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.'
+                : '';
+            return `Genera las tres fases completas para esta clase, en el orden indicado. Devuelve únicamente el contenido delimitado; no agregues texto fuera de los seis delimitadores. El contexto común aparece una sola vez y rige las tres fases.${practiceImagePromptReminder}
 
 CONTEXTO COMÚN:
 ${commonContext}
