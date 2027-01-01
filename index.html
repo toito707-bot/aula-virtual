@@ -32660,13 +32660,14 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         function getBoardListeningVisualSuggestion(blockIndex) {
             if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
+            const lesson = getActiveLesson();
+            if (getActiveCourse()?.isPractice === true || lesson?.isPractice === true) return null;
             const block = String(classBlocks[blockIndex] || '').trim();
             if (/^#{1,6}\s/.test(block)) return null;
             const suggestions = classBlocks.visualSuggestionsByIndex?.get(blockIndex) || [];
             const marker = block.match(/\[\[VISUAL:\s*([^\]]+?)\s*\]\]/i);
             const description = suggestions[0]?.description || marker?.[1]?.trim();
             if (!description) return null;
-            const lesson = getActiveLesson();
             const hasSavedImage = (lesson?.visualResources || []).some(resource =>
                 resource.type === 'image' &&
                 resource.sourceMode !== 'practice_scenario' &&
@@ -32688,6 +32689,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             if (!Number.isInteger(blockIndex) || blockIndex < 0) return null;
             const sectionStart = getBoardListeningSectionStart(blockIndex);
             const lesson = getActiveLesson();
+            if (getActiveCourse()?.isPractice === true || lesson?.isPractice === true) return null;
             const savedImages = (lesson?.visualResources || []).filter(item =>
                 item.type === 'image' &&
                 item.sourceMode !== 'practice_scenario' &&
@@ -34934,6 +34936,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const allResources = Array.isArray(lesson.visualResources) ? lesson.visualResources : [];
             const hasAnchorFilter = Object.prototype.hasOwnProperty.call(options, 'anchorBlockIndex');
             const hasInlineFilter = Object.prototype.hasOwnProperty.call(options, 'inlineMediaId');
+            const isPracticeLesson = getActiveCourse()?.isPractice === true || lesson?.isPractice === true;
+            if (isPracticeLesson) return;
             const resources = allResources.filter(resource => {
                 if (resource.drawingDraft) return false;
                 if (getActiveCourse()?.isPractice === true
@@ -52348,10 +52352,16 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 });
                 return output.join('\n').trim();
             };
-            const classContent = lesson => stripExcludedSections(lesson.phase1)
-                .replace(/,\s*\{Nombre\}\s*,/gi, ',')
-                .replace(/\s*\{Nombre\}\s*/gi, ' ')
-                .replace(/\s+,/g, ',');
+            const classContent = lesson => {
+                let text = stripExcludedSections(lesson.phase1)
+                    .replace(/,\s*\{Nombre\}\s*,/gi, ',')
+                    .replace(/\s*\{Nombre\}\s*/gi, ' ')
+                    .replace(/\s+,/g, ',');
+                if (course.isPractice === true) {
+                    text = text.replace(/\[\[IMAGEN:[^\]]+\]\]/gi, '');
+                }
+                return text;
+            };
             const hasClassContent = lesson => {
                 const content = classContent(lesson);
                 return Boolean(content.replace(/<[^>]*>|\[\[IMAGEN:[^\]]+\]\]|\s/g, '').trim());
@@ -52394,6 +52404,7 @@ TEXTO O EXPLICACIÓN RECIENTE: ${fragment || document.getElementById('library-re
                 const blocks = parseClassBlocks(normalizeExternalMathMarkup(raw));
                 const resources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
                     .filter(resource => resource && resource.type === 'image' &&
+                        course.isPractice !== true &&
                         resource.sourceMode !== 'drawing'
                         && resource.sourceMode !== 'practice_scenario'
                         && !resource.drawingDraft);
