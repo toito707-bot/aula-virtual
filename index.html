@@ -26360,6 +26360,32 @@ ${objectiveHtml}
                 return;
             }
 
+            let removedPlan = null;
+            let removedPlanCourseIndex = -1;
+            let removedPlanCourse = null;
+            if (course.isPractice === true) {
+                removedPlan = notebook.studyPlans.find(plan =>
+                    plan.id === course.studyPlanId ||
+                    (Array.isArray(plan.courses) && plan.courses.some(item =>
+                        item.createdCourseId === course.id ||
+                        (item.isPractice === true &&
+                            normalizeCourseOptionText(item.name) === normalizeCourseOptionText(course.name))
+                    ))
+                ) || null;
+                if (removedPlan) {
+                    if (!Array.isArray(removedPlan.courses)) removedPlan.courses = [];
+                    removedPlanCourseIndex = removedPlan.courses.findIndex(item =>
+                        item.createdCourseId === course.id ||
+                        (item.isPractice === true &&
+                            normalizeCourseOptionText(item.name) === normalizeCourseOptionText(course.name))
+                    );
+                    if (removedPlanCourseIndex >= 0) {
+                        removedPlanCourse = removedPlan.courses[removedPlanCourseIndex];
+                        removedPlan.courses.splice(removedPlanCourseIndex, 1);
+                    }
+                }
+            }
+
             notebook.courses.splice(courseIndex, 1);
             const previousCourseId = notebook.activeCourseId;
             const nextCourse = notebook.courses[Math.min(courseIndex, notebook.courses.length - 1)];
@@ -26375,6 +26401,9 @@ ${objectiveHtml}
             if (!saveNotebookToBrowser(true)) {
                 notebook.courses.splice(courseIndex, 0, course);
                 notebook.activeCourseId = previousCourseId;
+                if (removedPlan && removedPlanCourseIndex >= 0 && removedPlanCourse) {
+                    removedPlan.courses.splice(removedPlanCourseIndex, 0, removedPlanCourse);
+                }
                 affectedNotes.forEach(({ note, relatedLessons }) => {
                     note.relatedLessons = relatedLessons;
                 });
@@ -26388,6 +26417,10 @@ ${objectiveHtml}
             refreshAllLessonViews();
             renderSyllabusModalList();
             renderSubjectLobby();
+            if (removedPlan) {
+                renderSavedStudyPlans();
+                refreshActiveStudyPlanRoom();
+            }
             alert(`Se eliminó la materia "${course.name}".`);
         }
 
