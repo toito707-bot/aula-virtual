@@ -1,8 +1,9 @@
-const CACHE_NAME = 'aula-virtual-v241';
+const CACHE_NAME = 'aula-virtual-v244';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './assets/puerta-laboratorio.png'
 ];
 
 self.addEventListener('install', event => {
