@@ -18836,6 +18836,8 @@ body.auditorium-mode>.auditorium-room {
                     <button class="btn btn-amber-outline" type="button" onclick="copyStudyPlanPromptForExternalAI()">📋 Copiar Prompt para Gemini</button>
                     <button class="btn btn-cyan" id="btn-study-plan-save-config" type="button"
                         onclick="saveStudyPlanConfigurationEdits()" hidden>💾 Guardar cambios del plan</button>
+                    <button class="btn" id="btn-study-plan-cancel-config" type="button"
+                        onclick="cancelStudyPlanConfigurationEdit()" hidden>Cancelar edición</button>
                 </div>
                 <div class="ai-quick-links" id="study-plan-ai-shortcuts"></div>
                 <div id="plan-status" class="advisor-plan-status" aria-live="polite"></div>
@@ -41608,6 +41610,9 @@ Reglas estrictas:
                 pendingStudyPlanLink = null;
                 pendingPlanCourseAutoCreate = null;
             }
+            if (id === 'modal-study-plans' && editingStudyPlanId) {
+                cancelStudyPlanConfigurationEdit();
+            }
             if (id === 'modal-advisor') {
                 silenceAdvisor();
                 const resumeClass = brunoResumeClassOnClose;
@@ -44779,12 +44784,43 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
             editingStudyPlanId = null;
             const saveConfigButton = document.getElementById('btn-study-plan-save-config');
             if (saveConfigButton) saveConfigButton.hidden = true;
+            const cancelConfigButton = document.getElementById('btn-study-plan-cancel-config');
+            if (cancelConfigButton) cancelConfigButton.hidden = true;
             const aiButton = document.getElementById('btn-study-plan-ai');
             if (aiButton) aiButton.textContent = '✨ Diseñar Plan con IA Interna';
             updateStudyPlanDurationOptions();
             renderSavedStudyPlans();
             updateBrunoAiAvailability();
             openModal('modal-study-plans');
+        }
+
+        function cancelStudyPlanConfigurationEdit() {
+            editingStudyPlanId = null;
+            const saveConfigButton = document.getElementById('btn-study-plan-save-config');
+            if (saveConfigButton) saveConfigButton.hidden = true;
+            const cancelConfigButton = document.getElementById('btn-study-plan-cancel-config');
+            if (cancelConfigButton) cancelConfigButton.hidden = true;
+            const aiButton = document.getElementById('btn-study-plan-ai');
+            if (aiButton) aiButton.textContent = '✨ Diseñar Plan con IA Interna';
+            document.getElementById('plan-topic').value = '';
+            document.getElementById('plan-knowledge').value = 'Desde cero / sin bases previas';
+            document.getElementById('plan-depth').value = 'Comprensión general y divulgación';
+            document.getElementById('plan-education-level').value = '';
+            document.getElementById('plan-education-level-detail').value = '';
+            document.getElementById('plan-structure').value = 'estudio_personal';
+            document.getElementById('plan-use').value = '';
+            document.getElementById('plan-serialized').checked = false;
+            document.getElementById('plan-specialization-source').value = 'manual';
+            document.getElementById('plan-specialization-previous-title').value = '';
+            document.getElementById('plan-specialization-prior-knowledge').value = '';
+            document.getElementById('plan-specialization-completed-work').value = '';
+            updateStudyPlanDurationOptions();
+            updateStudyPlanSpecializationFields();
+            document.getElementById('plan-prompt-preview').value = '';
+            document.getElementById('plan-external-response').value = '';
+            setStudyPlanStatus('');
+            renderSavedStudyPlans();
+            updateBrunoAiAvailability();
         }
 
         function openStudyPlanConfigurationEditor(planId) {
@@ -44817,6 +44853,7 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 updateStudyPlanSpecializationFields();
             }
             document.getElementById('btn-study-plan-save-config').hidden = false;
+            document.getElementById('btn-study-plan-cancel-config').hidden = false;
             document.getElementById('btn-study-plan-ai').textContent = '✨ Diseñar nuevo plan';
             setStudyPlanStatus('✏️ Editando configuración existente. Puedes cambiar el nivel y la profundidad sin borrar las materias ni el progreso.');
             openModal('modal-study-plans');
@@ -45018,14 +45055,14 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
                 estudio_personal: 'No incluyas una materia de investigación, salvo solicitud expresa del estudiante.'
             })[interview.structure];
             const loadInstruction = {
-                carrera: '4 a 7 materias por semestre, variando la cantidad entre periodos según la densidad pedagógica',
-                carrera_tecnica: '4 a 7 materias por semestre, variando la cantidad entre periodos según la densidad pedagógica',
-                maestria: '2 a 5 materias o seminarios por periodo, ajustando la cantidad según la profundidad y densidad pedagógica',
-                doctorado: '2 a 5 materias, seminarios o trabajos de investigación por semestre, ajustando la densidad a la profundidad doctoral',
-                diplomado: '1 a 4 materias por módulo, ajustando la cantidad según la densidad pedagógica',
-                especializacion: '1 a 4 materias por módulo, según los antecedentes, los prerrequisitos indispensables y la densidad pedagógica',
-                curso: '1 a 4 materias por módulo, ajustando la cantidad según lo que requiera el tema',
-                estudio_personal: '1 a 4 materias por etapa, ajustando la cantidad según lo que requiera el tema'
+                carrera: '4 a 7 materias regulares por semestre, variando la cantidad entre periodos según la densidad pedagógica',
+                carrera_tecnica: '4 a 7 materias regulares por semestre, variando la cantidad entre periodos según la densidad pedagógica',
+                maestria: '2 a 5 materias o seminarios regulares por periodo, ajustando la cantidad según la profundidad y densidad pedagógica',
+                doctorado: '2 a 5 materias regulares, seminarios o trabajos de investigación por semestre, ajustando la densidad a la profundidad doctoral',
+                diplomado: '1 a 4 materias regulares por módulo, ajustando la cantidad según la densidad pedagógica',
+                especializacion: '1 a 4 materias regulares por módulo, según los antecedentes, los prerrequisitos indispensables y la densidad pedagógica',
+                curso: '1 a 4 materias regulares por módulo, ajustando la cantidad según lo que requiera el tema',
+                estudio_personal: '1 a 4 materias regulares por etapa, ajustando la cantidad según lo que requiera el tema'
             }[interview.structure];
             const specializationInstruction = interview.structure === 'especializacion'
                 ? `\nANTECEDENTE DE ESPECIALIZACIÓN: el área es "${interview.goalTopic}". Considera como formación previa: ${interview.specialization?.backgroundSummary || 'no indicada'}. Ajusta el nivel y la progresión a ese antecedente; no repitas fundamentos ya cubiertos si no son necesarios, pero incluye los prerrequisitos que sean indispensables. No solicites ni generes examen de ingreso; la formación previa es contexto, no una evaluación ni una acreditación verificada.\nINVESTIGACIÓN FINAL OBLIGATORIA: dentro del arreglo JSON "courses", genera exactamente una materia de investigación como objeto completo con "courseMode":"research", "period":${interview.duration} y "periodLabel":"${getStudyPlanPeriodLabel(interview.structure, interview.duration)}". No basta con mencionarla en el resumen ni dejarla como una propuesta opcional. Todas las demás materias del arreglo deben llevar "courseMode":"standard". Esta materia debe culminar en un proyecto de investigación bien formulado, con alcance realista para el nivel, antecedentes y contenidos enseñados.`
@@ -45042,10 +45079,11 @@ Responde en español, paso a paso, con el nombre del estudiante (${getStudentNam
 - CASO B — Materia específica (por ejemplo, "Física Cuántica", "Ecuaciones Diferenciales" o "Química Orgánica"): si el conocimiento actual es "Desde cero / sin bases previas" o "Nociones básicas", recomienda primero solo las asignaturas prerrequisito reales indispensables (por ejemplo, Álgebra Lineal, Cálculo Diferencial e Integral o Física Clásica: Mecánica y Ondas) y termina con UNA sola asignatura final cuyo nombre sea exactamente el tema objetivo de la entrevista. Si hace falta para dejar claro que es introductoria, puedes titularla "Introducción a [tema objetivo]". Reúne todos los capítulos, conceptos y temas internos de esa materia final en sus campos "scope" y "progression"; no la dividas en varias materias.
 - Si el conocimiento actual es "Nivel intermedio" o "Nivel avanzado", propone solo de 1 a 3 asignaturas formales realmente necesarias: incluye la materia principal y agrega una optativa o materia avanzada únicamente si se justifica por el uso práctico (por ejemplo, Óptica Cuántica o Computación Cuántica). No agregues materias para cada capítulo.`;
             const courseLoadInstruction = interview.structure === 'especializacion'
-                ? `CARGA REALISTA: ${loadInstruction}. El número debe variar entre módulos según la necesidad real de aprendizaje; no pongas exactamente la misma cantidad en todos los módulos.`
-                : `CARGA REALISTA: ${loadInstruction}. Decide la cantidad por bloque según la densidad pedagógica y permite que varíe entre periodos; no pongas exactamente la misma cantidad en todos los semestres, módulos o etapas.`;
+                ? `CARGA REALISTA: ${loadInstruction}. Este rango aplica únicamente a materias regulares (teóricas y, en el último módulo, materias "research"). Las materias prácticas isPractice:true son adicionales al rango regular. El número debe variar entre módulos según la necesidad real de aprendizaje; no pongas exactamente la misma cantidad en todos los módulos.`
+                : `CARGA REALISTA: ${loadInstruction}. Este rango aplica únicamente a materias regulares (teóricas y, en el último periodo, materias "research"). Las materias prácticas isPractice:true son adicionales al rango regular. Decide la cantidad por bloque según la densidad pedagógica y permite que varíe entre periodos; no pongas exactamente la misma cantidad en todos los semestres, módulos o etapas.`;
             const practiceInstruction = `REGLAS REALISTAS DE PRÁCTICAS INTEGRADORAS — OBLIGATORIAS PARA TODOS LOS TIPOS DE PROGRAMA Y TODOS LOS NIVELES EDUCATIVOS:
 - Evalúa si cada periodo/semestre/módulo aporta valor práctico real. Puedes poner 0 prácticas en periodos puramente teóricos o cuando no exista una actividad entrenable y útil. Nunca excedas 1 materia práctica por periodo/semestre/módulo.
+- Cuando el periodo requiera una práctica o laboratorio, agrégala como materia adicional y aparte de las materias regulares (teóricas y, en el último periodo, investigación "research"). Las prácticas isPractice:true no restan cupo al rango regular de materias de la estructura.
 - La práctica debe entrenar criterio técnico, diagnóstico, protocolos, observación, medición, registro o análisis real disponible en pantalla o mediante trabajo académico verificable. No inventes laboratorios físicos imposibles ni juegos de fantasía.
 - En disciplinas presenciales como teatro, cine, idiomas o oficios, usa dirección, análisis de escena, comprensión, transcripción, registro, diagnóstico o revisión técnica; no simules acciones físicas imposibles ni fingas que el estudiante realiza presencialmente una actividad.
 - En los últimos periodos de carreras, maestrías o doctorados, orienta la práctica hacia investigación aplicada, proyecto integrador, protocolo de cierre o validación profesional pertinente.
@@ -45285,6 +45323,7 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             if (maxCoursesPerPeriod) {
                 const courseCountsByPeriod = new Map();
                 courses.forEach(course => {
+                    if (course.isPractice) return;
                     courseCountsByPeriod.set(
                         course.period,
                         (courseCountsByPeriod.get(course.period) || 0) + 1
