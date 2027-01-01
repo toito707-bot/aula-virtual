@@ -20245,10 +20245,16 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                         percentages.push(percentage);
                     }
                 });
-                return percentages.length ? Math.max(...percentages) : null;
-            }).filter(percentage => percentage !== null);
-            if (!practicePercentages.length) return 0;
-            return practicePercentages.reduce((sum, percentage) => sum + percentage, 0) / practicePercentages.length;
+                return percentages.length ? Math.max(...percentages) : 0;
+            });
+            return practicePercentages.length
+                ? practicePercentages.reduce((sum, percentage) => sum + percentage, 0) / practicePercentages.length
+                : 0;
+        }
+
+        function isGeneralExamMilestone(milestone) {
+            return milestone?.kind === 'Final'
+                || /(?:examen\s+(?:general|final|extraordinario)|\bextraordinario\b)/i.test(milestone?.title || '');
         }
 
         function getEffectiveMilestoneScore(course, evaluation) {
@@ -20256,6 +20262,8 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const score = Number(evaluation.score);
             if (!Number.isFinite(score)) return null;
             if (course?.isPractice === true) {
+                const milestone = getCourseEvaluationPlan(course).find(item => item.id === evaluation.milestoneId);
+                if (isGeneralExamMilestone(milestone)) return Math.min(10, score);
                 const practiceAverage = getMilestonePracticeAverage(course, evaluation.milestoneId);
                 return Math.min(10, score * 0.50 + (Number(practiceAverage || 0) / 100) * 10 * 0.50);
             }
@@ -20265,6 +20273,16 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         function getMilestoneScoreBreakdown(course, evaluation) {
             const score = getEffectiveMilestoneScore(course, evaluation);
             if (course?.isPractice === true) {
+                const milestone = getCourseEvaluationPlan(course).find(item => item.id === evaluation?.milestoneId);
+                if (isGeneralExamMilestone(milestone)) {
+                    return {
+                        score,
+                        bonus: 0,
+                        practiceAverage: null,
+                        label: '100% nota del examen',
+                        isPractice: false
+                    };
+                }
                 const practiceAverage = getMilestonePracticeAverage(course, evaluation?.milestoneId);
                 return {
                     score,
@@ -22232,7 +22250,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const description = document.createElement('div');
             description.textContent = `Cubre ${includedUnits.map(unit => `Unidad ${unit.code || unit.name}`).join(' y ') || 'unidades sin asignar'} · ${relatedLessons.length} clases`;
             content.appendChild(description);
-            if (course?.isPractice === true) {
+            if (course?.isPractice === true && !isGeneralExamMilestone(milestone)) {
                 const practiceAverage = getMilestonePracticeAverage(course, milestone.id);
                 if (practiceAverage !== null) {
                     const practiceSummary = document.createElement('small');
@@ -22564,6 +22582,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     const evaluation = evaluationFor(item);
                     if (!evaluation || evaluation.score === null) return '';
                     const { score, practiceAverage } = getMilestoneScoreBreakdown(course, evaluation);
+                    if (isGeneralExamMilestone(item)) {
+                        return `${item.title}: Nota del examen ${evaluation.score.toFixed(1)} · 100% = ${score.toFixed(2)} / 10`;
+                    }
                     return `${item.title}: Examen ${evaluation.score.toFixed(1)} · 50% promedio práctico ${practiceAverage.toFixed(1)}% = ${score.toFixed(2)}`;
                 }).filter(Boolean);
             } else {
@@ -22614,7 +22635,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 ? '📊 Examen Final disponible'
                 : `📊 Llegó el momento: ${milestone.title}`;
             access.appendChild(title);
-            if (course?.isPractice === true) {
+            if (course?.isPractice === true && !isGeneralExamMilestone(milestone)) {
                 const practiceAverage = getMilestonePracticeAverage(course, milestone.id);
                 if (practiceAverage !== null) {
                     const practiceNotice = document.createElement('p');
