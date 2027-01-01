@@ -3113,8 +3113,8 @@
                 width: min(600px, 92vw) !important;
                 max-width: 92vw;
                 height: fit-content;
-                max-height: 220px;
-                overflow-y: hidden;
+                max-height: min(46vh, 380px);
+                overflow-y: auto;
                 overflow-x: hidden;
                 box-sizing: border-box;
                 padding: 8px 10px 10px !important;
@@ -3149,8 +3149,8 @@
                 bottom: 8px;
                 width: calc(100vw - 16px);
                 max-width: calc(100vw - 16px);
-                max-height: 240px;
-                overflow-y: hidden;
+                max-height: min(50vh, 400px);
+                overflow-y: auto;
                 overflow-x: hidden;
                 box-sizing: border-box;
                 border-radius: 14px;
@@ -34186,7 +34186,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 .replace(/\\\(/g, '$')
                 .replace(/\\\)/g, '$')
                 .replace(/\\\[/g, '$$')
-                .replace(/\\\]/g, '$$');
+                .replace(/\\\]/g, '$$')
+                .replace(/\t(?:ext|imes)/g, match => '\\' + match.slice(1));
             normalized = normalized.replace(/(\$\$[\s\S]+?\$\$|\$[^$]+?\$)/g, math =>
                 math.replace(/\\\^/g, '^').replace(/\\\|/g, '\\Vert'));
             return restoreMonetaryAmounts(normalized);
@@ -37360,7 +37361,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             const panel = document.createElement('div');
             panel.className = 'practice-challenge-panel';
-            panel.style.cssText = 'height:fit-content; max-height:220px; overflow:hidden; border-radius:14px;';
+            panel.style.cssText = 'height:fit-content; overflow-x:hidden; border-radius:14px;';
 
             const imageResources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
                 .filter(resource => resource.type === 'image');
@@ -37540,12 +37541,16 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const warningCount = result.decisions.filter(decision => (decision.status || '') === 'warning').length;
                     const errorCount = result.decisions.filter(decision => (decision.status || '') === 'error').length;
                     const summary = document.createElement('p');
-                    summary.textContent = `Resumen de desviaciones: ${warningCount} con riesgo/costo (warning) y ${errorCount} con error (error).`;
+                    summary.innerHTML = normalizeExternalMathMarkup(escapeHtml(`Resumen de desviaciones: ${warningCount} con riesgo/costo (warning) y ${errorCount} con error (error).`.replace(/\s*\(panel\s*[1-4]\)/gi, '')));
+                    renderMathSmart(summary);
                     report.appendChild(summary);
                 }
                 (Array.isArray(result.decisions) ? result.decisions : []).forEach(decision => {
                     const row = document.createElement('p');
-                    row.textContent = `Paso ${decision.step}: elegiste ${decision.letter}) ${resolveStudentName(decision.text)} · ${decision.level} · ${decision.points} puntos. ${decision.consequence ? `Consecuencia: ${resolveStudentName(decision.consequence)} ` : ''}${resolveStudentName(decision.feedback || '')}`;
+                    const rowText = `Paso ${decision.step}: elegiste ${decision.letter}) ${resolveStudentName(decision.text)} · ${decision.level} · ${decision.points} puntos. ${decision.consequence ? `Consecuencia: ${resolveStudentName(decision.consequence)} ` : ''}${resolveStudentName(decision.feedback || '')}`
+                        .replace(/\s*\(panel\s*[1-4]\)/gi, '');
+                    row.innerHTML = normalizeExternalMathMarkup(escapeHtml(rowText));
+                    renderMathSmart(row);
                     report.appendChild(row);
                 });
                 panel.appendChild(report);
@@ -37588,9 +37593,11 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 const introText = currentIndex > 0 && step.introByPrevStatus && previousStatus
                     ? (step.introByPrevStatus[previousStatus] || '')
                     : '';
-                question.textContent = introText
+                const questionText = (introText
                     ? `${resolveStudentName(introText)}\n\n${resolveStudentName(step.question)}`
-                    : resolveStudentName(step.question);
+                    : resolveStudentName(step.question)).replace(/\s*\(panel\s*[1-4]\)/gi, '');
+                question.innerHTML = normalizeExternalMathMarkup(escapeHtml(questionText));
+                renderMathSmart(question);
                 card.append(counter, question);
                 updatePracticeGridImage(step.panel);
                 step.options.forEach(option => {
@@ -37598,7 +37605,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     button.type = 'button';
                     button.className = 'btn';
                     button.style.cssText = 'width:100%; max-width:100%; box-sizing:border-box; overflow-x:hidden; overflow-wrap:anywhere; white-space:normal; text-align:left; min-height:32px; padding:5px 7px; font-size:.70rem; line-height:1.18; background:rgba(248,250,252,.96); color:#0f172a;';
-                    button.textContent = `${option.letter}) ${resolveStudentName(option.text)}`;
+                    const optionText = `${option.letter}) ${resolveStudentName(option.text)}`
+                        .replace(/\s*\(panel\s*[1-4]\)/gi, '');
+                    button.innerHTML = normalizeExternalMathMarkup(escapeHtml(optionText));
+                    renderMathSmart(button);
                     button.addEventListener('click', () => {
                         updatePracticeGridImage(option.panel || step.panel);
                         decisions.push({
@@ -37615,7 +37625,10 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                         if (option.consequence) {
                             const consequence = document.createElement('p');
                             consequence.style.cssText = 'margin:4px 0 0; color:#bae6fd; font-weight:700;';
-                            consequence.textContent = `Consecuencia inmediata: ${resolveStudentName(option.consequence)}`;
+                            const consequenceText = `Consecuencia inmediata: ${resolveStudentName(option.consequence)}`
+                                .replace(/\s*\(panel\s*[1-4]\)/gi, '');
+                            consequence.innerHTML = normalizeExternalMathMarkup(escapeHtml(consequenceText));
+                            renderMathSmart(consequence);
                             card.appendChild(consequence);
                         }
                         currentIndex++;
@@ -48306,7 +48319,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     const fieldSequenceInstruction = normalizeCourseModality(course.modality) === 'practica_campo'
                         ? 'Recorre preparación y equipo, reconocimiento del sitio, ejecución y toma de datos, imprevistos en campo y cierre o resguardo.'
                         : 'Recorre preparación, ejecución, observación, interpretación y cierre.';
-                    const chainPrompt = `FASE 2 — PRÁCTICA CON REACCION EN CADENA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\n                    Genera 8 a 10 pasos. Genera preferentemente 9 o 10 pasos cuando haya varios objetos, muestras, riesgos o detalles que inspeccionar en la misma escena; evita quedarse siempre en el mínimo de 8. ${fieldSequenceInstruction} Diseña una decisión por paso: las 3 opciones A, B y C deben parecer razonables, una óptima, una aceptable con riesgo o costo y una desviación o error. Cada opción debe incluir consequence con una consecuencia inmediata que narre qué ocurrió físicamente o en el protocolo al elegirla. Usa status exactamente como "ok", "warning" o "error" para cada opción (correspondencia: óptima=ok, aceptable con riesgo/costo=warning, desviación/error=error). También conserva compatibility con legacy fields level y points si el modelo los usa. A partir del paso 2 incluye opcionalmente introByPrevStatus como objeto {"ok":"...","warning":"...","error":"..."} para adaptar el planteamiento según el estado anterior sin bloquear ni reiniciar el avance.\nCUADRÍCULA VISUAL OPCIONAL: Si el material está diseñado como una imagen panorámica 16:9 con cuadrícula 2×2, agrega en la raíz "imageLayout":"grid2x2". Cada paso puede incluir opcionalmente "panel":1, 2, 3 o 4. Opcionalmente, cada opción puede incluir "panel":1, 2, 3 o 4 cuando esa decisión provoca un salto visual inmediato. No es obligatorio cambiar de panel en cada paso: permite permanecer en el mismo panel durante 2–3 pasos y cambia únicamente cuando la acción transforme realmente la escena.\nQUÉ SÍ DEBE DEVOLVER: únicamente [PRACTICA_JSON]...[/PRACTICA_JSON] con {"steps":[...]}. Para una cuadrícula opcional, la raíz puede ser {"imageLayout":"grid2x2","steps":[...]}; sin cuadrícula usa {"steps":[...]}. Cada paso tiene step, question, options (A/B/C) y, a partir del paso 2, opcional introByPrevStatus; puede incluir panel 1–4. Cada option tiene letter, text, status (ok/warning/error), consequence (texto inmediato), feedback opcional y, para compatibilidad, level y points pueden incluirse; puede incluir panel 1–4. Para el JSON nuevo usa exactamente 3 opciones; no uses un cuestionario obvio ni opciones absurdas. REGLA ESTRICTA DE JSON: Dentro de cualquier valor de texto (question, text, consequence, feedback, introByPrevStatus), está PROHIBIDO usar comillas dobles " sin escapar; si necesitas citar una frase o palabra, usa comillas simples '...' o comillas latinas «...». Si incluyes fórmulas en LaTeX dentro del JSON, duplica siempre las diagonales invertidas (\\\\frac, \\\\text, etc.) para no romper la sintaxis. Verifica que todas las comas, llaves y corchetes cierren correctamente antes de devolver el bloque. Antes de cerrar verifica JSON.parse válido y sin texto fuera del bloque.`;
+                    const chainPrompt = `FASE 2 — PRÁCTICA CON REACCION EN CADENA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\n                    Genera 8 a 10 pasos. Genera preferentemente 9 o 10 pasos cuando haya varios objetos, muestras, riesgos o detalles que inspeccionar en la misma escena; evita quedarse siempre en el mínimo de 8. ${fieldSequenceInstruction} Diseña una decisión por paso: las 3 opciones A, B y C deben parecer razonables, una óptima, una aceptable con riesgo o costo y una desviación o error. Cada opción debe incluir consequence con una consecuencia inmediata que narre qué ocurrió físicamente o en el protocolo al elegirla. Usa status exactamente como "ok", "warning" o "error" para cada opción (correspondencia: óptima=ok, aceptable con riesgo/costo=warning, desviación/error=error). También conserva compatibility con legacy fields level y points si el modelo los usa. A partir del paso 2 incluye opcionalmente introByPrevStatus como objeto {"ok":"...","warning":"...","error":"..."} para adaptar el planteamiento según el estado anterior sin bloquear ni reiniciar el avance.\nCUADRÍCULA VISUAL OPCIONAL: Si el material está diseñado como una imagen panorámica 16:9 con cuadrícula 2×2, agrega en la raíz "imageLayout":"grid2x2". Cada paso puede incluir opcionalmente "panel":1, 2, 3 o 4. Opcionalmente, cada opción puede incluir "panel":1, 2, 3 o 4 cuando esa decisión provoca un salto visual inmediato. No es obligatorio cambiar de panel en cada paso: permite permanecer en el mismo panel durante 2–3 pasos y cambia únicamente cuando la acción transforme realmente la escena.\nQUÉ SÍ DEBE DEVOLVER: únicamente [PRACTICA_JSON]...[/PRACTICA_JSON] con {"steps":[...]}. Para una cuadrícula opcional, la raíz puede ser {"imageLayout":"grid2x2","steps":[...]}; sin cuadrícula usa {"steps":[...]}. Cada paso tiene step, question, options (A/B/C) y, a partir del paso 2, opcional introByPrevStatus; puede incluir panel 1–4. Cada option tiene letter, text, status (ok/warning/error), consequence (texto inmediato), feedback opcional y, para compatibilidad, level y points pueden incluirse; puede incluir panel 1–4. Para el JSON nuevo usa exactamente 3 opciones; no uses un cuestionario obvio ni opciones absurdas. PROHIBIDO escribir "(panel 1)", "(panel 2)", "(panel 3)" o "(panel 4)" dentro de question, text o consequence. REGLA ESTRICTA DE JSON: Dentro de cualquier valor de texto (question, text, consequence, feedback, introByPrevStatus), está PROHIBIDO usar comillas dobles " sin escapar; si necesitas citar una frase o palabra, usa comillas simples '...' o comillas latinas «...». Si incluyes fórmulas en LaTeX dentro del JSON, duplica siempre las diagonales invertidas (\\\\frac, \\\\text, etc.) para no romper la sintaxis. Verifica que todas las comas, llaves y corchetes cierren correctamente antes de devolver el bloque. Antes de cerrar verifica JSON.parse válido y sin texto fuera del bloque.`;
                     return chainPrompt.replace(
                         'QUÉ SÍ DEBE DEVOLVER:',
                         'COHERENCIA DEL PANEL: Nunca cambies de panel en una opción ni en un paso si el siguiente paso todavía va a preguntar por un objeto, muestra, riesgo o detalle que solo aparece en el panel anterior. Quédate en el mismo panel durante todos los pasos que inspeccionen esa escena; salta al siguiente panel únicamente cuando la pregunta nueva corresponda a elementos realmente visibles en ese nuevo panel.\nQUÉ SÍ DEBE DEVOLVER:'
