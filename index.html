@@ -47262,12 +47262,22 @@ EXPLICACIONES:
             const phase1Prompt = buildStrictPhasePrompt(1);
             const phase2Prompt = buildStrictPhasePrompt(2);
             const phase3Prompt = buildStrictPhasePrompt(3);
-            const phase1Start = phase1Prompt.indexOf('\n', phase1Prompt.indexOf('FASE 1 — CLASE MAGISTRAL')) + 1;
-            const phase1End = phase1Prompt.indexOf('Estructura la clase en bloques didácticos:');
+            const isPractice = getActiveCourse()?.isPractice === true;
+            const phase1Heading = isPractice
+                ? 'FASE 1 — PROTOCOLO BREVE DE PRÁCTICA'
+                : 'FASE 1 — CLASE MAGISTRAL';
+            const phase1Start = phase1Prompt.indexOf('\n', phase1Prompt.indexOf(phase1Heading)) + 1;
+            const phase1End = isPractice
+                ? phase1Prompt.indexOf('PRACTICA INTEGRADORA REAL:')
+                : phase1Prompt.indexOf('Estructura la clase en bloques didácticos:');
             const phase2Marker = getActiveCourse()?.courseMode === 'research'
                 ? 'No generes un quiz de opción múltiple'
-                : 'IDEAS CLAVE ENSEÑADAS EN LA FASE 1:';
-            const phase3Marker = 'IDEAS CLAVE DE LA FASE 1:';
+                : isPractice
+                    ? 'IDEAS DE LA FASE 1:'
+                    : 'IDEAS CLAVE ENSEÑADAS EN LA FASE 1:';
+            const phase3Marker = isPractice
+                ? 'SÍNTESIS DE LA FASE 1:'
+                : 'IDEAS CLAVE DE LA FASE 1:';
             const phase2Start = phase2Prompt.indexOf(phase2Marker);
             const phase3Start = phase3Prompt.indexOf(phase3Marker);
             if (phase1Start <= 0 || phase1End <= phase1Start || phase2Start < 0 || phase3Start < 0) {
@@ -47281,6 +47291,11 @@ EXPLICACIONES:
                     /^IDEAS METODOLÓGICAS ENSEÑADAS EN LA FASE 1:[\s\S]*?(?=\nAjusta el alcance)/,
                     'IDEAS METODOLÓGICAS: usa únicamente lo desarrollado en el bloque delimitado de Fase 1.'
                 );
+            } else if (isPractice) {
+                phase2Instructions = phase2Instructions.replace(
+                    /^IDEAS DE LA FASE 1:[\s\S]*?(?=\nGenera entre 8 y 10)/,
+                    'IDEAS DE LA FASE 1: usa únicamente el bloque de Fase 1 generado arriba.'
+                );
             } else {
                 phase2Instructions = phase2Instructions.replace(
                     /^IDEAS CLAVE ENSEÑADAS EN LA FASE 1:[\s\S]*?(?=\n\nPREGUNTAS Y DUDAS)/,
@@ -47288,7 +47303,13 @@ EXPLICACIONES:
                 );
             }
             let phase3Instructions = phase3Prompt.slice(phase3Start).trim();
-            phase3Instructions = phase3Instructions
+            if (isPractice) {
+                phase3Instructions = phase3Instructions.replace(
+                    /^SÍNTESIS DE LA FASE 1:[\s\S]*?(?=\nRedacta únicamente)/,
+                    'SÍNTESIS DE LA FASE 1: integra únicamente el bloque de Fase 1 generado arriba.'
+                );
+            } else {
+                phase3Instructions = phase3Instructions
                 .replace(
                     /^IDEAS CLAVE DE LA FASE 1:[\s\S]*?(?=\nSÍNTESIS DE LA FASE 2:)/,
                     'IDEAS CLAVE DE LA FASE 1: resume únicamente el bloque de Fase 1 generado arriba.'
@@ -47297,6 +47318,7 @@ EXPLICACIONES:
                     /^SÍNTESIS DE LA FASE 2:[\s\S]*?(?=\nDUDAS DE ESTA SESIÓN:)/m,
                     'SÍNTESIS DE LA FASE 2: integra el bloque de Fase 2 generado arriba.'
                 );
+            }
             const practiceImagePromptReminder = getActiveCourse()?.isPractice === true
                 ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o especies que evaluarán las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.'
                 : '';
