@@ -35696,7 +35696,27 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 updatePlayButtons();
                 updateProgressUI();
                 if (phase === 1) {
-                    document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
+                    const course = getActiveCourse();
+                    if (course?.courseMode === 'research') {
+                        document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Guía metodológica completada';
+                    } else if (course?.isPractice === true) {
+                        const modality = normalizeCourseModality(course.modality);
+                        if (modality === 'laboratorio') {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al área de laboratorio para aplicar lo aprendido';
+                            showContextualNextAction('🧪 Ir al laboratorio (Fase 2) ➔', 'phase2');
+                            speakWithTeacher('Fin de Fase 1. Ahora vamos al área de laboratorio para aplicar lo aprendido en la Fase 2.', { pointToBoard: false });
+                        } else if (modality === 'taller') {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al taller para aplicar lo aprendido';
+                            showContextualNextAction('🔧 Ir al taller (Fase 2) ➔', 'phase2');
+                            speakWithTeacher('Fin de Fase 1. Ahora vamos al taller para aplicar lo aprendido en la Fase 2.', { pointToBoard: false });
+                        } else if (modality === 'practica_campo') {
+                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos a la práctica de campo para aplicar lo aprendido';
+                            showContextualNextAction('🌿 Ir a campo (Fase 2) ➔', 'phase2');
+                            speakWithTeacher('Fin de Fase 1. Ahora vamos a la práctica de campo para aplicar lo aprendido en la Fase 2.', { pointToBoard: false });
+                        }
+                    } else {
+                        document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
+                    }
                 } else {
                     document.getElementById('teacher-state-bar').textContent = '📝 ¡Hora del reto! Responde el cuestionario para revisar cómo vas.';
                     if (phase === 2 && getActiveCourse()?.courseMode !== 'research' && parsePhase2Challenge(les).length) {
@@ -49165,19 +49185,22 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                 if (lessonPhase === 1) {
                     clearBoardListeningPanel();
                     const course = getActiveCourse();
-                    if (course?.isPractice === true) {
-                        if (course.modality === 'laboratorio' || course.modality === 'lab_experimental') {
+                    if (course?.courseMode === 'research') {
+                        document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Guía metodológica completada';
+                    } else if (course?.isPractice === true) {
+                        const modality = normalizeCourseModality(course.modality);
+                        if (modality === 'laboratorio') {
                             document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al área de laboratorio para aplicar lo aprendido';
                             showContextualNextAction('🧪 Ir al laboratorio (Fase 2) ➔', 'phase2');
-                        } else if (course.modality === 'taller' || course.modality === 'taller_ejecucion') {
+                            speakWithTeacher('Fin de Fase 1. Ahora vamos al área de laboratorio para aplicar lo aprendido en la Fase 2.', { pointToBoard: false });
+                        } else if (modality === 'taller') {
                             document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al taller para aplicar lo aprendido';
                             showContextualNextAction('🔧 Ir al taller (Fase 2) ➔', 'phase2');
-                        } else if (course.modality === 'practica_campo') {
+                            speakWithTeacher('Fin de Fase 1. Ahora vamos al taller para aplicar lo aprendido en la Fase 2.', { pointToBoard: false });
+                        } else if (modality === 'practica_campo') {
                             document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos a la práctica de campo para aplicar lo aprendido';
                             showContextualNextAction('🌿 Ir a campo (Fase 2) ➔', 'phase2');
-                        } else {
-                            document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos a la práctica para aplicar lo aprendido';
-                            showContextualNextAction('⚡ Ir a Fase 2: Práctica ➔', 'phase2');
+                            speakWithTeacher('Fin de Fase 1. Ahora vamos a la práctica de campo para aplicar lo aprendido en la Fase 2.', { pointToBoard: false });
                         }
                     } else {
                         document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Puedes pasar a Fase 2 o levantar la mano';
