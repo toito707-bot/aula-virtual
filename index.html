@@ -2870,6 +2870,31 @@
             overflow-y: auto;
         }
 
+        body.practice-runner-open::before {
+            display: none;
+        }
+
+        body.practice-runner-open.phase2-quiz-modal-open .grade-drawer {
+            inset: 0;
+            transform: none;
+            width: 100vw;
+            height: 100dvh;
+            max-height: none;
+            border: 0;
+            border-radius: 0;
+            background: #0b1620;
+            box-shadow: none;
+            overflow: hidden;
+        }
+
+        body.practice-runner-open.phase2-quiz-modal-open .grade-drawer .aux-body,
+        body.practice-runner-open.phase2-quiz-modal-open #phase2-interactive-challenge {
+            width: 100%;
+            height: 100%;
+            max-height: none;
+            overflow: hidden;
+        }
+
         body.practice-runner-open .board-teacher-lane {
             flex-basis: 96px;
         }
@@ -2882,11 +2907,44 @@
         .practice-challenge-fullscreen {
             position: relative;
             z-index: 1001;
+            width: 100vw;
+            height: 100dvh;
+            min-height: 0;
+            border-radius: 0;
+            overflow: hidden;
+            background: #0b1620;
+        }
+
+        .practice-scenario-image {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            display: block;
+            width: 100vw;
+            height: 100dvh;
+            max-width: none;
+            max-height: none;
+            object-fit: contain;
+            background: #0b1620;
         }
 
         .practice-scenario-close {
             position: fixed;
             top: 12px;
+            right: 12px;
+            z-index: 1004;
+            min-height: 34px;
+            border: 1px solid rgba(94, 234, 212, 0.72);
+            border-radius: 999px;
+            background: rgba(13, 34, 41, 0.92);
+            color: #f8fafc;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+        }
+
+        .practice-scenario-edit {
+            position: fixed;
+            top: 54px;
             right: 12px;
             z-index: 1004;
             min-height: 34px;
@@ -2942,9 +3000,10 @@
         }
 
         .practice-challenge-panel.practice-panel-minimized {
-            height: 38px !important;
-            min-height: 38px !important;
-            max-height: 38px !important;
+            width: 360px !important;
+            height: 52px !important;
+            min-height: 52px !important;
+            max-height: 52px !important;
             overflow: hidden !important;
         }
 
@@ -2993,6 +3052,11 @@
                 right: 8px;
             }
 
+            .practice-scenario-edit {
+                top: 50px;
+                right: 8px;
+            }
+
             .practice-challenge-panel {
                 position: fixed !important;
                 left: 8px;
@@ -3004,6 +3068,12 @@
                 overflow-y: auto;
                 border-radius: 14px;
                 padding: 12px !important;
+            }
+
+            .practice-challenge-panel.practice-panel-minimized {
+                width: auto !important;
+                height: 52px !important;
+                max-height: 52px !important;
             }
 
             .practice-panel-header {
@@ -36531,7 +36601,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
         async function savePracticeScenarioImage(file, lesson) {
             if (!file || !lesson) return false;
-            const blob = await compressVisualImage(file);
+            const blob = await compressVisualImage(file, 1600, 0.82);
             const mediaId = createUniqueId('class_media');
             const createdAt = Date.now();
             await classMediaRequest('readwrite', store => store.put({
@@ -36581,6 +36651,14 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         async function pastePracticeScenarioFile(file, lesson) {
             if (!file || !lesson) return;
             try {
+                const existingPracticeResource = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
+                    .find(resource => resource && resource.type === 'image'
+                        && (resource.sourceMode === 'practice_scenario'
+                            || resource.id === lesson.practiceImageResourceId));
+                if (existingPracticeResource
+                    && !confirm('Ya existe una imagen del escenario. ¿Quieres reemplazarla por esta nueva imagen?')) {
+                    return;
+                }
                 await savePracticeScenarioImage(file, lesson);
                 renderPhase2InteractiveChallenge(lesson);
             } catch (error) {
@@ -36604,6 +36682,18 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
         function renderPracticeChallengeSequence(lesson) {
             const root = document.getElementById('phase2-interactive-challenge');
             root.replaceChildren();
+            if (!document.documentElement.dataset.practicePasteBound) {
+                document.documentElement.dataset.practicePasteBound = 'true';
+                document.addEventListener('paste', event => {
+                    if (!document.body.classList.contains('practice-runner-open')) return;
+                    const item = Array.from(event.clipboardData?.items || [])
+                        .find(candidate => candidate.kind === 'file' && candidate.type.startsWith('image/'));
+                    if (!item) return;
+                    event.preventDefault();
+                    const activeLesson = getActiveLesson();
+                    if (activeLesson) pastePracticeScenarioFile(item.getAsFile(), activeLesson);
+                }, true);
+            }
             let steps;
             try {
                 steps = extractPracticeJson(lesson.phase2);
@@ -36712,13 +36802,6 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 toolbar.append(copyPrompt, uploadButton, fileInput, pasteHint);
                 panel.appendChild(toolbar);
             }
-            container.addEventListener('paste', event => {
-                const item = Array.from(event.clipboardData?.items || [])
-                    .find(candidate => candidate.kind === 'file' && candidate.type.startsWith('image/'));
-                if (!item) return;
-                event.preventDefault();
-                pastePracticeScenarioFile(item.getAsFile(), lesson);
-            });
             container.tabIndex = 0;
 
             if (practiceResource) {
@@ -36727,10 +36810,25 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const sceneImage = document.createElement('img');
                     sceneImage.alt = 'Escenario de la práctica';
                     sceneImage.src = src;
-                    sceneImage.style.cssText = 'position:fixed; inset:0; z-index:1001; display:block; width:100vw; height:100vh; max-height:none; object-fit:contain; background:#0b1620;';
+                    sceneImage.className = 'practice-scenario-image';
                     sceneImage.title = 'Escenario completo de la práctica';
                     container.insertBefore(sceneImage, panel);
                 });
+
+                const editInput = document.createElement('input');
+                editInput.type = 'file';
+                editInput.accept = 'image/*';
+                editInput.style.display = 'none';
+                editInput.addEventListener('change', () =>
+                    pastePracticeScenarioFile(editInput.files?.[0], lesson)
+                );
+
+                const editButton = document.createElement('button');
+                editButton.type = 'button';
+                editButton.className = 'btn practice-scenario-edit';
+                editButton.textContent = '✎ Editar imagen';
+                editButton.addEventListener('click', () => editInput.click());
+                container.append(editInput, editButton);
 
                 const closeButton = document.createElement('button');
                 closeButton.type = 'button';
@@ -40255,13 +40353,13 @@ Reglas estrictas:
             return exercises;
         }
 
-        async function compressVisualImage(file) {
+        async function compressVisualImage(file, maxDimension = 960, quality = 0.70) {
             const objectUrl = URL.createObjectURL(file);
             try {
                 const image = new Image();
                 image.src = objectUrl;
                 await image.decode();
-                const scale = Math.min(1, 960 / Math.max(image.width, image.height));
+                const scale = Math.min(1, maxDimension / Math.max(image.width, image.height));
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.max(1, Math.round(image.width * scale));
                 canvas.height = Math.max(1, Math.round(image.height * scale));
@@ -40272,7 +40370,7 @@ Reglas estrictas:
                 return await new Promise((resolve, reject) => canvas.toBlob(
                     blob => blob ? resolve(blob) : reject(new Error('No se pudo comprimir la imagen.')),
                     outputType,
-                    0.70
+                    quality
                 ));
             } finally {
                 URL.revokeObjectURL(objectUrl);
