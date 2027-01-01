@@ -31760,8 +31760,8 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             const advBtn = document.getElementById('btn-advance-phase');
             const course = getActiveCourse();
             if (course?.isPractice === true && phase === 1) {
-                if (course.modality === 'lab_experimental') advBtn.textContent = '🧪 Ir al laboratorio (Fase 2) ➔';
-                else if (course.modality === 'taller') advBtn.textContent = '🔧 Ir al taller (Fase 2) ➔';
+                if (course.modality === 'laboratorio' || course.modality === 'lab_experimental') advBtn.textContent = '🧪 Ir al laboratorio (Fase 2) ➔';
+                else if (course.modality === 'taller' || course.modality === 'taller_ejecucion') advBtn.textContent = '🔧 Ir al taller (Fase 2) ➔';
                 else if (course.modality === 'practica_campo') advBtn.textContent = '🌿 Ir a campo (Fase 2) ➔';
                 else advBtn.textContent = 'Ir a Fase 2 (Práctica) ➔';
             } else if (phase === 1) advBtn.textContent = 'Ir a Fase 2 (Reto) ➔';
@@ -49166,10 +49166,10 @@ ${lesson.phase1 || '(sin explicación guardada)'}`;
                     clearBoardListeningPanel();
                     const course = getActiveCourse();
                     if (course?.isPractice === true) {
-                        if (course.modality === 'lab_experimental') {
+                        if (course.modality === 'laboratorio' || course.modality === 'lab_experimental') {
                             document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al área de laboratorio para aplicar lo aprendido';
                             showContextualNextAction('🧪 Ir al laboratorio (Fase 2) ➔', 'phase2');
-                        } else if (course.modality === 'taller') {
+                        } else if (course.modality === 'taller' || course.modality === 'taller_ejecucion') {
                             document.getElementById('teacher-state-bar').textContent = '✅ Fin de Fase 1 — Vamos al taller para aplicar lo aprendido';
                             showContextualNextAction('🔧 Ir al taller (Fase 2) ➔', 'phase2');
                         } else if (course.modality === 'practica_campo') {
