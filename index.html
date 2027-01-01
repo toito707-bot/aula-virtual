@@ -46568,9 +46568,11 @@ Objetivo general: ${plan.goalTopic || 'no indicado'}
 ${planContext}
 Materias y temario real del periodo:
 ${subjectDetails}
-Agrupación obligatoria de materias teóricas: organiza las sesiones consecutivas de una misma materia teórica en bloques, sin intercalar una clase de cada materia en cada turno. Dentro de cada bloque, conserva el orden numérico ascendente de las clases reales (por ejemplo, 19, 20, 21 de una materia antes de continuar con 19, 20, 21 de otra). Completa un bloque por materia antes de pasar a la siguiente.
-Espaciado obligatorio de materias prácticas: distribuye uniformemente las prácticas de laboratorio (isPractice: true) entre los días hábiles disponibles. Una materia práctica nunca debe concentrarse toda en una sola semana ni colocarse en días consecutivos. Programa 1 práctica por día si caben en los días hábiles; si el total excede los días disponibles, usa como máximo 2 prácticas por día. Mantén siempre el orden secuencial de las clases y prioriza colocarlas después de las clases teóricas relacionadas.
-Decide cómo distribuir las clases por día y semana considerando el objetivo, los prerrequisitos, la progresión, la dificultad de los temas y el contexto del estudiante. Para materias teóricas, agrupa por materia y evita alternar clase tras clase entre materias; no concentres jornadas innecesariamente ni rompas prerrequisitos ni el orden del temario. No repartas mecánicamente una clase por hora ni intentes llenar toda la ventana; prioriza bloques de clases consecutivas y permite pausas razonables según las preferencias y la carga. Evita pausas de exactamente 20 minutos. No programes fuera de los días/rango generales ni de las excepciones indicadas.
+DISTRIBUCIÓN REALISTA OBLIGATORIA: No completes primero todas las clases de una materia y luego pases a las demás. Distribuye todas las materias juntas según el objetivo del plan, el tema de cada clase, su dificultad, su progresión y la relación entre materias. Conserva siempre el orden de las clases reales dentro de cada materia: clase 1, 2, 3... hasta la última, sin omitir, repetir ni invertir ese orden entre semanas y días. Considera los prerrequisitos y coloca primero los temas más adecuados para sentar una base antes de los temas más avanzados.
+USO PROGRESIVO DE LOS DÍAS: Usa los días marcados como disponibles durante todo el plazo. Para una semana, reparte las clases en los siete o los días seleccionados según la carga y el rango horario; si caben varias clases de una misma materia en un día, colócalas juntas y en orden consecutivo. Ejemplo correcto: Cálculo Diferencial clase 1 de 06:00–06:30 y clase 2 de 06:30–07:00, inmediatamente después continuar con otra materia si corresponde. No separes una misma materia en dos fracciones cuando pueda quedar como un bloque contiguo. Evita concentrar demasiadas clases en un solo día y dos semanas deben extender la carga sobre los días disponibles de esas dos semanas, evitando que una materia complete su temario entero en una sola semana.
+COORDINACIÓN ENTRE MATERIAS: Dentro de cada día, ubica primero en el orden el contenido que favorezca el tema posterior de otras materias, alterna materias solo cuando tenga sentido pedagógico y evita combinar temas difíciles o densos entre sí sin pausas razonables. No programes mecánicamente una clase por hora ni llenes toda la ventana; deja espacios razonables según la carga, el ritmo y las preferencias del estudiante.
+Espaciado obligatorio de materias prácticas: distribuye uniformemente las prácticas de laboratorio (isPractice: true) entre los días hábiles disponibles. Una materia práctica nunca debe concentrarse toda en una sola semana ni colocarse en días consecutivos. Programa 1 práctica por día si caben en los días hábiles; si el total excede los días disponibles, usa como máximo 2 prácticas por día. Mantén siempre el orden secuencial de las clases y priorízalas después de las clases teóricas relacionadas.
+PREFERENCIAS Y RESTRICCIONES: Las preferencias/restricciones adicionales tienen prioridad. Respeta exactamente los días seleccionados, el rango horario general, las excepciones de disponibilidad y el ritmo o las pausas indicados. No programes fuera de los días/rango generales ni de las excepciones indicadas. Evita pausas de exactamente 20 minutos entre clases.
 El contexto solo orienta la distribución: incluye todas las materias y todas sus clases reales, cada una exactamente UNA VEZ en todo el periodo de ${weeks} semanas. No omitas, agregues, combines, renombres ni repitas clases. Numera las clases de cada materia progresivamente según el temario y distribúyelas cronológicamente entre las semanas. Usa exactamente los nombres y profesores del programa. No inventes clases, materias, profesores ni aulas.
 En cada materia, el identificador explícito "CLASE NN" es el número exacto que debes devolver en NUMERO_CLASE. No lo derives del formato de lista ni lo reinicies; conserva incluso los números de dos cifras. La unidad y subunidad solo aportan contexto para entender la relación entre temas: no cambies el orden ni inventes jerarquías cuando aparezcan como "sin asignar".
 Devuelve exclusivamente el formato exacto siguiente, sin Markdown ni texto fuera de las etiquetas. Debe haber una fila por clase real, cada una con su semana:
@@ -46992,6 +46994,23 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
                     throw new Error(`${block.subject} debe conservar el orden progresivo de sus clases entre semanas.`);
                 }
                 chronologicalCounts.set(key, expected);
+            }
+            for (const [key, dayBlocks] of blocksByWeekDay) {
+                const [, day] = key.split('|');
+                dayBlocks.sort((a, b) => a.start.localeCompare(b.start));
+                for (let index = 1; index < dayBlocks.length; index += 1) {
+                    const previous = dayBlocks[index - 1];
+                    const current = dayBlocks[index];
+                    if (normalizeCourseOptionText(previous.subject) === normalizeCourseOptionText(current.subject)) {
+                        const gap = toMinutes(current.start) - toMinutes(previous.end);
+                        if (gap !== 0) {
+                            throw new Error(`Las clases consecutivas de ${current.subject} deben quedar juntas y contiguas en ${day}.`);
+                        }
+                        if (current.classNumber !== previous.classNumber + 1) {
+                            throw new Error(`Las clases consecutivas de ${current.subject} deben conservar su orden numérico en ${day}.`);
+                        }
+                    }
+                }
             }
             const orderedBlocks = [...blocks].sort((a, b) =>
                 a.week - b.week ||
