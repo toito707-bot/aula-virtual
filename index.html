@@ -2879,6 +2879,140 @@
             transform-origin: bottom right;
         }
 
+        .practice-challenge-fullscreen {
+            position: relative;
+            z-index: 1001;
+        }
+
+        .practice-scenario-close {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 1004;
+            min-height: 34px;
+            border: 1px solid rgba(94, 234, 212, 0.72);
+            border-radius: 999px;
+            background: rgba(13, 34, 41, 0.92);
+            color: #f8fafc;
+            backdrop-filter: blur(8px);
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34);
+        }
+
+        .practice-challenge-panel {
+            z-index: 1003;
+            background: rgba(13, 34, 41, 0.94) !important;
+            border: 1px solid rgba(20, 184, 166, 0.72) !important;
+            color: #f8fafc !important;
+            box-shadow: 0 16px 42px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(94, 234, 212, 0.08) inset !important;
+            backdrop-filter: blur(8px);
+        }
+
+        .practice-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 38px;
+            margin: -18px -18px 10px;
+            padding: 8px 10px 8px 14px;
+            border-bottom: 1px solid rgba(20, 184, 166, 0.52);
+            border-radius: 13px 13px 0 0;
+            background: linear-gradient(90deg, rgba(20, 184, 166, 0.24), rgba(13, 34, 41, 0.82));
+            color: #ccfbf1;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+        }
+
+        .practice-panel-header:active {
+            cursor: grabbing;
+        }
+
+        .practice-panel-minimize {
+            min-width: 34px;
+            min-height: 30px;
+            padding: 3px 8px;
+            border: 1px solid rgba(94, 234, 212, 0.58);
+            border-radius: 8px;
+            background: rgba(8, 15, 29, 0.68);
+            color: #e6fffb;
+        }
+
+        .practice-challenge-panel.practice-panel-minimized {
+            height: 38px !important;
+            min-height: 38px !important;
+            max-height: 38px !important;
+            overflow: hidden !important;
+        }
+
+        .practice-challenge-panel.practice-panel-minimized > :not(.practice-panel-header) {
+            display: none !important;
+        }
+
+        .practice-challenge-panel.practice-panel-minimized .practice-panel-header {
+            margin: 0;
+            border: 0;
+            border-radius: 13px;
+        }
+
+        .practice-step-card strong {
+            color: #5eead4;
+        }
+
+        .practice-step-card .btn {
+            background: rgba(248, 250, 252, 0.96) !important;
+            color: #0f172a !important;
+            border: 1px solid rgba(94, 234, 212, 0.38) !important;
+            transition: background 160ms ease, border-color 160ms ease, transform 160ms ease;
+        }
+
+        .practice-step-card .btn:hover {
+            background: #ccfbf1 !important;
+            border-color: #14b8a6 !important;
+            transform: translateY(-1px);
+        }
+
+        @media (min-width: 769px) {
+            .practice-challenge-panel {
+                position: fixed !important;
+                top: 16px;
+                right: 16px;
+                width: 360px;
+                max-width: calc(100vw - 32px);
+                max-height: calc(100vh - 32px);
+                overflow-y: auto;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .practice-scenario-close {
+                top: 8px;
+                right: 8px;
+            }
+
+            .practice-challenge-panel {
+                position: fixed !important;
+                left: 8px;
+                right: 8px;
+                bottom: 8px;
+                width: auto;
+                max-width: none;
+                max-height: 46vh;
+                overflow-y: auto;
+                border-radius: 14px;
+                padding: 12px !important;
+            }
+
+            .practice-panel-header {
+                margin: -12px -12px 8px;
+                border-radius: 13px 13px 0 0;
+                cursor: default;
+            }
+        }
+
         .phase2-quiz-sheet {
             display: flex;
             flex-direction: column;
@@ -30458,9 +30592,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
             deleteDriveMediaInBackground(
                 resources.map(resource => resource.driveFileId).filter(Boolean)
             );
-            const mediaIds = [...new Set(resources
-                .map(resource => resource.mediaId || resource.imageId)
-                .filter(Boolean))];
+            const mediaIds = [...new Set((lessons || []).flatMap(lesson => {
+                const lessonResources = Array.isArray(lesson.visualResources) ? lesson.visualResources : [];
+                const ids = lessonResources
+                    .map(resource => resource.mediaId || resource.imageId)
+                    .filter(Boolean);
+                if (lesson.practiceImageResourceId) {
+                    const practiceResource = lessonResources.find(resource =>
+                        resource.id === lesson.practiceImageResourceId
+                    );
+                    const practiceMediaId = practiceResource?.mediaId || practiceResource?.imageId;
+                    if (practiceMediaId) ids.push(practiceMediaId);
+                }
+                return ids;
+            }))];
             void Promise.all(mediaIds.map(mediaId =>
                 classMediaRequest('readwrite', store => store.delete(mediaId))
             )).catch(error => {
@@ -36398,6 +36543,20 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 addedAt: createdAt,
                 createdAt
             }));
+            if (Array.isArray(lesson.visualResources)) {
+                const oldResources = lesson.visualResources.filter(resource =>
+                    resource && resource.sourceMode === 'practice_scenario'
+                );
+                for (const oldResource of oldResources) {
+                    const oldMediaId = oldResource.mediaId || oldResource.imageId;
+                    if (!oldMediaId || oldMediaId === mediaId) continue;
+                    try {
+                        await classMediaRequest('readwrite', store => store.delete(oldMediaId));
+                    } catch (error) {
+                        console.warn('No se pudo limpiar el blob anterior de la escena de práctica:', error);
+                    }
+                }
+            }
             if (!Array.isArray(lesson.visualResources)) lesson.visualResources = [];
             lesson.visualResources = lesson.visualResources.filter(resource =>
                 resource && resource.sourceMode !== 'practice_scenario'
@@ -36462,7 +36621,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
 
             const panel = document.createElement('div');
             panel.className = 'practice-challenge-panel';
-            panel.style.cssText = 'position:relative; width:100%; overflow-y:auto; border:1px solid rgba(226,232,240,.38); border-radius:14px; background:rgba(15,23,42,.94); color:#f8fafc; padding:clamp(12px,2vw,18px); box-shadow:0 18px 45px rgba(0,0,0,.38);';
+            panel.style.cssText = 'width:100%; overflow-y:auto; border-radius:14px; padding:clamp(12px,2vw,18px);';
 
             const imageResources = (Array.isArray(lesson.visualResources) ? lesson.visualResources : [])
                 .filter(resource => resource.type === 'image');
@@ -36471,37 +36630,88 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     ? imageResources.find(resource => resource.id === lesson.practiceImageResourceId)
                     : null);
 
-            const toolbar = document.createElement('div');
-            toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;';
-            const copyPrompt = document.createElement('button');
-            copyPrompt.type = 'button';
-            copyPrompt.className = 'btn';
-            copyPrompt.textContent = '📋 Copiar prompt de imagen';
-            copyPrompt.addEventListener('click', async () => {
-                const prompt = lesson.practiceImagePrompt || extractPracticeImagePrompt(lesson.phase1);
-                if (!prompt) {
-                    alert('Primero genera o pega la Fase 1 que incluya el bloque [PROMPT_IMAGEN_PRACTICA].');
-                    return;
-                }
-                try {
-                    await navigator.clipboard.writeText(prompt);
-                    copyPrompt.textContent = '✅ Prompt copiado';
-                } catch (error) {
-                    window.prompt('Copia el prompt de la imagen:', prompt);
-                }
+            const panelHeader = document.createElement('div');
+            panelHeader.className = 'practice-panel-header';
+            const panelTitle = document.createElement('span');
+            panelTitle.textContent = 'Laboratorio · decisiones de práctica';
+            const minimizeButton = document.createElement('button');
+            minimizeButton.type = 'button';
+            minimizeButton.className = 'practice-panel-minimize';
+            minimizeButton.textContent = '−';
+            minimizeButton.title = 'Minimizar panel';
+            minimizeButton.addEventListener('click', event => {
+                event.stopPropagation();
+                const minimized = panel.classList.toggle('practice-panel-minimized');
+                minimizeButton.textContent = minimized ? '+' : '−';
+                minimizeButton.title = minimized ? 'Expandir panel' : 'Minimizar panel';
             });
-            const fileInput = document.createElement('input');
-            fileInput.type = 'file';
-            fileInput.accept = 'image/*';
-            fileInput.style.display = 'none';
-            const uploadButton = document.createElement('button');
-            uploadButton.type = 'button';
-            uploadButton.className = 'btn';
-            uploadButton.textContent = '🖼 Cargar imagen';
-            uploadButton.addEventListener('click', () => fileInput.click());
-            fileInput.addEventListener('change', () => pastePracticeScenarioFile(fileInput.files?.[0], lesson));
-            toolbar.append(copyPrompt, uploadButton, fileInput);
-            panel.appendChild(toolbar);
+            panelHeader.append(panelTitle, minimizeButton);
+            panel.appendChild(panelHeader);
+
+            let panelDragState = null;
+            panelHeader.addEventListener('pointerdown', event => {
+                if (window.innerWidth <= 768 || event.target === minimizeButton || event.button !== 0) return;
+                const rect = panel.getBoundingClientRect();
+                panelDragState = {
+                    pointerId: event.pointerId,
+                    offsetX: event.clientX - rect.left,
+                    offsetY: event.clientY - rect.top
+                };
+                panel.style.right = 'auto';
+                panel.style.left = `${rect.left}px`;
+                panel.style.top = `${rect.top}px`;
+                panelHeader.setPointerCapture(event.pointerId);
+                event.preventDefault();
+            });
+            panelHeader.addEventListener('pointermove', event => {
+                if (!panelDragState || panelDragState.pointerId !== event.pointerId) return;
+                const maxLeft = Math.max(0, window.innerWidth - panel.offsetWidth);
+                const maxTop = Math.max(0, window.innerHeight - panel.offsetHeight);
+                panel.style.left = `${Math.max(0, Math.min(maxLeft, event.clientX - panelDragState.offsetX))}px`;
+                panel.style.top = `${Math.max(0, Math.min(maxTop, event.clientY - panelDragState.offsetY))}px`;
+            });
+            const finishPanelDrag = event => {
+                if (panelDragState?.pointerId === event.pointerId) panelDragState = null;
+            };
+            panelHeader.addEventListener('pointerup', finishPanelDrag);
+            panelHeader.addEventListener('pointercancel', finishPanelDrag);
+
+            if (!practiceResource) {
+                const toolbar = document.createElement('div');
+                toolbar.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px;';
+                const copyPrompt = document.createElement('button');
+                copyPrompt.type = 'button';
+                copyPrompt.className = 'btn';
+                copyPrompt.textContent = '📋 Copiar prompt de imagen';
+                copyPrompt.addEventListener('click', async () => {
+                    const prompt = lesson.practiceImagePrompt || extractPracticeImagePrompt(lesson.phase1);
+                    if (!prompt) {
+                        alert('Primero genera o pega la Fase 1 que incluya el bloque [PROMPT_IMAGEN_PRACTICA].');
+                        return;
+                    }
+                    try {
+                        await navigator.clipboard.writeText(prompt);
+                        copyPrompt.textContent = '✅ Prompt copiado';
+                    } catch (error) {
+                        window.prompt('Copia el prompt de la imagen:', prompt);
+                    }
+                });
+                const fileInput = document.createElement('input');
+                fileInput.type = 'file';
+                fileInput.accept = 'image/*';
+                fileInput.style.display = 'none';
+                const uploadButton = document.createElement('button');
+                uploadButton.type = 'button';
+                uploadButton.className = 'btn';
+                uploadButton.textContent = '🖼 Cargar imagen';
+                uploadButton.addEventListener('click', () => fileInput.click());
+                fileInput.addEventListener('change', () => pastePracticeScenarioFile(fileInput.files?.[0], lesson));
+                const pasteHint = document.createElement('span');
+                pasteHint.style.cssText = 'font-size:.82rem; color:#bae6fd;';
+                pasteHint.textContent = 'También puedes usar Ctrl + V para pegar directo.';
+                toolbar.append(copyPrompt, uploadButton, fileInput, pasteHint);
+                panel.appendChild(toolbar);
+            }
             container.addEventListener('paste', event => {
                 const item = Array.from(event.clipboardData?.items || [])
                     .find(candidate => candidate.kind === 'file' && candidate.type.startsWith('image/'));
@@ -36517,13 +36727,17 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                     const sceneImage = document.createElement('img');
                     sceneImage.alt = 'Escenario de la práctica';
                     sceneImage.src = src;
-                    sceneImage.style.cssText = 'display:block; width:100%; max-height:58vh; min-height:280px; object-fit:contain; background:#020617; cursor:zoom-in;';
-                    sceneImage.title = 'Haz clic para ampliar en pantalla completa';
-                    sceneImage.addEventListener('click', () => {
-                        if (sceneImage.requestFullscreen) sceneImage.requestFullscreen();
-                    });
+                    sceneImage.style.cssText = 'position:fixed; inset:0; z-index:1001; display:block; width:100vw; height:100vh; max-height:none; object-fit:contain; background:#0b1620;';
+                    sceneImage.title = 'Escenario completo de la práctica';
                     container.insertBefore(sceneImage, panel);
                 });
+
+                const closeButton = document.createElement('button');
+                closeButton.type = 'button';
+                closeButton.className = 'btn practice-scenario-close';
+                closeButton.textContent = '✕ Cerrar práctica';
+                closeButton.addEventListener('click', closeGradeDrawer);
+                container.appendChild(closeButton);
             }
 
             if (lesson.currentChallengeGraded === true && lesson.practiceResult) {
@@ -36541,7 +36755,7 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 return;
             }
 
-            if (!practiceResource && lesson.skipPracticeImage !== true) {
+            if (!practiceResource) {
                 const precheck = document.createElement('div');
                 precheck.style.cssText = 'text-align:center; max-width:620px; margin:auto;';
                 const heading = document.createElement('h2');
@@ -36549,20 +36763,9 @@ No agregues explicación dentro de [TEMARIO] salvo sus líneas jerárquicas ni t
                 heading.textContent = 'Paso previo: carga la imagen del escenario de la práctica';
                 const hint = document.createElement('p');
                 hint.style.cssText = 'margin:0 0 10px;';
-                hint.textContent = 'Usa Copiar prompt de imagen y luego pega la imagen generada con Ctrl + V, o selecciona Cargar imagen.';
+                hint.textContent = 'Usa Copiar prompt de imagen y luego pega la imagen generada con Ctrl + V, o selecciona Cargar imagen. La práctica no puede comenzar sin el escenario.';
                 precheck.append(heading, hint);
                 panel.appendChild(precheck);
-
-                const continueButton = document.createElement('button');
-                continueButton.type = 'button';
-                continueButton.className = 'btn';
-                continueButton.textContent = 'Continuar sin imagen';
-                continueButton.style.cssText = 'display:block; margin:12px auto 0; opacity:.82;';
-                continueButton.addEventListener('click', () => {
-                    lesson.skipPracticeImage = true;
-                    renderPracticeChallengeSequence(lesson);
-                });
-                panel.appendChild(continueButton);
                 container.appendChild(panel);
                 root.appendChild(container);
                 return;
@@ -47220,7 +47423,7 @@ REGLA DE SALIDA: responde solo con el contenido de la fase, sin saludo, despedid
                     : 'ninguna materia relacionada indicada';
                 const practiceContext = `PRACTICA INTEGRADORA REAL: conecta explícitamente esta clase con estas materias del mismo periodo: ${relatedSubjects}. Modalidad: ${course.modality || 'no indicada'}. Adapta vocabulario y profundidad al nivel indicado, sin juegos, fantasía ni actividades físicas que no puedan realizarse o registrarse en pantalla.`;
                 if (phase === 1) {
-                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nDescribe una escena ilustrada realista y autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye explícitamente los objetos, instrumentos, muestras o especies observables y necesarios para las decisiones; usa composición clara, etiquetas visibles solo cuando ayuden, condiciones de seguridad, iluminación y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
+                    return `FASE 1 — PROTOCOLO BREVE DE PRÁCTICA${common}\n${practiceContext}\nRedacta exactamente 4 a 5 párrafos didácticos: conceptos clave necesarios, situación real de hoy, protocolo breve, criterios de observación y conclusión inicial. No conviertas el protocolo en un cuestionario. Después agrega exactamente un bloque separado y copiable:\n[PROMPT_IMAGEN_PRACTICA]\nIlustración digital educativa semi-realista tipo caricatura limpia o cómic académico (NO fotografía, NO fotorrealismo, NO render 3D). Utiliza contornos oscuros sutiles y definidos (línea limpia), sombreado suave, iluminación natural y cálida, proporciones creíbles y una paleta armónica de tonos cálidos y neutros. Describe una escena autocontenida, precisa al contexto de esta práctica y apropiada al nivel. Incluye con total nitidez y realismo funcional los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones de la Fase 2. Usa composición clara, etiquetas visibles solo cuando ayuden, condiciones de seguridad y perspectiva coherentes. Evita elementos ajenos, texto excesivo y detalles contradictorios. El prompt debe bastar por sí solo para generar una imagen consistente con los datos y resultados que evaluarán las decisiones de la Fase 2.\n[/PROMPT_IMAGEN_PRACTICA]\nNo incluyas instrucciones de ejecución física que no sean verificables en pantalla.`;
                 }
                 if (phase === 2) {
                     return `FASE 2 — PRÁCTICA ENCADENADA${common}\n${practiceContext}\nIDEAS DE LA FASE 1:\n${getLessonContextDigest(lesson) || lesson.phase1 || lesson.title}\nGenera entre 8 y 10 decisiones encadenadas reales. QUÉ SÍ DEBE DEVOLVER: únicamente el bloque [PRACTICA_JSON]...[/PRACTICA_JSON] con un único objeto JSON válido. El JSON debe empezar exactamente con {"steps":[ y terminar obligatoriamente con }]}. Cada paso debe tener step como entero consecutivo desde 1, question como texto y options con exactamente 3 objetos. Cada objeto de options debe tener letter exactamente "A", "B" o "C"; text como texto; level exactamente "optima", "parcial" o "incorrecta"; points exactamente 2, 1 o 0 respectivamente; y feedback como texto oculto breve. Debe haber una sola opción óptima por paso y la puntuación debe mantener 2 para óptima, 1 para parcial y 0 para incorrecta. QUÉ NO DEBE HACER: prohibido omitir llaves de cierre (}), corchetes de cierre (]) o comas entre elementos. Prohibido usar comas sobrantes (trailing commas) antes de } o ]. Prohibido usar comillas dobles sin escapar dentro de question, text o feedback; si necesitas citar algo, usa comillas simples '...' en su lugar. Prohibido envolver el JSON en cercas Markdown como \`\`\`json o \`\`\`, agregar comentarios o incluir texto fuera de [PRACTICA_JSON]...[/PRACTICA_JSON]. Antes de cerrar [/PRACTICA_JSON], verifica mentalmente que el JSON sea parseable con JSON.parse(): el número de { coincide con }, el de [ coincide con ], y la estructura termina exactamente en }]}. No muestres respuestas ni feedback fuera del JSON.\n[PRACTICA_JSON]\n{"steps":[{"step":1,"question":"Situación o decisión observando la escena","options":[{"letter":"A","text":"...","level":"optima","points":2,"feedback":"..."},{"letter":"B","text":"...","level":"parcial","points":1,"feedback":"..."},{"letter":"C","text":"...","level":"incorrecta","points":0,"feedback":"..."}]}]}\n[/PRACTICA_JSON]`;
@@ -47373,7 +47576,7 @@ EXPLICACIONES:
                 );
             }
             const practiceImagePromptReminder = getActiveCourse()?.isPractice === true
-                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o especies que evaluarán las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.'
+                ? '\nRECUERDO PRÁCTICO OBLIGATORIO: [PROMPT_IMAGEN_PRACTICA] debe usar exclusivamente el estilo ilustrado universal solicitado: Ilustración digital educativa semi-realista tipo caricatura limpia o cómic académico (NO fotografía, NO fotorrealismo, NO render 3D), con contornos oscuros sutiles y definidos, sombreado suave, iluminación natural y cálida, proporciones creíbles y una paleta armónica de tonos cálidos y neutros. Debe ser preciso, autocontenido y coherente a la primera con los objetos, instrumentos, muestras o incumplimientos necesarios para las 8–10 decisiones encadenadas de la Fase 2. No desperdicies generación de imagen con escenas ambiguas, elementos irrelevantes ni contradicciones entre la imagen y las decisiones.'
                 : '';
             return `Genera las tres fases completas para esta clase, en el orden indicado. Devuelve únicamente el contenido delimitado; no agregues texto fuera de los seis delimitadores. El contexto común aparece una sola vez y rige las tres fases.${practiceImagePromptReminder}
 
