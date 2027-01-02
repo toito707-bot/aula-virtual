@@ -22939,14 +22939,27 @@ ${objectiveHtml}
             const plans = (Array.isArray(notebook.studyPlans) ? notebook.studyPlans : [])
                 .map(plan => ({
                     id: plan.id,
-                    name: String(plan.goalTopic || 'Plan de Estudio').trim() || 'Plan de Estudio'
+                    name: String(plan.goalTopic || 'Plan de Estudio').trim() || 'Plan de Estudio',
+                    source: plan
                 }))
                 .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
             const planIds = new Set(plans.map(plan => plan.id));
-            const appendCourseOption = (group, course) => {
+            const getPlanItemForCourse = (plan, course) => (Array.isArray(plan.courses) ? plan.courses : [])
+                .find(item => item.createdCourseId === course.id) ||
+                (Array.isArray(plan.courses) ? plan.courses : []).find(item =>
+                    normalizeCourseOptionText(item.name) === normalizeCourseOptionText(course.name));
+            const getPlanCoursePeriod = (plan, course) => {
+                const item = getPlanItemForCourse(plan, course);
+                const period = Number(item?.period);
+                if (Number.isInteger(period) && period > 0) return period;
+                const label = String(course.studyPlanPeriodLabel || item?.periodLabel || '');
+                const match = label.match(/(?:Semestre|M[oó]dulo|Etapa|Periodo|Período)\s+(\d+)/i);
+                return match ? Number(match[1]) : null;
+            };
+            const appendCourseOption = (group, course, periodLabel = '') => {
                 const option = document.createElement('option');
                 option.value = course.id;
-                option.textContent = `${course.name} (${course.lessons.length} clases)`;
+                option.textContent = `${periodLabel ? `${periodLabel} · ` : ''}${course.name} (${course.lessons.length} clases)`;
                 if (course.id === activeCourse.id) option.selected = true;
                 group.appendChild(option);
             };
@@ -22956,8 +22969,24 @@ ${objectiveHtml}
                 group.label = `Plan: ${plan.name}`;
                 notebook.courses
                     .filter(course => course.studyPlanId === plan.id)
-                    .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }))
-                    .forEach(course => appendCourseOption(group, course));
+                    .map(course => {
+                        const item = getPlanItemForCourse(plan.source, course);
+                        const period = getPlanCoursePeriod(plan.source, course);
+                        const periodLabel = period !== null
+                            ? String(item?.periodLabel || course.studyPlanPeriodLabel ||
+                                getStudyPlanPeriodLabel(plan.source.structure, period))
+                            : '';
+                        return { course, period, periodLabel };
+                    })
+                    .sort((a, b) => {
+                        if (a.period === null && b.period !== null) return 1;
+                        if (a.period !== null && b.period === null) return -1;
+                        if (a.period !== null && b.period !== null && a.period !== b.period) {
+                            return a.period - b.period;
+                        }
+                        return a.course.name.localeCompare(b.course.name, 'es', { sensitivity: 'base' });
+                    })
+                    .forEach(({ course, periodLabel }) => appendCourseOption(group, course, periodLabel));
                 courseSel.appendChild(group);
             });
             const independentGroup = document.createElement('optgroup');
@@ -46448,6 +46477,15 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                             previousButton.addEventListener('click', () => scrollToStudyPlanCourse(previousIndex));
                         }
                         actions.appendChild(previousButton);
+                        if (!course) {
+                            const createButton = document.createElement('button');
+                            createButton.type = 'button';
+                            createButton.className = 'btn btn-amber-outline';
+                            createButton.textContent = '➕ Crear materia (sin entrar)';
+                            createButton.addEventListener('click', () =>
+                                createCourseFromStudyPlanItem(plan.id, index, false));
+                            actions.appendChild(createButton);
+                        }
                     } else {
                         const openButton = document.createElement('button');
                         openButton.type = 'button';
@@ -46731,6 +46769,15 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                         : course ? '🚪 Abrir materia' : '➕ Crear y entrar';
                     action.addEventListener('click', () => openStudyPlanCourse(plan.id, index));
                     actions.appendChild(action);
+                    if (prerequisiteState.blocked && !course) {
+                        const createButton = document.createElement('button');
+                        createButton.type = 'button';
+                        createButton.className = 'btn btn-amber-outline';
+                        createButton.textContent = '➕ Crear materia (sin entrar)';
+                        createButton.addEventListener('click', () =>
+                            createCourseFromStudyPlanItem(plan.id, index, false));
+                        actions.appendChild(createButton);
+                    }
                     courseCard.appendChild(actions);
                     periodSection.appendChild(courseCard);
                         });
@@ -47648,7 +47695,7 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
             pendingPlanCourseAutoCreate = null;
         }
 
-        function createCourseFromStudyPlanItem(planId, courseIndex) {
+        function createCourseFromStudyPlanItem(planId, courseIndex, enterAfterCreation = true) {
             const plan = notebook.studyPlans.find(item => item.id === planId);
             const item = plan?.courses?.[courseIndex];
             if (!plan || !item) {
@@ -47658,10 +47705,19 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
             const existing = getStudyPlanItemCourse(plan, item);
             if (existing) {
                 pendingPlanCourseAutoCreate = null;
-                closeModal('modal-new-course');
-                closeModal('modal-plan-viewer');
-                closeModal('modal-study-plans');
-                enterCourseClass(existing.id);
+                if (enterAfterCreation) {
+                    closeModal('modal-new-course');
+                    closeModal('modal-plan-viewer');
+                    closeModal('modal-study-plans');
+                    enterCourseClass(existing.id);
+                } else {
+                    renderSavedStudyPlans();
+                    renderSubjectLobby();
+                    refreshActiveStudyPlanRoom();
+                    if (document.getElementById('modal-plan-viewer')?.classList.contains('open')) {
+                        renderStudyPlanViewer(plan.id);
+                    }
+                }
                 return;
             }
 
@@ -47734,7 +47790,7 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
             const planLink = applyPendingStudyPlanLink(course);
             assignNumberedClassToHierarchy(course, initialLesson);
             notebook.courses.push(course);
-            notebook.activeCourseId = course.id;
+            if (enterAfterCreation) notebook.activeCourseId = course.id;
             if (!saveNotebookToBrowser(true)) {
                 notebook.courses.pop();
                 notebook.activeCourseId = previousCourseId;
@@ -47751,10 +47807,15 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
             renderSyllabusModalList();
             renderSavedStudyPlans();
             renderSubjectLobby();
-            closeModal('modal-new-course');
-            closeModal('modal-plan-viewer');
-            closeModal('modal-study-plans');
-            enterCourseClass(course.id);
+            refreshActiveStudyPlanRoom();
+            if (enterAfterCreation) {
+                closeModal('modal-new-course');
+                closeModal('modal-plan-viewer');
+                closeModal('modal-study-plans');
+                enterCourseClass(course.id);
+            } else if (document.getElementById('modal-plan-viewer')?.classList.contains('open')) {
+                renderStudyPlanViewer(plan.id);
+            }
         }
 
         function getStudyPlanLinkedCourses(plan) {
