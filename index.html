@@ -22229,32 +22229,51 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
         function normalizeCourseEvaluationPlan(course, renumberTitles = false) {
             const plan = getCourseEvaluationPlan(course);
             const validUnitIds = new Set((course.units || []).map(unit => unit.id));
-            const ordered = plan
-                .map((milestone, originalIndex) => ({ milestone, originalIndex }))
-                .sort((a, b) => Number(a.milestone.kind === 'Final') - Number(b.milestone.kind === 'Final')
-                    || a.originalIndex - b.originalIndex)
-                .map(({ milestone }) => milestone);
-            const coveredPartialUnits = new Set();
-            const normalized = [];
-            ordered.forEach(milestone => {
-                if (milestone.kind === 'Final') {
-                    milestone.unitIds = (course.units || []).map(unit => unit.id);
-                    normalized.push(milestone);
-                    return;
-                }
-                milestone.unitIds = [...new Set((milestone.unitIds || [])
-                    .filter(id => validUnitIds.has(id) && !coveredPartialUnits.has(id)))];
-                milestone.unitIds.forEach(id => coveredPartialUnits.add(id));
-                if (milestone.unitIds.length) normalized.push(milestone);
-            });
-            if (!normalized.some(milestone => milestone.kind === 'Final')) {
-                normalized.push({
-                    id: createUniqueId('evaluation'),
-                    title: 'Examen Final',
+            let normalized;
+            if (course.courseMode === 'research') {
+                const finalMilestone = plan.find(milestone => milestone?.kind === 'Final') || {};
+                normalized = [{
+                    ...finalMilestone,
+                    id: typeof finalMilestone.id === 'string' && finalMilestone.id
+                        ? finalMilestone.id
+                        : createUniqueId('evaluation'),
+                    title: typeof finalMilestone.title === 'string' && finalMilestone.title.trim()
+                        ? finalMilestone.title.trim()
+                        : 'Entrega y dictamen del proyecto',
                     kind: 'Final',
                     unitIds: (course.units || []).map(unit => unit.id),
-                    lessonCutoffId: ''
+                    lessonCutoffId: typeof finalMilestone.lessonCutoffId === 'string'
+                        ? finalMilestone.lessonCutoffId
+                        : ''
+                }];
+            } else {
+                const ordered = plan
+                    .map((milestone, originalIndex) => ({ milestone, originalIndex }))
+                    .sort((a, b) => Number(a.milestone.kind === 'Final') - Number(b.milestone.kind === 'Final')
+                        || a.originalIndex - b.originalIndex)
+                    .map(({ milestone }) => milestone);
+                const coveredPartialUnits = new Set();
+                normalized = [];
+                ordered.forEach(milestone => {
+                    if (milestone.kind === 'Final') {
+                        milestone.unitIds = (course.units || []).map(unit => unit.id);
+                        normalized.push(milestone);
+                        return;
+                    }
+                    milestone.unitIds = [...new Set((milestone.unitIds || [])
+                        .filter(id => validUnitIds.has(id) && !coveredPartialUnits.has(id)))];
+                    milestone.unitIds.forEach(id => coveredPartialUnits.add(id));
+                    if (milestone.unitIds.length) normalized.push(milestone);
                 });
+                if (!normalized.some(milestone => milestone.kind === 'Final')) {
+                    normalized.push({
+                        id: createUniqueId('evaluation'),
+                        title: 'Examen Final',
+                        kind: 'Final',
+                        unitIds: (course.units || []).map(unit => unit.id),
+                        lessonCutoffId: ''
+                    });
+                }
             }
             normalized.forEach((milestone, index) => {
                 const title = String(milestone.title || `Evaluación ${index + 1}`)
@@ -22282,6 +22301,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const card = document.createElement('article');
             card.className = 'info-box';
             card.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:12px; border-color:rgba(251,191,36,.48); margin:10px 0; padding:10px;';
+            const isResearch = course?.courseMode === 'research';
             const content = document.createElement('div');
             content.className = 'milestone-card-content';
             const index = getCourseEvaluationPlan(course).indexOf(milestone) + 1;
@@ -22315,7 +22335,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             }
             if (milestone.kind === 'Final') {
                 const finalNote = document.createElement('small');
-                finalNote.textContent = 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
+                finalNote.textContent = isResearch
+                    ? 'Entrega el trabajo de investigación para recibir el dictamen del profesor.'
+                    : 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
                 content.appendChild(finalNote);
             }
             const academicStatus = getCourseAcademicStatus(course);
@@ -22335,16 +22357,18 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 gradeBadge.style.background = score >= 6 ? 'rgba(34,197,94,.16)' : 'rgba(245,158,11,.16)';
                 gradeBadge.style.color = score >= 6 ? '#166534' : '#92400e';
             } else {
-                gradeBadge.textContent = '⏳ Pendiente de presentar';
+                gradeBadge.textContent = isResearch
+                    ? '⏳ Pendiente de entrega y dictamen'
+                    : '⏳ Pendiente de presentar';
                 gradeBadge.style.background = 'rgba(148,163,184,.16)';
                 gradeBadge.style.color = '#475569';
             }
             content.appendChild(gradeBadge);
-            if (attemptSummary.count === 1 && attemptSummary.lastAttempt.scorePercent < 60) {
+            if (!isResearch && attemptSummary.count === 1 && attemptSummary.lastAttempt.scorePercent < 60) {
                 const opportunity = document.createElement('p');
                 opportunity.textContent = 'Te queda 1 segunda oportunidad (intento 2 de 2). Debes generar un examen nuevo.';
                 content.appendChild(opportunity);
-            } else if (attemptSummary.count >= 2 && attemptSummary.lastAttempt.scorePercent < 60) {
+            } else if (!isResearch && attemptSummary.count >= 2 && attemptSummary.lastAttempt.scorePercent < 60) {
                 const exhausted = document.createElement('p');
                 exhausted.textContent = milestone.kind === 'Final'
                     ? '0 intentos restantes. Recursa la materia para volver a cursarla.'
@@ -22381,21 +22405,28 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                     }
                 }
             }];
-            if (canPrepare) {
+            if (isResearch) {
                 actionsForMilestone.push([
-                    attemptSummary.count === 1 ? '🆕 Preparar intento 2 de 2' : '⚙️ Preparar / actualizar',
-                    () => openEvaluationMilestone(milestone.id)
+                    '📚 Entregar / calificar investigación',
+                    () => openResearchGradePanel()
                 ]);
-            }
-            actionsForMilestone.push(openOrRenameButton);
-            if (canReplace) {
-                actionsForMilestone.push([
-                    '🔄 Reemplazar examen',
-                    () => openEvaluationMilestone(milestone.id, { replaceExamId: exam.id })
-                ]);
-            }
-            if (milestone.kind === 'Final' && attemptSummary.count >= 2 && isFailed) {
-                actionsForMilestone.push(['🔁 Recursar materia', () => recourseCourse(course.id)]);
+            } else {
+                if (canPrepare) {
+                    actionsForMilestone.push([
+                        attemptSummary.count === 1 ? '🆕 Preparar intento 2 de 2' : '⚙️ Preparar / actualizar',
+                        () => openEvaluationMilestone(milestone.id)
+                    ]);
+                }
+                actionsForMilestone.push(openOrRenameButton);
+                if (canReplace) {
+                    actionsForMilestone.push([
+                        '🔄 Reemplazar examen',
+                        () => openEvaluationMilestone(milestone.id, { replaceExamId: exam.id })
+                    ]);
+                }
+                if (milestone.kind === 'Final' && attemptSummary.count >= 2 && isFailed) {
+                    actionsForMilestone.push(['🔁 Recursar materia', () => recourseCourse(course.id)]);
+                }
             }
             actionsForMilestone.push(
                 ['↑', () => moveEvaluationMilestone(milestone.id, -1)],
@@ -22616,6 +22647,7 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             access.replaceChildren();
             access.style.display = 'none';
             const milestones = getCourseEvaluationPlan(course);
+            const isResearch = course?.courseMode === 'research';
             if (!milestones.length) return;
             const academicStatus = getCourseAcademicStatus(course);
             const applicableMilestones = milestones.filter(milestone =>
@@ -22659,7 +22691,9 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 const evaluation = evaluationFor(milestone);
                 return evaluation && getEffectiveMilestoneScore(course, evaluation) >= 6;
             })) {
-                indicator.textContent = `🎓 Todos los hitos aplicables acreditados${bonusSummary}${gradeBreakdownSuffix}`;
+                indicator.textContent = isResearch
+                    ? `🎓 Proyecto de investigación acreditado${gradeBreakdownSuffix}`
+                    : `🎓 Todos los hitos aplicables acreditados${bonusSummary}${gradeBreakdownSuffix}`;
                 return;
             }
             const milestone = applicableMilestones.find(item => {
@@ -22671,16 +22705,20 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
             const cutoffIndex = Math.max(-1, ...coveredLessons.map(item => course.lessons.indexOf(item)));
             const closingLesson = course.lessons[cutoffIndex] || null;
             const currentIndex = course.lessons.findIndex(item => item.id === lesson.id);
-            indicator.textContent = milestone.kind === 'Final'
-                ? `📅 Examen Final disponible para acreditación directa`
+            indicator.textContent = isResearch
+                ? `📚 Entrega y dictamen del proyecto disponibles`
+                : milestone.kind === 'Final'
+                    ? `📅 Examen Final disponible para acreditación directa`
                 : `📅 Próximo examen: ${milestone.title} (al concluir la clase "${closingLesson?.title || 'sin clases asignadas'}")`;
             indicator.textContent += `${bonusSummary}${gradeBreakdownSuffix}`;
             if (milestone.kind !== 'Final' && cutoffIndex !== currentIndex) return;
 
             access.style.display = 'block';
             const title = document.createElement('strong');
-            title.textContent = milestone.kind === 'Final'
-                ? '📊 Examen Final disponible'
+            title.textContent = isResearch
+                ? '📚 Entrega y dictamen del proyecto'
+                : milestone.kind === 'Final'
+                    ? '📊 Examen Final disponible'
                 : `📊 Llegó el momento: ${milestone.title}`;
             access.appendChild(title);
             if (course?.isPractice === true && !isGeneralExamMilestone(milestone)) {
@@ -22710,6 +22748,15 @@ Usa estas relaciones para mantener el enfoque y el nivel progresivo correctos.${
                 const notice = document.createElement('p');
                 notice.textContent = `📌 Al marcar esta clase como vista se habilitará el acceso directo para presentar: ${milestone.title}`;
                 access.appendChild(notice);
+                return;
+            }
+            if (isResearch) {
+                const submit = document.createElement('button');
+                submit.type = 'button';
+                submit.className = 'btn btn-cyan';
+                submit.textContent = '📚 Entregar / calificar investigación';
+                submit.addEventListener('click', () => openResearchGradePanel());
+                access.appendChild(submit);
                 return;
             }
             const exam = (course.exams || []).slice().reverse().find(item => item.evaluationMilestoneId === milestone.id);
@@ -42378,8 +42425,11 @@ Reglas estrictas:
                 return;
             }
             panel.hidden = false;
+            const isResearch = course.courseMode === 'research';
             const heading = document.createElement('strong');
-            heading.textContent = '📅 Exámenes y Hitos Programados de la Materia';
+            heading.textContent = isResearch
+                ? '📚 Entrega y dictamen del proyecto'
+                : '📅 Exámenes y Hitos Programados de la Materia';
             panel.appendChild(heading);
             const milestones = normalizeCourseEvaluationPlan(course);
             if (!milestones.length) {
@@ -42390,7 +42440,9 @@ Reglas estrictas:
             }
             if (milestones.some(milestone => milestone.kind === 'Final')) {
                 const finalNote = document.createElement('p');
-                finalNote.textContent = 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
+                finalNote.textContent = isResearch
+                    ? 'Entrega el trabajo de investigación para recibir el dictamen del profesor.'
+                    : 'Puedes presentarlo al finalizar el curso o en cualquier momento si ya dominas la materia para acreditarla directamente.';
                 panel.appendChild(finalNote);
             }
             const status = getCourseAcademicStatus(course);
@@ -42432,6 +42484,8 @@ Reglas estrictas:
                         : bonus > 0
                             ? ` (nota ${evaluation.score.toFixed(1)} + ${bonus.toFixed(2)} bono)`
                             : ''}`;
+                } else if (isResearch) {
+                    state.textContent = '⏳ Pendiente de entrega y dictamen';
                 } else if ((isFinal || currentIsClosingLesson) && exam && !missing.length) {
                     state.textContent = '🎯 Listo para presentar';
                 } else if (exam) {
@@ -42440,63 +42494,72 @@ Reglas estrictas:
                     state.textContent = `⏳ Pendiente de preparar${closingLesson ? ` · al concluir "${closingLesson.title}"` : ''}`;
                 }
                 row.appendChild(state);
-                if (attemptSummary.count === 1 && attemptSummary.lastAttempt.scorePercent < 60) {
+                if (!isResearch && attemptSummary.count === 1 && attemptSummary.lastAttempt.scorePercent < 60) {
                     const opportunity = document.createElement('small');
                     opportunity.textContent = 'Te queda 1 segunda oportunidad (intento 2 de 2); genera un examen nuevo.';
                     row.appendChild(opportunity);
-                } else if (attemptSummary.count >= 2 && attemptSummary.lastAttempt.scorePercent < 60) {
+                } else if (!isResearch && attemptSummary.count >= 2 && attemptSummary.lastAttempt.scorePercent < 60) {
                     const exhausted = document.createElement('small');
                     exhausted.textContent = isFinal
                         ? '0 intentos restantes. Debes recursar la materia para volver a cursarla.'
                         : '0 intentos restantes. Deberás acreditar la materia en el Examen Final.';
                     row.appendChild(exhausted);
                 }
-                if (attemptSummary.count === 1 && attemptSummary.lastAttempt?.scorePercent < 60
-                    && !attemptSummary.pendingCount) {
-                    const prepareSecond = document.createElement('button');
-                    prepareSecond.type = 'button';
-                    prepareSecond.className = 'btn';
-                    prepareSecond.textContent = '🆕 Preparar intento 2 de 2';
-                    prepareSecond.addEventListener('click', () => openEvaluationMilestone(milestone.id));
-                    row.appendChild(prepareSecond);
-                }
-                if (exam) {
-                    const present = document.createElement('button');
-                    present.type = 'button';
-                    present.className = 'btn btn-cyan';
-                    present.textContent = '▶ Presentar examen';
-                    present.addEventListener('click', () => openSavedExam(exam.id));
-                    row.appendChild(present);
-                    if (exam.attempts.length === 0 && !attemptSummary.count && !attemptSummary.pendingCount
-                        && (!evaluation || evaluation.score === null)) {
-                        const replace = document.createElement('button');
-                        replace.type = 'button';
-                        replace.className = 'btn';
-                        replace.textContent = '🔄 Reemplazar examen';
-                        replace.addEventListener('click', () =>
-                            openEvaluationMilestone(milestone.id, { replaceExamId: exam.id }));
-                        row.appendChild(replace);
-                    }
-                } else if (isFinal) {
-                    const prepare = document.createElement('button');
-                    prepare.type = 'button';
-                    prepare.className = 'btn';
-                    prepare.textContent = '⚙️ Preparar Examen Final';
-                    prepare.addEventListener('click', () => openEvaluationMilestone(milestone.id));
-                    row.appendChild(prepare);
+                if (isResearch) {
+                    const submit = document.createElement('button');
+                    submit.type = 'button';
+                    submit.className = 'btn btn-cyan';
+                    submit.textContent = '📚 Entregar / calificar investigación';
+                    submit.addEventListener('click', () => openResearchGradePanel());
+                    row.appendChild(submit);
                 } else {
-                    const note = document.createElement('small');
-                    note.textContent = 'Aún falta prepararlo en Administración de Temarios.';
-                    row.appendChild(note);
-                }
-                if (isFinal && attemptSummary.count >= 2
-                    && attemptSummary.lastAttempt?.scorePercent < 60) {
-                    const recourse = document.createElement('button');
-                    recourse.type = 'button';
-                    recourse.className = 'btn';
-                    recourse.textContent = '🔁 Recursar materia';
-                    recourse.addEventListener('click', () => recourseCourse(course.id));
-                    row.appendChild(recourse);
+                    if (attemptSummary.count === 1 && attemptSummary.lastAttempt?.scorePercent < 60
+                        && !attemptSummary.pendingCount) {
+                        const prepareSecond = document.createElement('button');
+                        prepareSecond.type = 'button';
+                        prepareSecond.className = 'btn';
+                        prepareSecond.textContent = '🆕 Preparar intento 2 de 2';
+                        prepareSecond.addEventListener('click', () => openEvaluationMilestone(milestone.id));
+                        row.appendChild(prepareSecond);
+                    }
+                    if (exam) {
+                        const present = document.createElement('button');
+                        present.type = 'button';
+                        present.className = 'btn btn-cyan';
+                        present.textContent = '▶ Presentar examen';
+                        present.addEventListener('click', () => openSavedExam(exam.id));
+                        row.appendChild(present);
+                        if (exam.attempts.length === 0 && !attemptSummary.count && !attemptSummary.pendingCount
+                            && (!evaluation || evaluation.score === null)) {
+                            const replace = document.createElement('button');
+                            replace.type = 'button';
+                            replace.className = 'btn';
+                            replace.textContent = '🔄 Reemplazar examen';
+                            replace.addEventListener('click', () =>
+                                openEvaluationMilestone(milestone.id, { replaceExamId: exam.id }));
+                            row.appendChild(replace);
+                        }
+                    } else if (isFinal) {
+                        const prepare = document.createElement('button');
+                        prepare.type = 'button';
+                        prepare.className = 'btn';
+                        prepare.textContent = '⚙️ Preparar Examen Final';
+                        prepare.addEventListener('click', () => openEvaluationMilestone(milestone.id));
+                        row.appendChild(prepare);
+                    } else {
+                        const note = document.createElement('small');
+                        note.textContent = 'Aún falta prepararlo en Administración de Temarios.';
+                        row.appendChild(note);
+                    }
+                    if (isFinal && attemptSummary.count >= 2
+                        && attemptSummary.lastAttempt?.scorePercent < 60) {
+                        const recourse = document.createElement('button');
+                        recourse.type = 'button';
+                        recourse.className = 'btn';
+                        recourse.textContent = '🔁 Recursar materia';
+                        recourse.addEventListener('click', () => recourseCourse(course.id));
+                        row.appendChild(recourse);
+                    }
                 }
                 panel.appendChild(row);
             });
@@ -47947,11 +48010,8 @@ Usa solo estos días: ${days.join(', ')}; horas HH:MM dentro de ${startTime}–$
             const hasAcceptedDiagnosticRecommendations = acceptedDiagnosticRecommendations.length > 0;
             const researchEvaluationPlanInstructions = `
 [HITOS]
-Incluye dentro de [HITOS]...[/HITOS] únicamente un arreglo JSON válido, sin bloques Markdown ni explicaciones. Ajusta la cantidad y el tipo de hitos al temario real; agrupa unidades según su carga y progresión, sin crear un hito por cada unidad. Incluye exactamente un hito con "kind":"Final" y asígnale todos los unitCodes de las unidades existentes en [TEMARIO]. Si incluyes hitos no finales (por ejemplo, "Parcial"), entre todos deben cubrir el 100% de las unidades de [TEMARIO], sin omitir ni repetir ninguna unidad. Usa kind "Parcial", "Práctica Integradora" o "Final". En unitCodes escribe strings con los códigos numéricos exactos de las unidades (por ejemplo, ["1","2"]); no agregues una U delante.
-[
-  {"title":"Parcial 1: título breve","kind":"Parcial","unitCodes":["1","2"]},
-  {"title":"Evaluación Final Integradora","kind":"Final","unitCodes":["1","2"]}
-]
+Incluye únicamente un arreglo JSON válido, sin bloques Markdown ni explicaciones. Genera EXACTAMENTE UN solo hito y debe tener "kind":"Final"; asígnale todos los unitCodes de las unidades existentes en [TEMARIO]. No incluyas hitos Parcial ni Práctica Integradora. En unitCodes escribe strings con los códigos numéricos exactos de las unidades (por ejemplo, ["1","2"]); no agregues una U delante. Usa un título como "Entrega y dictamen del proyecto" o "Evaluación Final Integradora: Tesina/Proyecto y Defensa".
+[{"title":"Entrega y dictamen del proyecto","kind":"Final","unitCodes":["1","2"]}]
 [/HITOS]`;
             const standardEvaluationPlanInstructions = `
 [HITOS]
@@ -48241,7 +48301,8 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 .toLocaleLowerCase();
         }
 
-        function parseEvaluationPlanFromCourseResponse(response, units) {
+        function parseEvaluationPlanFromCourseResponse(response, units, courseMode = 'standard') {
+            const isResearch = courseMode === 'research';
             const taggedPlan = strictTag(response, 'HITOS');
             const candidates = extractEvaluationPlanJsonCandidates(taggedPlan || response);
             let parsedPlan = null;
@@ -48262,7 +48323,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             }
 
             if (!parsedPlan) {
-                if (taggedPlan) throw new Error('El bloque [HITOS] debe contener un arreglo JSON válido de hitos.');
+                if (taggedPlan && !isResearch) throw new Error('El bloque [HITOS] debe contener un arreglo JSON válido de hitos.');
                 return [];
             }
 
@@ -48270,6 +48331,43 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 normalizeEvaluationUnitCode(unit.code),
                 unit
             ]));
+            if (isResearch) {
+                const expectedUnitIds = (units || []).map(unit => unit.id);
+                for (const item of parsedPlan) {
+                    if (!item || typeof item !== 'object' || Array.isArray(item)
+                        || typeof item.kind !== 'string'
+                        || !item.kind.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                            .toLocaleLowerCase().includes('final')) {
+                        continue;
+                    }
+                    if (typeof item.title !== 'string' || !item.title.trim() || !Array.isArray(item.unitCodes)) {
+                        continue;
+                    }
+                    const unitIds = [];
+                    let valid = true;
+                    item.unitCodes.forEach(code => {
+                        const unit = unitsByCode.get(normalizeEvaluationUnitCode(code));
+                        if (!unit || unitIds.includes(unit.id)) {
+                            valid = false;
+                            return;
+                        }
+                        unitIds.push(unit.id);
+                    });
+                    if (!valid || unitIds.length !== expectedUnitIds.length
+                        || expectedUnitIds.some(id => !unitIds.includes(id))) {
+                        continue;
+                    }
+                    return [{
+                        id: createUniqueId('evaluation'),
+                        title: item.title.trim(),
+                        kind: 'Final',
+                        unitIds: expectedUnitIds,
+                        lessonCutoffId: ''
+                    }];
+                }
+                return [];
+            }
+
             const importedPlan = parsedPlan.map((item, index) => {
                 if (!item || typeof item !== 'object' || Array.isArray(item)
                     || typeof item.title !== 'string' || !item.title.trim()
@@ -48463,7 +48561,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
             course.units = Array.isArray(hierarchy?.units) ? hierarchy.units : [];
             course.lessons = Array.isArray(hierarchy?.lessons) ? hierarchy.lessons : [];
             if (!course.lessons.length) throw new Error('El temario no contiene clases válidas.');
-            course.evaluationPlan = parseEvaluationPlanFromCourseResponse(cleaned, course.units);
+            course.evaluationPlan = parseEvaluationPlanFromCourseResponse(cleaned, course.units, course.courseMode);
             normalizeCourseEvaluationPlan(course);
             course.activeLessonId = course.lessons[0].id;
             const previousCourseId = notebook.activeCourseId;
@@ -48551,9 +48649,10 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                     lessons: course.lessons,
                     activeLessonId: course.activeLessonId,
                     bibliography: course.bibliography,
-                    evaluationPlan: course.evaluationPlan
+                    evaluationPlan: course.evaluationPlan,
+                    academicStatus: course.academicStatus
                 };
-                const importedEvaluationPlan = parseEvaluationPlanFromCourseResponse(cleaned, hierarchy.units);
+                const importedEvaluationPlan = parseEvaluationPlanFromCourseResponse(cleaned, hierarchy.units, course.courseMode);
                 const evaluationPlan = mergeEvaluationPlansPreservingExisting(
                     course.evaluationPlan,
                     importedEvaluationPlan,
@@ -48565,6 +48664,7 @@ Cada obra debe ocupar una sola línea con seis campos separados por |. Usa códi
                 course.units = hierarchy.units;
                 course.lessons = lessons;
                 course.evaluationPlan = evaluationPlan;
+                if (course.courseMode === 'research') normalizeCourseEvaluationPlan(course);
                 course.activeLessonId = lessons.some(lesson => lesson.id === previous.activeLessonId)
                     ? previous.activeLessonId
                     : lessons[0].id;
