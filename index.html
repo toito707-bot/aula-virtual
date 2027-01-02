@@ -46072,6 +46072,12 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 const status = getCourseAcademicStatus(course);
                 const coursePeriod = getStudyPlanCoursePeriod(course);
                 const period = Math.max(1, Number(item.period) || coursePeriod);
+                const passedByGeneralExam = status.passed === true
+                    && status.finalGrade !== null
+                    && status.finalGrade !== undefined
+                    && Number(status.finalGrade) >= 6
+                    && status.evaluations.some(evaluation =>
+                        String(evaluation.kind || '').toLowerCase() === 'final');
                 return {
                     course,
                     period,
@@ -46081,11 +46087,13 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                     completed: progress.completed,
                     total: progress.total,
                     academicStatus: status,
+                    passedByGeneralExam,
                     state: !course ? 'Pendiente' : status.passed ? 'Aprobada' : 'En curso'
                 };
             });
-            const totalLessons = rows.reduce((sum, row) => sum + row.total, 0);
-            const completedLessons = rows.reduce((sum, row) => sum + row.completed, 0);
+            const classProgressRows = rows.filter(row => !row.passedByGeneralExam);
+            const totalLessons = classProgressRows.reduce((sum, row) => sum + row.total, 0);
+            const completedLessons = classProgressRows.reduce((sum, row) => sum + row.completed, 0);
             const approvedCourses = rows.filter(row => row.state === 'Aprobada').length;
             const gradedRows = rows.filter(row => row.academicStatus.finalGrade !== null
                 && row.academicStatus.finalGrade !== undefined);
@@ -46095,7 +46103,11 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
             const courseIds = new Set(rows.map(row => row.course?.id).filter(Boolean));
             const researchWorks = (Array.isArray(notebook.researchWorks) ? notebook.researchWorks : [])
                 .filter(work => work && courseIds.has(work.courseId));
-            const classPercent = totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0;
+            const allRowsApprovedByGeneralExam = rows.length > 0
+                && rows.every(row => row.passedByGeneralExam);
+            const classPercent = allRowsApprovedByGeneralExam
+                ? 100
+                : (totalLessons ? Math.round(completedLessons / totalLessons * 100) : 0);
             const coursePercent = rows.length ? Math.round(approvedCourses / rows.length * 100) : 0;
             const escape = value => escapeHtml(String(value ?? ''));
             const periods = new Map();
@@ -46111,7 +46123,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                         <thead><tr><th>Materia</th><th>Clases vistas / totales</th><th>Estado</th><th>Calificación actual</th></tr></thead>
                         <tbody>${group.rows.map(row => `<tr>
                             <td>${escape(row.name)}</td>
-                            <td>${row.completed} / ${row.total}</td>
+                            <td>${row.passedByGeneralExam
+                                ? 'Examen general aprobado'
+                                : `${row.completed} / ${row.total}`}</td>
                             <td>${escape(row.state)}</td>
                             <td>${row.academicStatus.finalGrade === null || row.academicStatus.finalGrade === undefined
                                 ? '—' : `${Number(row.academicStatus.finalGrade).toFixed(1)} / 10`}</td>
@@ -46123,7 +46137,9 @@ Entrega al menos una materia y no incluyas clases ni temarios detallados: se gen
                 : '<p>No hay trabajos de investigación vinculados a las materias de este plan.</p>';
             content.innerHTML = `<p>${escape(plan.goalTopic || 'Plan de Estudio')} · ${escape(getStudyPlanTypeLabel(plan))}</p>
                 <div class="plan-kardex-summary">
-                    <div class="plan-kardex-stat">Avance de clases<strong>${classPercent}% · ${completedLessons} / ${totalLessons}</strong></div>
+                    <div class="plan-kardex-stat">Avance de clases<strong>${allRowsApprovedByGeneralExam
+                        ? '100% · Examen general'
+                        : `${classPercent}% · ${completedLessons} / ${totalLessons}`}</strong></div>
                     <div class="plan-kardex-stat">Materias aprobadas<strong>${approvedCourses} / ${rows.length} · ${coursePercent}%</strong></div>
                     <div class="plan-kardex-stat">Promedio parcial actual<strong>${partialAverage === null ? 'Sin calificaciones finales' : `${partialAverage.toFixed(2)} / 10`}</strong></div>
                 </div>
